@@ -21,7 +21,7 @@ from pathlib import Path
 
 W, H, CAP = 360, 290, 42            # image size and caption bar height (px); sized for a third of a page
 MAP_H = H - CAP
-MIN_SPAN, MAX_SPAN = 1.6, 26.0       # degrees of latitude shown, before fitting to the image
+MIN_SPAN, MAX_SPAN = 0.22, 26.0       # degrees of latitude shown, before fitting to the image
 LAND, LAND_EDGE, NEAR = "#ece7dc", "#b4ab99", "#e0d8c6"
 WATER, WATER_TEXT = "#cfe2f3", "#2a5d8f"
 TARGET, TARGET_EDGE = "#2f6fd6", "#173f8f"
@@ -75,10 +75,9 @@ def _contains(item, lon, lat):
 
 
 def _unit_at(lon, lat, pool):
-    for u in pool:
-        if _contains(u, lon, lat):
-            return u
-    return None
+    """The unit at a point; if two overlap (Vatican City inside Italy's coarser outline), the smaller one."""
+    hits = [u for u in pool if _contains(u, lon, lat)]
+    return min(hits, key=lambda u: u["area"]) if hits else None
 
 
 def _dist_to(item, lon, lat):
@@ -160,8 +159,10 @@ def _local_bbox(t, lon, lat):
     if home is None:
         home = min((b for b, _, _ in parts), key=lambda b: abs((b[0] + b[2]) / 2 - lon) + abs((b[1] + b[3]) / 2 - lat))
     x0, y0, x1, y1 = home
+    # tiny islands (Tuvalu, the Marshall Islands): stay on the visitor's own atoll; elsewhere take in pieces nearby
+    near = 5 if t["area"] > 0.5 or max(x1 - x0, y1 - y0) > 1.5 else 0.15
     for b, _, _ in parts:
-        if b[0] <= x1 + 5 and b[2] >= x0 - 5 and b[1] <= y1 + 5 and b[3] >= y0 - 5:
+        if b[0] <= x1 + near and b[2] >= x0 - near and b[1] <= y1 + near and b[3] >= y0 - near:
             x0, y0, x1, y1 = min(x0, b[0]), min(y0, b[1]), max(x1, b[2]), max(y1, b[3])
     return [x0, y0, x1, y1]
 
@@ -169,7 +170,8 @@ def _local_bbox(t, lon, lat):
 def _view(t, lon, lat):
     b = _local_bbox(t, lon, lat) if t else [lon - 0.5, lat - 0.5, lon + 0.5, lat + 0.5]
     x0, y0, x1, y1 = b
-    span_y = max(y1 - y0, MIN_SPAN)
+    size = max(y1 - y0, (x1 - x0) * math.cos(math.radians(lat)))
+    span_y = max(y1 - y0, min(MIN_SPAN, max(0.004, size * 6)))   # tiny places (Vatican, Monaco) zoom right in
     if (y1 - y0) > MAX_SPAN or (x1 - x0) * math.cos(math.radians(lat)) > MAX_SPAN * 2:
         cx, cy, span_y = lon, lat, MAX_SPAN * 0.7          # huge unit: center on the visitor instead
     else:
@@ -334,7 +336,7 @@ def render(ip="", lat=None, lon=None, country="", region="", city=""):
                    f'stroke="{TARGET_EDGE}" stroke-width="1.2"/>')
     here = t["name"] if t else (_water_name(_wrap(plon, 0), plat) or "Open water")
     for w in water:
-        if w["kind"] == "lake" and in_view(w["bbox"]):
+        if w["kind"] == "lake" and in_view(w["bbox"]) and vy1 - vy0 > 0.6:    # lakes are too coarse up close
             svg.append(f'<path d="{_path(w["polys"], proj, lon0)}" fill="{WATER}" fill-rule="evenodd" '
                        f'stroke="{LAND_EDGE}" stroke-width="0.5"/>')
     svg.append("</g>")
@@ -380,10 +382,14 @@ def render(ip="", lat=None, lon=None, country="", region="", city=""):
                          weight="bold"))
 
     # the bullseye on the visitor, with the visitor's state, province or country named above it
-    svg.append(f'<g><circle cx="{bx:.1f}" cy="{by:.1f}" r="12" fill="#ffd400" stroke="#1d1d1d" stroke-width="1.4"/>'
-               f'<circle cx="{bx:.1f}" cy="{by:.1f}" r="7" fill="#1d1d1d"/>'
-               f'<circle cx="{bx:.1f}" cy="{by:.1f}" r="5" fill="#ffd400"/>'
-               f'<circle cx="{bx:.1f}" cy="{by:.1f}" r="2" fill="#1d1d1d"/></g>')
+    k = 1.0
+    if t:                                   # a smaller bullseye when the place itself is only a few pixels wide
+        tb = _local_bbox(t, plon, plat)
+        k = 0.65 if (tb[3] - tb[1]) * sy < 45 else 1.0
+    svg.append(f'<g><circle cx="{bx:.1f}" cy="{by:.1f}" r="{12 * k:.1f}" fill="#ffd400" stroke="#1d1d1d" '
+               f'stroke-width="1.4"/><circle cx="{bx:.1f}" cy="{by:.1f}" r="{7 * k:.1f}" fill="#1d1d1d"/>'
+               f'<circle cx="{bx:.1f}" cy="{by:.1f}" r="{5 * k:.1f}" fill="#ffd400"/>'
+               f'<circle cx="{bx:.1f}" cy="{by:.1f}" r="{2 * k:.1f}" fill="#1d1d1d"/></g>')
     svg.append(_text(tx, ly, here, tsize, "#ffffff", TARGET_EDGE, weight="bold"))
 
     # caption bar: white text on dark navy

@@ -44,3 +44,12 @@ def test_header_text_cannot_inject_markup():
     svg = m.render("<script>alert(1)</script>", 40.2171, -74.7429, "US", "New Jersey", '"><img src=x onerror=1>')
     assert "<script>" not in svg and "<img" not in svg
     assert any("<script>" in x for x in _texts(svg))                 # shown as text, escaped
+
+
+def test_tiny_countries_zoom_in_and_are_found():
+    assert m.find_target(41.9029, 12.4534)[0]["name"] == "Vatican"          # not swallowed by Italy
+    for lat, lon, name in ((7.1167, 171.3667, "Marshall Is."), (43.7384, 7.4246, "Monaco")):
+        t, plon, plat, _ = m.find_target(lat, lon)
+        assert t["name"] == name
+        v = m._view(t, plon, plat)
+        assert v[3] - v[1] < 1.0                                              # zoomed to the atoll, not the ocean
