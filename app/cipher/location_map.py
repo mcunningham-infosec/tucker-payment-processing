@@ -19,7 +19,7 @@ from functools import lru_cache
 from html import escape
 from pathlib import Path
 
-W, H, CAP = 640, 300, 30            # image size and caption bar height (px)
+W, H, CAP = 360, 290, 42            # image size and caption bar height (px); sized for a third of a page
 MAP_H = H - CAP
 MIN_SPAN, MAX_SPAN = 1.6, 26.0       # degrees of latitude shown, before fitting to the image
 LAND, LAND_EDGE, NEAR = "#ece7dc", "#b4ab99", "#e0d8c6"
@@ -270,6 +270,11 @@ def _path(polys, proj, lon0):
     return "".join(parts)
 
 
+def _width(s, size):
+    """Rough rendered width of bold label text, in px."""
+    return len(s) * size * 0.58
+
+
 def _text(x, y, s, size, fill, halo, anchor="middle", weight="normal", style="normal"):
     s = escape(s)
     common = (f'x="{x:.1f}" y="{y:.1f}" font-family="{FONT}" font-size="{size}" font-weight="{weight}" '
@@ -334,30 +339,52 @@ def render(ip="", lat=None, lon=None, country="", region="", city=""):
                        f'stroke="{LAND_EDGE}" stroke-width="0.5"/>')
     svg.append("</g>")
 
+    # Where the bullseye and the visitor's own label go; the neighbor names are then placed so they don't cover them.
+    bx, by = proj(_wrap(plon, lon0), plat)
+    tsize = 17 if len(here) <= 16 else 15
+    tw = _width(here, tsize)
+    tx = min(max(bx, tw / 2 + 6), W - tw / 2 - 6)
+    ly = by - 20 if by > 50 else by + 33
+    taken = [(tx - tw / 2, ly - tsize, tx + tw / 2, ly + 4), (bx - 14, by - 14, bx + 14, by + 14)]
+
+    def free(box):
+        return not any(box[0] < o[2] and box[2] > o[0] and box[1] < o[3] and box[3] > o[1] for o in taken)
+
     # neighbor names along the edges, in the direction they lie
     for d, (kind, name, x, y) in picks.items():
         px, py = proj(_wrap(x, lon0), y)
         fill, style = ("#3b3426", "normal") if kind == "land" else (WATER_TEXT, "italic")
-        if d == "north":
-            svg.append(_text(min(max(px, 90), W - 90), 20, name, 13, fill, "#ffffff", style=style, weight="bold"))
-        elif d == "south":
-            svg.append(_text(min(max(px, 90), W - 90), MAP_H - 10, name, 13, fill, "#ffffff", style=style,
-                             weight="bold"))
-        elif d == "east":
-            svg.append(_text(W - 10, min(max(py, 44), MAP_H - 30), name, 13, fill, "#ffffff", anchor="end",
-                             style=style, weight="bold"))
+        size = 14
+        if _width(name, size) > W * 0.44 and ", " in name:
+            name = name.split(", ")[0]                      # "Chukchi Autonomous Okrug, Russia" -> just the region
+        if _width(name, size) > W * 0.44:
+            size = 12
+        w = _width(name, size)
+        if d in ("north", "south"):
+            yy = 19 if d == "north" else MAP_H - 9
+            spots = [(min(max(px, w / 2 + 7), W - w / 2 - 7), yy), (W / 2, yy), (w / 2 + 7, yy), (W - w / 2 - 7, yy)]
+            boxes = [(sx - w / 2, sy - size, sx + w / 2, sy + 4) for sx, sy in spots]
+            anchor = "middle"
         else:
-            svg.append(_text(10, min(max(py, 44), MAP_H - 30), name, 13, fill, "#ffffff", anchor="start",
-                             style=style, weight="bold"))
+            ys = [min(max(py, 42), MAP_H - 30), by + 40, by - 42, 42, MAP_H - 30]
+            ys = [min(max(v, 42), MAP_H - 30) for v in ys]
+            if d == "east":
+                spots, anchor = [(W - 7, v) for v in ys], "end"
+                boxes = [(W - 7 - w, v - size, W - 7, v + 4) for v in ys]
+            else:
+                spots, anchor = [(7, v) for v in ys], "start"
+                boxes = [(7, v - size, 7 + w, v + 4) for v in ys]
+        i = next((i for i, bxx in enumerate(boxes) if free(bxx)), 0)
+        taken.append(boxes[i])
+        svg.append(_text(spots[i][0], spots[i][1], name, size, fill, "#ffffff", anchor=anchor, style=style,
+                         weight="bold"))
 
     # the bullseye on the visitor, with the visitor's state, province or country named above it
-    bx, by = proj(_wrap(plon, lon0), plat)
-    svg.append(f'<g><circle cx="{bx:.1f}" cy="{by:.1f}" r="11" fill="#ffd400" stroke="#1d1d1d" stroke-width="1.4"/>'
+    svg.append(f'<g><circle cx="{bx:.1f}" cy="{by:.1f}" r="12" fill="#ffd400" stroke="#1d1d1d" stroke-width="1.4"/>'
                f'<circle cx="{bx:.1f}" cy="{by:.1f}" r="7" fill="#1d1d1d"/>'
                f'<circle cx="{bx:.1f}" cy="{by:.1f}" r="5" fill="#ffd400"/>'
                f'<circle cx="{bx:.1f}" cy="{by:.1f}" r="2" fill="#1d1d1d"/></g>')
-    ly = by - 19 if by > 50 else by + 31
-    svg.append(_text(min(max(bx, 80), W - 80), ly, here, 16, "#ffffff", TARGET_EDGE, weight="bold"))
+    svg.append(_text(tx, ly, here, tsize, "#ffffff", TARGET_EDGE, weight="bold"))
 
     # caption bar: white text on dark navy
     if t:
@@ -368,11 +395,12 @@ def render(ip="", lat=None, lon=None, country="", region="", city=""):
         place = ", ".join(bits)
     else:
         place = here
-    coords = f"{plat:.4f}, {plon:.4f}" if exact else "approximate (no coordinates from Cloudflare)"
-    cap = f"{place}   |   IP {ip or 'unknown'}   |   {coords}"
-    size = 12 if len(cap) < 92 else 10
+    coords = f"{plat:.4f}, {plon:.4f}" if exact else "approximate (no coordinates)"
+    line2 = f"IP {ip or 'unknown'}   |   {coords}"
     svg.append(f'<rect x="0" y="{MAP_H}" width="{W}" height="{CAP}" fill="#0f1b2d"/>'
-               f'<text x="12" y="{MAP_H + 19}" font-family="{FONT}" font-size="{size}" fill="#ffffff">'
-               f'{escape(cap)}</text>')
+               f'<text x="10" y="{MAP_H + 17}" font-family="{FONT}" font-size="{13 if len(place) < 44 else 11}" '
+               f'font-weight="bold" fill="#ffffff">{escape(place)}</text>'
+               f'<text x="10" y="{MAP_H + 34}" font-family="{FONT}" font-size="{12 if len(line2) < 50 else 10}" '
+               f'fill="#ffffff">{escape(line2)}</text>')
     svg.append("</svg>")
     return "".join(svg)

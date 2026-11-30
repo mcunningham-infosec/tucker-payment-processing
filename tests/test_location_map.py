@@ -22,6 +22,7 @@ def test_new_jersey_is_named_with_its_neighbors_and_the_ocean():
     assert {"Pennsylvania", "New York", "Delaware"} <= t
     assert any("Atlantic" in x for x in t)
     assert any("203.0.113.7" in x and "40.2171, -74.7429" in x for x in t)
+    assert "Trenton, New Jersey, United States" in t
 
 
 def test_small_countries_stay_countries_and_big_ones_split():
