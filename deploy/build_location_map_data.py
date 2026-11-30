@@ -24,7 +24,12 @@ from pathlib import Path
 from shapely.geometry import mapping, shape
 from shapely.ops import unary_union
 
-SPLIT = {"USA", "CAN", "MEX", "AUS", "BRA", "RUS", "CHN", "IND", "IDN", "ZAF"}
+# Countries shown by state, province or region, and which 1:10m field names the piece. None = the state itself;
+# a field name = merge the data's finer pieces up to that level (the UK's 232 councils into its four nations,
+# France's departments, Spain's and Italy's provinces into their regions).
+SPLIT = {"USA": None, "CAN": None, "MEX": None, "AUS": None, "BRA": None, "RUS": None, "CHN": None, "IND": None,
+         "IDN": None, "ZAF": None, "DEU": None, "JPN": None, "ARG": None, "NGA": None, "KAZ": None,
+         "GBR": "geonunit", "FRA": "region", "ESP": "region", "ITA": "region"}
 TOL_LAND = 0.02          # degrees (~2 km) - plenty for a 600 px map
 TOL_WATER = 0.05
 TINY = 0.5               # square degrees: smaller countries use the 1:10m outline, so their atolls actually show
@@ -53,7 +58,11 @@ def rings(geom, tol, nd=3):
 
 def unit(name, country, iso2, kind, geom, tol=TOL_LAND):
     rp = geom.representative_point()
-    nd = 5 if tol < TOL_LAND else 3                     # tiny places keep more decimals (Vatican is 0.005 deg)
+    # Detail scales with size: the map zooms in on small places (Berlin, Ceuta, Martinique), so they keep more
+    # of their outline than a big state would; tiny ones keep more decimals too (Vatican is 0.005 degrees).
+    if tol == TOL_LAND and geom.area < 2:
+        tol = max(0.0003, TOL_LAND * (geom.area / 2) ** 0.5)
+    nd = 5 if tol < 0.002 else (4 if tol < TOL_LAND else 3)
     return {"name": name, "country": country, "iso2": iso2, "kind": kind,
             "bbox": [round(v, nd) for v in geom.bounds], "rep": [round(rp.x, nd), round(rp.y, nd)],
             "area": round(geom.area, 7), "polys": rings(geom, tol, nd)}
@@ -86,12 +95,18 @@ def main(src):
             iso2 = p["ISO_A2_EH"] if p["ISO_A2_EH"] not in ("-99", None) else ""
             names0[p["ADM0_A3"]] = p["NAME"]
             units.append(unit(p["NAME"], p["NAME"], iso2, "country", g, TOL_TINY))
+    groups = {}
     for f in load("ne_10m_admin_1_states_provinces.geojson"):     # 1:10m: the 1:50m set mislabels Karelia
         p = f["properties"]
-        if p["adm0_a3"] not in SPLIT:
+        a3 = p["adm0_a3"]
+        if a3 not in SPLIT:
             continue
-        units.append(unit(p["name"], names0.get(p["adm0_a3"], p["admin"]), p["iso_a2"], "region",
-                          shape(f["geometry"])))
+        name = p[SPLIT[a3]] if SPLIT[a3] else p["name"]
+        g = groups.setdefault((a3, name), {"iso2": p["iso_a2"], "admin": p["admin"], "geoms": []})
+        g["geoms"].append(shape(f["geometry"]).buffer(0))
+    for (a3, name), g in groups.items():
+        geom = g["geoms"][0] if len(g["geoms"]) == 1 else unary_union(g["geoms"])
+        units.append(unit(name, names0.get(a3, g["admin"]), g["iso2"], "region", geom))
     water = []
     for f in load("ne_50m_geography_marine_polys.geojson"):
         p = f["properties"]
