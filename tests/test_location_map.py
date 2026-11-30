@@ -26,7 +26,10 @@ def test_new_jersey_is_named_with_its_neighbors_and_the_ocean():
 
 
 def test_small_countries_stay_countries_and_big_ones_split():
-    assert m.find_target(48.8566, 2.3522)[0]["name"] == "France"
+    assert m.find_target(50.8503, 4.3517)[0]["name"] == "Belgium"                # small: whole country
+    assert m.find_target(48.8566, 2.3522)[0]["name"] == "Île-de-France"         # big: by region
+    assert m.find_target(51.5074, -0.1278)[0]["name"] == "England"              # UK councils merged to nations
+    assert m.find_target(61.79, 34.35)[0]["name"] == "Karelia"                  # not Murmansk (1:50m data bug)
     assert m.find_target(43.6532, -79.3832)[0]["name"] == "Ontario"
     assert m.find_target(-31.9523, 115.8613)[0]["name"] == "Western Australia"
 

@@ -357,7 +357,8 @@ def render(ip="", lat=None, lon=None, country="", region="", city=""):
             else:
                 seen.add(picks[d][1])
     for w in water:
-        if w["kind"] == "lake" and in_view(w["bbox"]) and vy1 - vy0 > 0.6:    # lakes are too coarse up close
+        # big lakes only (small ones simplify into odd round blobs), and not up close where they're too coarse
+        if w["kind"] == "lake" and w["area"] >= 2 and in_view(w["bbox"]) and vy1 - vy0 > 0.6:
             svg.append(f'<path d="{_path(w["polys"], proj, lon0)}" fill="{WATER}" fill-rule="evenodd" '
                        f'stroke="{LAND_EDGE}" stroke-width="0.5"/>')
     svg.append("</g>")
