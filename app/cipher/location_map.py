@@ -94,10 +94,10 @@ def _dist_to(item, lon, lat):
 
 def _water_name(lon, lat):
     _, water = _data()
-    hits = [w for w in water if _contains(w, lon, lat)]
+    hits = [w for w in water if w["kind"] != "river" and _contains(w, lon, lat)]   # name the sea, not an estuary
     if hits:
         return min(hits, key=lambda w: w["area"])["name"]
-    near = [w for w in water if w["kind"] != "lake"            # a lake only counts when the point is in it
+    near = [w for w in water if w["kind"] not in ("lake", "river")            # a lake only counts when the point is in it
             and _bbox_has(w["bbox"], _wrap(lon, (w["bbox"][0] + w["bbox"][2]) / 2), lat, 12)]
     if not near:
         near = [w for w in water if w["kind"] == "ocean"]
