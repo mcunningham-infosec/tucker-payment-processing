@@ -77,6 +77,14 @@
     add(meta, el("div", "", "Generated: " + new Date().toLocaleString()));
     add(meta, el("div", "", "Prepared by: AI SOC Squirrel (bounded Gemini AI agent)"));
     add(meta, el("div", "", "Requested by: " + requester));
+    // ---- where the run was requested from: a map drawn by the server from Cloudflare's location for this visitor
+    var map = add(root, el("figure", "locmap"));
+    var img = add(map, el("img"));
+    img.alt = "Map of where this attack run was requested from" + (place ? ": " + place : "");
+    img.width = 640; img.height = 300;
+    img.onerror = function () { if (map.parentNode) { map.parentNode.removeChild(map); } };
+    img.src = "api/cipher/location-map?run=" + encodeURIComponent(st.run_id || "");
+    add(map, el("figcaption", "", "Location is Cloudflare's estimate for the IP address."));
     // ---- live banner: this report didn't exist until this visitor pressed the button
     var socs = st.soc || [], aiWrote = socs.some(function (c) { return c.ai !== false; });
     var live = add(root, el("div", "live-banner"));
@@ -90,6 +98,7 @@
     add(badges, el("span", "badge " + (contained ? "ok" : "bad"), contained ? "STATUS: CONTAINED" : "STATUS: PARTIALLY CONTAINED"));
     add(badges, el("span", "badge " + (contained ? "info" : "bad"), contained ? "SEVERITY: LOW (no impact)" : "SEVERITY: HIGH"));
     add(badges, el("span", "badge info", "ATTACKER BLOCKED 24H"));
+    add(root, el("div", "clear"));
 
     // ---- 1. summary
     add(root, el("h2", "", "1. Incident summary"));

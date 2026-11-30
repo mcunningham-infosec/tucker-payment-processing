@@ -36,6 +36,17 @@
     }, Promise.resolve());
   }
 
+  // The location map's SVG (the same image shown on the page), fetched only when the PDF is made.
+  var mapSvg = "";
+  function loadMap() {
+    var img = document.querySelector("#report .locmap img");
+    if (!img || !img.naturalWidth) { mapSvg = ""; return Promise.resolve(); }
+    return fetch(img.src, { credentials: "same-origin", cache: "no-store" })
+      .then(function (r) { return r.ok ? r.text() : ""; })
+      .then(function (t) { mapSvg = /^<svg[\s>]/.test(t) ? t : ""; })
+      .catch(function () { mapSvg = ""; });
+  }
+
   // ---- turn each part of the on-screen report into pdfmake content --------------------------------------------
 
   // Map a table cell's color class (ok / bad / warn / mono) to PDF text styling.
@@ -101,29 +112,51 @@
   }
 
   // The colored status badges (CONTAINED, SEVERITY, BLOCKED) as one row of filled cells.
-  function badges(b) {
+  function badges(b, stacked) {
     var cells = [].map.call(b.querySelectorAll(".badge"), function (s) {
       var fill = s.classList.contains("ok") ? C.ok : s.classList.contains("bad") ? C.bad : C.info;
       return { text: txt(s), color: "#ffffff", bold: true, fontSize: 8, fillColor: fill, margin: [4, 1, 4, 1] };
     });
     if (!cells.length) { return null; }
+    if (stacked) {   // beside the map: one badge per line, so none of them wrap
+      return { table: { widths: ["auto"], body: cells.map(function (c) { return [c]; }) }, margin: [0, 10, 0, 0],
+               layout: { hLineWidth: function () { return 3; }, vLineWidth: function () { return 0; },
+                         hLineColor: function () { return "#ffffff"; } } };
+    }
     return { table: { widths: cells.map(function () { return "auto"; }), body: [cells] }, margin: [0, 2, 0, 4],
              layout: { hLineWidth: function () { return 2; }, vLineWidth: function () { return 4; },
                        hLineColor: function () { return "#ffffff"; }, vLineColor: function () { return "#ffffff"; } } };
   }
 
   // Walk the on-screen report from top to bottom and convert each part to PDF content.
+  function bannerBox(n) {
+    return boxed({ text: [].map.call(n.childNodes, function (c) {
+      return { text: c.textContent, bold: c.tagName === "STRONG", color: c.tagName === "STRONG" ? C.brand : C.ink };
+    }), fontSize: 8.5 }, C.banner, C.brand);
+  }
+
   function convert(root) {
-    var out = [];
+    var out = [], skip = [];
     [].forEach.call(root.children, function (n) {
       var tag = n.tagName, cls = n.classList;
       if (cls.contains("rhead")) { out.push.apply(out, header(n)); }
-      else if (cls.contains("live-banner")) {
-        out.push(boxed({ text: [].map.call(n.childNodes, function (c) {
-          return { text: c.textContent, bold: c.tagName === "STRONG", color: c.tagName === "STRONG" ? C.brand : C.ink };
-        }), fontSize: 8.5 }, C.banner, C.brand));
+      else if (cls.contains("live-banner")) { if (skip.indexOf(n) < 0) { out.push(bannerBox(n)); } }
+      else if (cls.contains("locmap")) {
+        // the map takes about a third of the page on the right; the live banner and its caption sit beside it
+        var banner = n.nextElementSibling && n.nextElementSibling.classList.contains("live-banner") ? n.nextElementSibling : null;
+        var badgeRow = banner && banner.nextElementSibling && banner.nextElementSibling.classList.contains("badges")
+          ? banner.nextElementSibling : null;
+        var cap = n.querySelector("figcaption");
+        if (mapSvg) {
+          var left = [], right = [{ svg: mapSvg, width: 215 }];
+          if (banner) { left.push(bannerBox(banner)); skip.push(banner); }
+          if (badgeRow) { var bb = badges(badgeRow, true); if (bb) { left.push(bb); } skip.push(badgeRow); }
+          if (cap) { right.push({ text: txt(cap), fontSize: 7, color: C.muted, margin: [0, 3, 0, 0] }); }
+          out.push({ columns: [ { width: "*", stack: left }, { width: 215, stack: right } ], columnGap: 14,
+                     margin: [0, 6, 0, 4] });
+        }
       }
-      else if (cls.contains("badges")) { var b = badges(n); if (b) { out.push(b); } }
+      else if (cls.contains("badges")) { if (skip.indexOf(n) < 0) { var b = badges(n); if (b) { out.push(b); } } }
       else if (tag === "H2") {
         out.push({ text: txt(n).toUpperCase(), color: C.brand, bold: true, fontSize: 10.5, margin: [0, 12, 0, 1], headlineLevel: 1 });
         out.push({ canvas: [{ type: "line", x1: 0, y1: 0, x2: 532, y2: 0, lineWidth: 0.5, lineColor: C.line }], margin: [0, 0, 0, 4] });
@@ -186,6 +219,7 @@
       btn.disabled = true;
       btn.textContent = "Preparing PDF...";
       loadLibrary()
+        .then(loadMap)
         .then(makePdf)
         .catch(function () { window.print(); })                    // fallback: the browser's print-to-PDF
         .then(function () { btn.disabled = false; btn.textContent = label; });
