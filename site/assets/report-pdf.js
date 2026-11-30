@@ -36,6 +36,17 @@
     }, Promise.resolve());
   }
 
+  // The location map's SVG (the same image shown on the page), fetched only when the PDF is made.
+  var mapSvg = "";
+  function loadMap() {
+    var img = document.querySelector("#report .locmap img");
+    if (!img || !img.naturalWidth) { mapSvg = ""; return Promise.resolve(); }
+    return fetch(img.src, { credentials: "same-origin", cache: "no-store" })
+      .then(function (r) { return r.ok ? r.text() : ""; })
+      .then(function (t) { mapSvg = /^<svg[\s>]/.test(t) ? t : ""; })
+      .catch(function () { mapSvg = ""; });
+  }
+
   // ---- turn each part of the on-screen report into pdfmake content --------------------------------------------
 
   // Map a table cell's color class (ok / bad / warn / mono) to PDF text styling.
@@ -123,6 +134,13 @@
           return { text: c.textContent, bold: c.tagName === "STRONG", color: c.tagName === "STRONG" ? C.brand : C.ink };
         }), fontSize: 8.5 }, C.banner, C.brand));
       }
+      else if (cls.contains("locmap")) {
+        if (mapSvg) {
+          out.push({ svg: mapSvg, width: 532, margin: [0, 8, 0, 2] });
+          var cap = n.querySelector("figcaption");
+          if (cap) { out.push({ text: txt(cap), fontSize: 7.5, color: C.muted, margin: [0, 0, 0, 6] }); }
+        }
+      }
       else if (cls.contains("badges")) { var b = badges(n); if (b) { out.push(b); } }
       else if (tag === "H2") {
         out.push({ text: txt(n).toUpperCase(), color: C.brand, bold: true, fontSize: 10.5, margin: [0, 12, 0, 1], headlineLevel: 1 });
@@ -186,6 +204,7 @@
       btn.disabled = true;
       btn.textContent = "Preparing PDF...";
       loadLibrary()
+        .then(loadMap)
         .then(makePdf)
         .catch(function () { window.print(); })                    // fallback: the browser's print-to-PDF
         .then(function () { btn.disabled = false; btn.textContent = label; });

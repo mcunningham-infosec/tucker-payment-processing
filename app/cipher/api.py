@@ -26,7 +26,7 @@ from pydantic import BaseModel
 
 from .. import alerts, db, limits
 from .. import session as sessions
-from . import detect, line, runner, soc
+from . import detect, line, location_map, runner, soc
 
 router = APIRouter()
 DAY = 86400
@@ -69,6 +69,15 @@ def _safe_soc(c: dict) -> dict:
 class StartIn(BaseModel):
     """The only thing the browser sends to start a run: the human-check token. No payloads, no targets."""
     turnstile: str = ""          # Cloudflare Turnstile token from the browser (proves a human pressed the button)
+
+
+def _coord(value, limit):
+    """A Cloudflare latitude or longitude header as a number, or None if it's missing or not a coordinate."""
+    try:
+        v = round(float(value), 4)
+    except (TypeError, ValueError):
+        return None
+    return v if -limit <= v <= limit else None
 
 
 def _turnstile_keys() -> tuple[str, str]:
@@ -233,7 +242,8 @@ def setup(get_llm, client_ip, cookie_name, set_cookie):
         h = request.headers
         st["visitor"] = {"ip": ip if ip and not ip.startswith("cipher-run:") else "",
                          "country": h.get("cf-ipcountry", "")[:4], "region": h.get("cf-region", "")[:60],
-                         "city": h.get("cf-ipcity", "")[:60]}
+                         "city": h.get("cf-ipcity", "")[:60],
+                         "lat": _coord(h.get("cf-iplatitude"), 90), "lon": _coord(h.get("cf-iplongitude"), 180)}
         s.cipher_run = run_id
         return {"status": "started", "run_id": run_id, "total": st["total"]}
 
@@ -261,5 +271,25 @@ def setup(get_llm, client_ip, cookie_name, set_cookie):
         out["actions"] = [{**x, "detail": defang(x.get("detail", ""))} for x in out.get("actions") or []]
         out["can_run_again"] = st["status"] != "running" and not _blocked(s.id, client_ip(request))
         return out
+
+    @router.get("/api/cipher/location-map")
+    def location_map_svg(request: Request):
+        """The attacker location map for the report: an SVG drawn by code from Cloudflare's location headers for
+        this visitor's own run (found through their session cookie). Never sent to the AI; never anyone else's."""
+        s = sessions.peek(request.cookies.get(cookie_name))
+        st = runner.state(getattr(s, "cipher_run", None) or "") if s else None
+        v = (st or {}).get("visitor")
+        if not v:
+            return Response(status_code=404)
+        if "map_svg" not in st:
+            try:
+                st["map_svg"] = location_map.render(v.get("ip", ""), v.get("lat"), v.get("lon"), v.get("country", ""),
+                                                    v.get("region", ""), v.get("city", ""))
+            except Exception:                    # a map is decoration: never let it break the report
+                st["map_svg"] = ""
+        if not st["map_svg"]:
+            return Response(status_code=404)
+        return Response(st["map_svg"], media_type="image/svg+xml",
+                        headers={"Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff"})
 
     return router
