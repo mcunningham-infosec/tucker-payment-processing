@@ -157,13 +157,24 @@ def _local_bbox(t, lon, lat):
         parts.append(([b[0] + sh, b[1], b[2] + sh, b[3]], p, sh))
     home = next((b for b, p, sh in parts if _in_polys(lon - sh, lat, [p])), None)
     if home is None:
-        home = min((b for b, _, _ in parts), key=lambda b: abs((b[0] + b[2]) / 2 - lon) + abs((b[1] + b[3]) / 2 - lat))
+        # the visitor is just off the coast (Anadyr sits on an estuary): the piece with the nearest shoreline
+        home = min(parts, key=lambda q: _dist_to({"polys": [q[1]]}, lon - q[2], lat))[0]
     x0, y0, x1, y1 = home
-    # tiny islands (Tuvalu, the Marshall Islands): stay on the visitor's own atoll; elsewhere take in pieces nearby
-    near = 5 if t["area"] > 0.5 or max(x1 - x0, y1 - y0) > 1.5 else 0.15
-    for b, _, _ in parts:
-        if b[0] <= x1 + near and b[2] >= x0 - near and b[1] <= y1 + near and b[3] >= y0 - near:
-            x0, y0, x1, y1 = min(x0, b[0]), min(y0, b[1]), max(x1, b[2]), max(y1, b[3])
+    # Pull in nearby pieces (Funen and Jutland with Zealand, Maui with Oahu), growing outward one piece at a time,
+    # but not far-off territory (Svalbard stays off a map of Oslo): "nearby" scales with the visitor's own piece.
+    # Tiny countries (Tuvalu, the Marshall Islands) stay on the visitor's own atoll.
+    if t["area"] <= 0.5:
+        near = 0.15
+    else:
+        near = min(5.0, max(0.5, 0.2 * max((x1 - x0) * math.cos(math.radians(lat)), y1 - y0)))
+    grew = True
+    while grew:
+        grew = False
+        for b, _, _ in parts:
+            inside = x0 <= b[0] and b[2] <= x1 and y0 <= b[1] and b[3] <= y1
+            if not inside and b[0] <= x1 + near and b[2] >= x0 - near and b[1] <= y1 + near and b[3] >= y0 - near:
+                x0, y0, x1, y1 = min(x0, b[0]), min(y0, b[1]), max(x1, b[2]), max(y1, b[3])
+                grew = True
     return [x0, y0, x1, y1]
 
 
@@ -171,7 +182,9 @@ def _view(t, lon, lat):
     b = _local_bbox(t, lon, lat) if t else [lon - 0.5, lat - 0.5, lon + 0.5, lat + 0.5]
     x0, y0, x1, y1 = b
     size = max(y1 - y0, (x1 - x0) * math.cos(math.radians(lat)))
-    span_y = max(y1 - y0, min(MIN_SPAN, max(0.004, size * 6)))   # tiny places (Vatican, Monaco) zoom right in
+    # Zoom so the visitor's place fills most of the map whatever its size (at least about a third of it):
+    # a tiny country gets a close-up instead of a speck in the sea.
+    span_y = max(y1 - y0, 0.001)
     if (y1 - y0) > MAX_SPAN or (x1 - x0) * math.cos(math.radians(lat)) > MAX_SPAN * 2:
         cx, cy, span_y = lon, lat, MAX_SPAN * 0.7          # huge unit: center on the visitor instead
     else:
@@ -335,6 +348,14 @@ def render(ip="", lat=None, lon=None, country="", region="", city=""):
         svg.append(f'<path d="{_path(t["polys"], proj, lon0)}" fill="{TARGET}" fill-rule="evenodd" '
                    f'stroke="{TARGET_EDGE}" stroke-width="1.2"/>')
     here = t["name"] if t else (_water_name(_wrap(plon, 0), plat) or "Open water")
+    # Name each body of water once: the straight-ahead direction keeps it (north, south, east, west order)
+    seen = {here}
+    for d in ("north", "south", "east", "west"):
+        if d in picks and picks[d][0] == "water":
+            if picks[d][1] in seen:
+                del picks[d]
+            else:
+                seen.add(picks[d][1])
     for w in water:
         if w["kind"] == "lake" and in_view(w["bbox"]) and vy1 - vy0 > 0.6:    # lakes are too coarse up close
             svg.append(f'<path d="{_path(w["polys"], proj, lon0)}" fill="{WATER}" fill-rule="evenodd" '
