@@ -1,7 +1,7 @@
 """
 Attacker location map for the SOC report: a small SVG showing where the visitor who pressed the button is.
 
-- The visitor's state, province or country is filled blue and named (big countries such as the US and Canada are
+- The visitor's state, province or country is filled blue and named (big countries such as the US, Canada and Mexico are
   split into states and provinces; everywhere else is the whole country).
 - A yellow bullseye sits on Cloudflare's latitude and longitude for the visitor's IP.
 - The nearest neighbor in each direction (north, south, east, west) is named; if that way is open water, the ocean,
@@ -378,6 +378,8 @@ def render(ip="", lat=None, lon=None, country="", region="", city=""):
         px, py = proj(_wrap(x, lon0), y)
         fill, style = ("#3b3426", "normal") if kind == "land" else (WATER_TEXT, "italic")
         size = 14
+        if _width(name, size) > W * 0.44 and name.endswith(", United States"):
+            name = name[: -len("United States")] + "US"     # "Washington, United States" -> "Washington, US"
         if _width(name, size) > W * 0.44 and ", " in name:
             name = name.split(", ")[0]                      # "Chukchi Autonomous Okrug, Russia" -> just the region
         if _width(name, size) > W * 0.44:

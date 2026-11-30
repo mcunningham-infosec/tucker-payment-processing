@@ -5,13 +5,13 @@ Build app/cipher/location_map_data.json for the attacker location map on the SOC
 Run once on a dev machine (needs shapely); the server never needs shapely or this script.
 Input: Natural Earth 1:50m GeoJSON files (public domain, naturalearthdata.com), in a folder passed as argv[1]:
     ne_50m_admin_0_countries.geojson
-    ne_50m_admin_1_states_provinces.geojson
+    ne_10m_admin_1_states_provinces.geojson   (states and provinces; simplified to the same detail as the rest)
     ne_50m_geography_marine_polys.geojson
     ne_50m_lakes.geojson
     ne_10m_admin_0_countries.geojson   (detail for tiny countries: atolls and micro-states)
 
 Output units:
-  - big countries (US, Canada, Australia, Brazil, Russia, China, India, Indonesia, South Africa) are split into
+  - big countries (US, Canada, Mexico, Australia, Brazil, Russia, China, India, Indonesia, South Africa) are split into
     their states or provinces, so a visitor in New Jersey sees New Jersey, not all of the United States
   - every other country is one unit
   - oceans, seas, bays and big lakes are kept only for naming the water in a direction
@@ -24,7 +24,7 @@ from pathlib import Path
 from shapely.geometry import mapping, shape
 from shapely.ops import unary_union
 
-SPLIT = {"USA", "CAN", "AUS", "BRA", "RUS", "CHN", "IND", "IDN", "ZAF"}
+SPLIT = {"USA", "CAN", "MEX", "AUS", "BRA", "RUS", "CHN", "IND", "IDN", "ZAF"}
 TOL_LAND = 0.02          # degrees (~2 km) - plenty for a 600 px map
 TOL_WATER = 0.05
 TINY = 0.5               # square degrees: smaller countries use the 1:10m outline, so their atolls actually show
@@ -86,7 +86,7 @@ def main(src):
             iso2 = p["ISO_A2_EH"] if p["ISO_A2_EH"] not in ("-99", None) else ""
             names0[p["ADM0_A3"]] = p["NAME"]
             units.append(unit(p["NAME"], p["NAME"], iso2, "country", g, TOL_TINY))
-    for f in load("ne_50m_admin_1_states_provinces.geojson"):
+    for f in load("ne_10m_admin_1_states_provinces.geojson"):     # 1:10m: the 1:50m set mislabels Karelia
         p = f["properties"]
         if p["adm0_a3"] not in SPLIT:
             continue
