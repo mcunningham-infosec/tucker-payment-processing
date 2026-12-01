@@ -1,0 +1,138 @@
+<!doctype html>
+<!--
+  NIST SP 800-53 Revision 5 - generated from the policies folder by deploy/build_policy_pages.py. Edit the policy, not this file.
+  Tucker Payment Processing by Michael Cunningham. (c) 2026. Built with AI-assisted development.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" href="assets/favicon-32.png">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <title>NIST SP 800-53 Revision 5 - Tucker Payment Processing</title>
+  <meta name="description" content="NIST SP 800-53 Revision 5: how Tucker Payment Processing (a fictional company) meets it, with evidence.">
+  <link rel="canonical" href="https://tuckerpaymentprocessing.com/standard-nist-sp-800-53.html">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Tucker Payment Processing">
+  <meta property="og:title" content="NIST SP 800-53 Revision 5 - Tucker Payment Processing">
+  <meta property="og:description" content="NIST SP 800-53 Revision 5: how Tucker Payment Processing (a fictional company) meets it, with evidence.">
+  <meta property="og:url" content="https://tuckerpaymentprocessing.com/standard-nist-sp-800-53.html">
+  <link rel="stylesheet" href="assets/site.css?v=20261127e">
+  <link rel="stylesheet" href="assets/chat.css?v=20261127e">
+  <link rel="stylesheet" href="assets/about.css?v=20261127e">
+  <link rel="stylesheet" href="assets/standards.css?v=20261127e">
+  <link rel="stylesheet" href="assets/tour.css?v=20261127e">
+</head>
+<body class="home-page">
+  <header class="top">
+    <a class="home" href="./"><span class="logo">Tucker <span>Payment</span> Processing</span></a>
+    <div class="tag">An AI Governance, Technology and Security Demonstration</div>
+    <nav class="tabs" aria-label="Site">
+      <a href="./">Home</a>
+      <a href="treats.html">Tucker's Treats</a>
+      <a href="cipher.html">Cipher's Lair</a>
+      <a href="about.html">About Us</a>
+      <a href="policies.html">AI Policies</a>
+      <a href="standards.html" aria-current="page">Standards</a>
+      <a href="https://github.com/mcunningham-infosec/tucker-payment-processing" target="_blank" rel="noopener noreferrer">GitHub</a>
+    </nav>
+  </header>
+
+  <main class="about-page">
+    <section class="card policy standard">
+      <p class="crumb"><a href="standards.html">&larr; Standards</a></p>
+      <h1>NIST SP 800-53 Revision 5</h1>
+      <p class="muted-line">A quick profile of the site against all 20 control families · Self-assessment · December 1, 2026</p>
+      <p class="std-summary"><span class="chip met">8 met</span> <span class="chip partly">9 partly met</span> <span class="chip na">3 not applicable</span> <a class="scan-all" href="standards/nist-sp-800-53.pdf?v=5b661e56aa" target="_blank" rel="noopener noreferrer">Download PDF</a></p>
+      <h2>About this document</h2>
+      <p>This is a quick profile written by Michael Cunningham: each of the 20 SP 800-53 control families, its status and the evidence behind it. It is a family-level self-assessment, not a control-by-control assessment and not an authorization to operate. Where the CSF profile says what outcomes the site achieves, this catalog shows which controls deliver them.</p>
+      <p><strong>How to read it.</strong> A one-person company on a cloud platform naturally scores "not applicable" on personnel, media and physical controls (the last is inherited from Google Cloud), and "partly met" where a control expects formal plans, separate roles or long log retention that a demonstration site does not need.</p>
+      <h2>Technical families</h2>
+      <div class="req"><h3>AC: Access Control <span class="chip met">Met</span></h3>
+        <p>Least privilege everywhere: admin access only through the Identity-Aware Proxy with 2-step verification, database logins limited to what each part of the app needs, and an AI that can read but never change an account.</p>
+        <p class="evidence"><strong>Evidence:</strong> <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/deploy/gcp-firewall.md" target="_blank" rel="noopener noreferrer"><code>deploy/gcp-firewall.md</code></a>, <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/db/roles.sql" target="_blank" rel="noopener noreferrer"><code>db/roles.sql</code></a>, <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/app/tools.py" target="_blank" rel="noopener noreferrer"><code>app/tools.py</code></a>.</p>
+      </div>
+      <div class="req"><h3>AU: Audit and Accountability <span class="chip partly">Partly met</span></h3>
+        <p>Security events are recorded and reported: guardrail events, attack runs and alerts feed the nightly report and Cloud Logging. Web logs are deliberately kept only two days for privacy, shorter than an audit trail standard would expect.</p>
+        <p class="evidence"><strong>Evidence:</strong> <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/app/report.py" target="_blank" rel="noopener noreferrer"><code>app/report.py</code></a>, <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/deploy/ops-agent-config.yaml" target="_blank" rel="noopener noreferrer"><code>deploy/ops-agent-config.yaml</code></a>, <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/deploy/logrotate-apache2" target="_blank" rel="noopener noreferrer"><code>deploy/logrotate-apache2</code></a>.</p>
+      </div>
+      <div class="req"><h3>IA: Identification and Authentication <span class="chip met">Met</span></h3>
+        <p>Admins authenticate with a Google identity and 2-step verification; database logins use operating system identity with no passwords; the AI chatbot verifies a customer before sharing account details.</p>
+        <p class="evidence"><strong>Evidence:</strong> <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/deploy/postgres-store-login.md" target="_blank" rel="noopener noreferrer"><code>deploy/postgres-store-login.md</code></a>, <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/app/chat.py" target="_blank" rel="noopener noreferrer"><code>app/chat.py</code></a>.</p>
+      </div>
+      <div class="req"><h3>SC: System and Communications Protection <span class="chip met">Met</span></h3>
+        <p>All traffic uses TLS 1.2 or 1.3, the firewall accepts web traffic only from Cloudflare, the app listens only on the server itself and strict security headers are enforced.</p>
+        <p class="evidence"><strong>Evidence:</strong> <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/deploy/apache-hardening.conf" target="_blank" rel="noopener noreferrer"><code>deploy/apache-hardening.conf</code></a>, <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/deploy/gcp-firewall.md" target="_blank" rel="noopener noreferrer"><code>deploy/gcp-firewall.md</code></a>, <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/deploy/tucker-api.conf" target="_blank" rel="noopener noreferrer"><code>deploy/tucker-api.conf</code></a>.</p>
+      </div>
+      <div class="req"><h3>SI: System and Information Integrity <span class="chip met">Met</span></h3>
+        <p>The server patches itself, every input to the AI is checked, sensitive-looking output is masked and attack traffic is monitored and blocked in real time.</p>
+        <p class="evidence"><strong>Evidence:</strong> <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/deploy/auto-maintenance.sh" target="_blank" rel="noopener noreferrer"><code>deploy/auto-maintenance.sh</code></a>, <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/app/guardrails.py" target="_blank" rel="noopener noreferrer"><code>app/guardrails.py</code></a>, <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/app/cipher/detect.py" target="_blank" rel="noopener noreferrer"><code>app/cipher/detect.py</code></a>.</p>
+      </div>
+      <h2>Operational families</h2>
+      <div class="req"><h3>AT: Awareness and Training <span class="chip partly">Partly met</span></h3>
+        <p>The only operator is a security professional. A one-person company has no workforce training program to show.</p>
+        <p class="evidence"><strong>Evidence:</strong> <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/policies/ai-assistant-policy.md" target="_blank" rel="noopener noreferrer"><code>policies/ai-assistant-policy.md</code></a>.</p>
+      </div>
+      <div class="req"><h3>CM: Configuration Management <span class="chip met">Met</span></h3>
+        <p>Every setting lives in version control, changes are tested automatically and tried on staging before production, and deployment is one scripted command.</p>
+        <p class="evidence"><strong>Evidence:</strong> <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/deploy/update.sh" target="_blank" rel="noopener noreferrer"><code>deploy/update.sh</code></a>, <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/deploy/staging.md" target="_blank" rel="noopener noreferrer"><code>deploy/staging.md</code></a>, <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/.github/workflows/tests.yml" target="_blank" rel="noopener noreferrer"><code>.github/workflows/tests.yml</code></a>.</p>
+      </div>
+      <div class="req"><h3>CP: Contingency Planning <span class="chip partly">Partly met</span></h3>
+        <p>The site can be rebuilt from the repository and the demo data resets to a known state every night. There is one server, no failover and no written, tested contingency plan.</p>
+        <p class="evidence"><strong>Evidence:</strong> <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/deploy/update.sh" target="_blank" rel="noopener noreferrer"><code>deploy/update.sh</code></a>, <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/db/nightly_reset.sql" target="_blank" rel="noopener noreferrer"><code>db/nightly_reset.sql</code></a>.</p>
+      </div>
+      <div class="req"><h3>IR: Incident Response <span class="chip partly">Partly met</span></h3>
+        <p>Incidents are detected, alerted and analyzed (the AI SOC writes a report for every attack run), but there is no written incident response plan or tabletop exercise.</p>
+        <p class="evidence"><strong>Evidence:</strong> <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/app/alerts.py" target="_blank" rel="noopener noreferrer"><code>app/alerts.py</code></a>, <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/app/cipher/soc.py" target="_blank" rel="noopener noreferrer"><code>app/cipher/soc.py</code></a>.</p>
+      </div>
+      <div class="req"><h3>MA: Maintenance <span class="chip met">Met</span></h3>
+        <p>Updates install automatically with a scheduled reboot when needed, and maintenance access goes only through the Identity-Aware Proxy.</p>
+        <p class="evidence"><strong>Evidence:</strong> <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/deploy/auto-maintenance.sh" target="_blank" rel="noopener noreferrer"><code>deploy/auto-maintenance.sh</code></a>, <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/deploy/gcp-firewall.md" target="_blank" rel="noopener noreferrer"><code>deploy/gcp-firewall.md</code></a>.</p>
+      </div>
+      <div class="req"><h3>MP: Media Protection <span class="chip na">Not applicable</span></h3>
+        <p>There is no removable or physical media; storage is cloud disk managed by Google.</p>
+      </div>
+      <div class="req"><h3>PE: Physical and Environmental Protection <span class="chip na">Not applicable</span></h3>
+        <p>Inherited from Google Cloud's data centers.</p>
+      </div>
+      <div class="req"><h3>PS: Personnel Security <span class="chip na">Not applicable</span></h3>
+        <p>A one-person company has no hiring, screening or termination process to assess.</p>
+      </div>
+      <h2>Management families</h2>
+      <div class="req"><h3>CA: Assessment, Authorization and Monitoring <span class="chip partly">Partly met</span></h3>
+        <p>Controls are assessed continuously by tests, attack runs and independent scanners, and these write-ups document the results. No independent official authorizes the system to operate.</p>
+        <p class="evidence"><strong>Evidence:</strong> <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/tree/main/tests" target="_blank" rel="noopener noreferrer"><code>tests/</code></a>, <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/tree/main/docs/scans" target="_blank" rel="noopener noreferrer"><code>docs/scans/</code></a>, <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/tree/main/docs/standards" target="_blank" rel="noopener noreferrer"><code>docs/standards/</code></a>.</p>
+      </div>
+      <div class="req"><h3>PL: Planning <span class="chip partly">Partly met</span></h3>
+        <p>The system, its boundaries and its rules are documented across the repository and the policies. There is no single formal system security plan.</p>
+        <p class="evidence"><strong>Evidence:</strong> <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/README.md" target="_blank" rel="noopener noreferrer"><code>README.md</code></a>, <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/deploy/README.md" target="_blank" rel="noopener noreferrer"><code>deploy/README.md</code></a>, <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/tree/main/policies" target="_blank" rel="noopener noreferrer"><code>policies/</code></a>.</p>
+      </div>
+      <div class="req"><h3>PM: Program Management <span class="chip partly">Partly met</span></h3>
+        <p>One accountable owner runs the security program, with published policies and standards write-ups. There is no formal program plan or separate risk executive.</p>
+        <p class="evidence"><strong>Evidence:</strong> <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/README.md" target="_blank" rel="noopener noreferrer"><code>README.md</code></a>, <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/tree/main/docs/standards" target="_blank" rel="noopener noreferrer"><code>docs/standards/</code></a>.</p>
+      </div>
+      <div class="req"><h3>PT: PII Processing and Transparency <span class="chip met">Met</span></h3>
+        <p>A published retention policy says what is collected and for how long; there is no tracking or advertising and visitor IP addresses are never sent to the AI.</p>
+        <p class="evidence"><strong>Evidence:</strong> <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/policies/data-retention.md" target="_blank" rel="noopener noreferrer"><code>policies/data-retention.md</code></a>, <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/app/limits.py" target="_blank" rel="noopener noreferrer"><code>app/limits.py</code></a>.</p>
+      </div>
+      <div class="req"><h3>RA: Risk Assessment <span class="chip met">Met</span></h3>
+        <p>Risks are identified against recognized catalogs (OWASP, MITRE ATLAS, NIST), tested by the attack simulator and scanned by independent vendors.</p>
+        <p class="evidence"><strong>Evidence:</strong> <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/tree/main/docs/standards" target="_blank" rel="noopener noreferrer"><code>docs/standards/</code></a>, <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/app/cipher/attacks.py" target="_blank" rel="noopener noreferrer"><code>app/cipher/attacks.py</code></a>, <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/tree/main/docs/scans" target="_blank" rel="noopener noreferrer"><code>docs/scans/</code></a>.</p>
+      </div>
+      <div class="req"><h3>SA: System and Services Acquisition <span class="chip partly">Partly met</span></h3>
+        <p>Development is secure by design: code scanning, secret scanning and dependency checks on every change, with pinned versions. Vendor terms are not formally reviewed.</p>
+        <p class="evidence"><strong>Evidence:</strong> <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/requirements.txt" target="_blank" rel="noopener noreferrer"><code>requirements.txt</code></a>, <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/.github/workflows/tests.yml" target="_blank" rel="noopener noreferrer"><code>.github/workflows/tests.yml</code></a>.</p>
+      </div>
+      <div class="req"><h3>SR: Supply Chain Risk Management <span class="chip partly">Partly met</span></h3>
+        <p>Each vendor (Google, Cloudflare and Resend) is known and receives only what it needs. There is no formal supplier assessment program.</p>
+        <p class="evidence"><strong>Evidence:</strong> <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/deploy/dns.md" target="_blank" rel="noopener noreferrer"><code>deploy/dns.md</code></a>, <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/site/about.html" target="_blank" rel="noopener noreferrer"><code>site/about.html</code></a>.</p>
+      </div>
+      <p class="muted-line source">This page is generated from <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/docs/standards/nist-sp-800-53.md" target="_blank" rel="noopener noreferrer">docs/standards/nist-sp-800-53.md</a>. Written by Michael Cunningham of Root Cause Associates; a self-assessment, not an audit or certification.</p>
+    </section>
+  </main>
+
+  <footer>Tucker Payment Processing is a fictional company created as a technology demonstration. It does not process real payments. All data is fictional. <span class="copyright">&copy; 2026 Michael Cunningham, <a href="https://rootcauseassociates.com" target="_blank" rel="noopener noreferrer">Root Cause Associates</a>. All rights reserved. <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">License</a></span></footer>
+  <script src="assets/tour.js?v=20261127e" defer></script>
+</body>
+</html>

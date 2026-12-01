@@ -34,6 +34,7 @@ ORDER = [
     ("owasp-agentic-top-10", "OWASP Top 10 for Agentic Applications 2026", "The risks of AI that uses tools and takes actions, from goal hijack to rogue agents, and why both of the site's AI agents have agency without authority."),
     ("mitre-atlas", "MITRE ATLAS", "The attacker techniques that apply to the site's AI, from prompt injection to cost harvesting, and the defense against each."),
     ("nist-csf", "NIST Cybersecurity Framework (CSF) 2.0", "A quick profile across all six functions and 22 categories, Govern to Recover, with tiers and the top three gaps. Full assessment and live audit walkthrough coming soon."),
+    ("nist-sp-800-53", "NIST SP 800-53 Revision 5", "A family-level profile across all 20 control families, from Access Control to Supply Chain Risk Management."),
     ("nist-ai-rmf", "NIST AI Risk Management Framework", "How the AI chatbot's risks are governed, mapped, measured and managed, across all 19 categories."),
     ("nist-ai-600-1", "NIST AI 600-1: Generative AI Profile", "The twelve risks NIST names for generative AI, from confabulation to value chain risk, and how each is handled."),
     ("iso-42001", "ISO/IEC 42001:2023", "The AI management system behind the AI chatbot: clauses 4 to 10 and the Annex A controls."),
@@ -45,6 +46,7 @@ ORDER = [
     ("pci-dss", "PCI DSS v4.0.1", "All twelve requirements for the store and support chat, starting with the biggest control: keeping card data out."),
     ("soc-2", "SOC 2 Trust Services Criteria", "A readiness review against the criteria a SOC 2 auditor tests, CC1 to CC9 plus the optional categories."),
     ("iso-27001", "ISO/IEC 27001:2022", "The information security management system: clauses 4 to 10 and all four themes of the Annex A controls."),
+    ("iso-27005", "ISO/IEC 27005:2022", "Information security risk management: context, assessment, treatment and monitoring, the process behind ISO/IEC 27001."),
 ]
 STATUSES = ["Met", "Partly met", "Not applicable"]
 CHIP = {"Met": "met", "Partly met": "partly", "Not applicable": "na"}
