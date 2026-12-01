@@ -1,5 +1,5 @@
 # OWASP Top 10 for LLM Applications 2026
-How Tucker Payment Processing answers each of the ten risks · Self-assessment · November 24, 2026
+How Tucker Payment Processing answers each of the ten risks · Self-assessment · 2026
 
 ## About this document
 This is a self-assessment written by Michael Cunningham of Root Cause Associates, who designed and built the site. It is not an audit or a certification. Tucker Payment Processing is a fictional company and processes no real payments, but its AI is real: the AI chatbot, the support agent, and the AI SOC, the security analyst, both run on Google Gemini. Every claim below names the code, configuration or automated test that backs it, and anyone can watch the defenses work live in the attack simulator.

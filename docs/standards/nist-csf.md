@@ -1,5 +1,5 @@
 # NIST Cybersecurity Framework (CSF) 2.0
-A quick profile of the site against all six functions and 22 categories · Self-assessment · December 1, 2026
+A quick profile of the site against all six functions and 22 categories · Self-assessment · 2026
 
 ## About this document
 This is a quick profile written by Michael Cunningham: each CSF 2.0 category, its status and the evidence behind it. It is a self-assessment, not an audit. A full NIST CSF assessment of Tucker Payment Processing is coming soon, including a live walkthrough of the audit itself, from scoping and evidence review to scoring and the readout report.

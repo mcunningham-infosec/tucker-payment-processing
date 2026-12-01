@@ -1,5 +1,5 @@
 # NIST AI 600-1: Generative AI Profile
-The twelve risks NIST names for generative AI, and how each is handled here · Self-assessment · November 25, 2026
+The twelve risks NIST names for generative AI, and how each is handled here · Self-assessment · 2026
 
 ## About this document
 This is a self-assessment written by Michael Cunningham of Root Cause Associates, who designed and built the site. It is not an audit. NIST AI 600-1, the Generative Artificial Intelligence Profile (July 2024), is a companion to the NIST AI Risk Management Framework. It names twelve risks that are unique to generative AI, or made worse by it, and suggests actions for each. It is voluntary, and it is still NIST's current profile for generative AI; NIST has said the AI RMF itself is being revised under the White House AI Action Plan.

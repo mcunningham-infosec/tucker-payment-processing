@@ -1,5 +1,5 @@
 # NIST Risk Management Framework (SP 800-37 Rev. 2)
-The seven RMF steps, from Prepare to Monitor, applied to the site · Self-assessment · December 1, 2026
+The seven RMF steps, from Prepare to Monitor, applied to the site · Self-assessment · 2026
 
 ## About this document
 This is a quick self-assessment written by Michael Cunningham. The Risk Management Framework is the process US federal agencies use to secure a system and authorize it to operate, built around the SP 800-53 controls. It is not the NIST AI RMF, which is covered in its own write-up. A demonstration site is never formally authorized, so this shows how each step maps to what the site actually does and where a federal assessor would want more.
