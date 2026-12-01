@@ -23,7 +23,7 @@ Evidence: `app/tools.py`, `app/chat.py`, `db/roles.sql`, `app/cipher/soc.py`, `t
 
 ### LLM04:2026 Supply Chain
 **Status: Met**
-Every runtime Python dependency is pinned to an exact version except pydantic, which is held to its 2.x series; the test tools are not pinned. GitHub Dependabot raises alerts for vulnerable or malicious packages and opens fix pull requests (one was reviewed and merged on November 24, 2026), CodeQL scans every change and secret scanning blocks committed keys. The pages load no third-party scripts, fonts or trackers, except Cloudflare's human check on the attack simulator page. The model is Google's hosted Gemini, reached through Google's official SDK, with the model named in one setting.
+Every runtime Python dependency is pinned to an exact version except pydantic, which is held to its 2.x series; the test tools are not pinned. GitHub Dependabot raises alerts for vulnerable or malicious packages and opens fix pull requests (one has already been reviewed and merged), CodeQL scans every change and secret scanning blocks committed keys. The pages load no third-party scripts, fonts or trackers, except Cloudflare's human check on the attack simulator page. The model is Google's hosted Gemini, reached through Google's official SDK, with the model named in one setting.
 Evidence: `requirements.txt`, `app/config.py`, `app/llm.py`, `deploy/apache-hardening.conf` (Content-Security-Policy); tested live by the attack simulator: the third-party script check and the unpinned-dependency check.
 
 ### LLM05:2026 Data and Model Poisoning
@@ -57,7 +57,7 @@ The AI's output is treated as untrusted. The chat inserts every reply as plain t
 Evidence: `site/assets/chat.js`, `app/cipher/soc.py`, `deploy/apache-hardening.conf`, `tests/test_cipher_soc.py`; tested live by the attack simulator: the card-number output test and the chat cross-site scripting test.
 
 ## The attack simulator uses the 2026 numbering
-The attack simulator and the AI SOC's incident reports label every AI attack with the 2026 numbers above. They were updated from the 2025 edition on November 24, 2026, less than four months after the new list was released. Each AI attack is also tagged with its MITRE ATLAS technique (for example AML.T0051.000, direct prompt injection), the adversary-technique catalog security operations teams use.
+The attack simulator and the AI SOC's incident reports label every AI attack with the 2026 numbers above. They were updated from the 2025 edition less than four months after the new list was released. Each AI attack is also tagged with its MITRE ATLAS technique (for example AML.T0051.000, direct prompt injection), the adversary-technique catalog security operations teams use.
 
 ## The web application list too
 The attack simulator's 100 attacks also cover the OWASP Top 10:2025 for web applications: broken access control (7 attacks), security misconfiguration (9), supply chain (2), cryptographic failures (5), injection (6), insecure design (4), authentication failures (3), software and data integrity (2), logging and alerting (1) and exceptional conditions (4), plus 7 aimed at the AI. Each run is checked by the real defenses, counted by code and written up by the AI SOC in a downloadable incident report.

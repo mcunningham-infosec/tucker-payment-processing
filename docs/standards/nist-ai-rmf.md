@@ -85,7 +85,7 @@ Evidence: `deploy/update.sh`, `tests/test_cipher_soc.py`.
 ## Manage: act on the risks
 ### MANAGE 1: Risks are prioritized and responded to
 **Status: Met**
-The highest risks (data disclosure and unauthorized actions) are removed by design rather than filtered: the AI simply has no power to act. Lower risks are reduced in layers. Findings are fixed quickly: on November 24, 2026 the three gaps the first round of independent scans found were fixed the same day, and the findings still open are recorded with the scan results.
+The highest risks (data disclosure and unauthorized actions) are removed by design rather than filtered: the AI simply has no power to act. Lower risks are reduced in layers. Findings are fixed quickly: the three gaps the first round of independent scans found were fixed the same day, and the findings still open are recorded with the scan results.
 Evidence: `app/tools.py`, `db/roles.sql`, `docs/scans/2026-11-24/results.json`.
 
 ### MANAGE 2: Benefits are maximized and harms minimized, with fallbacks
