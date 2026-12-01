@@ -1,5 +1,5 @@
 # NIST SP 800-53 Revision 5
-A quick profile of the site against all 20 control families · Self-assessment · December 1, 2026
+A quick profile of the site against all 20 control families · Self-assessment · 2026
 
 ## About this document
 This is a quick profile written by Michael Cunningham: each of the 20 SP 800-53 control families, its status and the evidence behind it. It is a family-level self-assessment, not a control-by-control assessment and not an authorization to operate. Where the CSF profile says what outcomes the site achieves, this catalog shows which controls deliver them.

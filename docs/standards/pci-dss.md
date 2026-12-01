@@ -1,5 +1,5 @@
 # PCI DSS v4.0.1
-How the store and support chat are built to the payment card industry's security standard · Self-assessment · November 24, 2026
+How the store and support chat are built to the payment card industry's security standard · Self-assessment · 2026
 
 ## About this document
 This is a self-assessment written by Michael Cunningham of Root Cause Associates, who has run PCI DSS programs in payments companies for about twenty years. It is not a Report on Compliance or a Self-Assessment Questionnaire, and no Qualified Security Assessor has reviewed it. Tucker Payment Processing is fictional and handles no real cards; every card on the site is invented. This document shows how the site would stand against the PCI Data Security Standard (version 4.0.1, the current version) if those cards were real.
@@ -57,7 +57,7 @@ Evidence: `app/report.py`, `app/alerts.py`, `deploy/ops-agent-config.yaml`, `dep
 
 ### Requirement 11: Test security of systems and networks regularly
 **Status: Partly met**
-Testing is frequent: the attack simulator runs 100 real attacks against the live site, and five independent public scanners checked it on November 24, 2026. PCI requires more formal testing: quarterly external scans by an Approved Scanning Vendor (ASV), internal vulnerability scans, an annual penetration test by a qualified independent tester, and detection of unauthorized changes to payment pages (requirement 11.6.1). A real company would contract for those.
+Testing is frequent: the attack simulator runs 100 real attacks against the live site, and five independent public scanners have checked it. PCI requires more formal testing: quarterly external scans by an Approved Scanning Vendor (ASV), internal vulnerability scans, an annual penetration test by a qualified independent tester, and detection of unauthorized changes to payment pages (requirement 11.6.1). A real company would contract for those.
 Evidence: `app/cipher/attacks.py`, `docs/scans/`.
 
 ### Requirement 12: Support information security with policies and programs

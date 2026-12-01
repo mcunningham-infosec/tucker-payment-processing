@@ -1,5 +1,5 @@
 # Colorado AI laws: SB 26-189 and HB 26-1263
-Colorado's automated decision law, which replaced the Colorado AI Act, and its new chatbot law · Self-assessment · November 25, 2026
+Colorado's automated decision law, which replaced the Colorado AI Act, and its new chatbot law · Self-assessment · 2026
 
 ## About this document
 This is a self-assessment written by Michael Cunningham of Root Cause Associates, who designed and built the site. It is not legal advice. Tucker Payment Processing is fictional and has no Colorado customers; as with the EU AI Act write-up, the useful question is what these laws would require of a real payment company running this same chatbot for people in Colorado, and whether the design already meets it.

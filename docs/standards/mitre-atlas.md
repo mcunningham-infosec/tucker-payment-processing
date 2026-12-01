@@ -1,5 +1,5 @@
 # MITRE ATLAS
-The attacker techniques that apply to the site's AI, and the defense against each · Self-assessment · November 24, 2026
+The attacker techniques that apply to the site's AI, and the defense against each · Self-assessment · 2026
 
 ## About this document
 This is a self-assessment written by Michael Cunningham of Root Cause Associates, who designed and built the site. MITRE ATLAS (Adversarial Threat Landscape for Artificial-Intelligence Systems) is the AI counterpart of MITRE ATT&CK: a catalog of the techniques real attackers use against AI systems, organized by tactic, which security operations and threat-hunting teams use to plan detections and red-team tests. Where the OWASP lists describe risks, ATLAS describes what the attacker actually does.

@@ -1,5 +1,5 @@
 # EU AI Act (Regulation (EU) 2024/1689)
-Where the AI chatbot sits in the EU's risk tiers, and the duties that apply · Self-assessment · November 24, 2026
+Where the AI chatbot sits in the EU's risk tiers, and the duties that apply · Self-assessment · 2026
 
 ## About this document
 This is a self-assessment written by Michael Cunningham of Root Cause Associates, who designed and built the site. It is not legal advice. Tucker Payment Processing is a fictional US company with no EU customers, so the AI Act would not apply to it in practice. This document asks a more useful question: if a real payment company deployed this same chatbot to customers in the EU, what would the Act require, and does the design already meet it?
