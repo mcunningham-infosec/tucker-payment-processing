@@ -1,0 +1,373 @@
+# id|status|resp|method|assessment|evidence
+# status: S satisfied, P partially satisfied, O other than satisfied, I inherited, NA not applicable
+# resp: C Tucker, SH shared, P provider ; method: E examine, I interview, T test
+ac-1|P|C|E,I|Access rules are documented across the AI assistant policy, the deploy README and the IAP/firewall runbook, and kept in version control. There is no single, formally approved access control policy with a review cycle.|policies/ai-assistant-policy.md; deploy/README.md; deploy/gcp-firewall.md
+ac-2|S|C|E,T|Accounts are few and known: one owner Google identity (admin), two service accounts in the database (tucker_app, tucker_store) and one unprivileged OS account for the app. Visitors have no accounts. Each account's purpose is documented.|db/roles.sql; deploy/postgres-store-login.md; deploy/tucker.service
+ac-2.1|P|SH|E|Admin identity lifecycle is handled by Google (account, 2-step verification). Database and OS service accounts are created by scripts, not by an automated account management system.|deploy/staging-setup.sh; db/roles.sql
+ac-2.2|NA|C|I|No temporary or emergency accounts exist or are issued. The owner is the only administrator.|Owner interview
+ac-2.3|P|SH|I|With a single administrator there are no stale user accounts to disable. No written rule sets a disable period for unused accounts.|Owner interview
+ac-2.4|P|SH|E|Google Cloud audit logs record IAM and IAP account changes (inherited). Database role changes are made only through version-controlled SQL; there is no automated alert on account creation.|db/roles.sql; Google Cloud Audit Logs
+ac-2.5|P|SH|I|IAP and Google sessions expire per Google policy; SSH sessions over IAP end when the Cloud Shell session ends. No organization-defined inactivity logout is configured.|Owner interview
+ac-2.11|NA|C|I|No usage conditions (time of day, location) are defined for the single administrator account.|Owner interview
+ac-2.12|P|SH|E|Google Workspace/Cloud alerts on suspicious sign-ins to the owner identity (inherited). The app watches visitor behavior (limits, Cipher detection), but there is no atypical-usage monitoring of admin activity beyond Google's.|app/limits.py; app/cipher/detect.py
+ac-2.13|P|C|I|A high-risk individual would be handled by revoking the Google identity's project access. Not documented as a procedure.|Owner interview
+ac-3|S|C|E,T|Access is enforced at every layer: IAP for admin, database grants per role, read-only AI tools and an identity check before the chatbot shares any account detail. Tested by the guardrail and store test suites.|db/roles.sql; app/tools.py; app/chat.py; tests/test_guardrails.py; tests/test_store.py
+ac-4|S|C|E,T|Information flow is controlled: web traffic only from Cloudflare, the app listens on 127.0.0.1 only, the AI receives only what tools return, and visitor IP addresses are never sent to the AI.|deploy/gcp-firewall.md; deploy/tucker.service; app/limits.py; app/tools.py
+ac-4.4|NA|C|I|Encrypted traffic is terminated at Cloudflare and Apache; there is no requirement to inspect encrypted flows inside the boundary.|deploy/apache-hardening.conf
+ac-5|O|C|I|One person builds, approves and deploys every change. There is no separation of duties.|Owner interview
+ac-6|S|C|E,T|Least privilege throughout: the app runs as an unprivileged user with systemd sandboxing, each database login has only the grants it needs, and the AI's tools are read-only.|deploy/tucker.service; db/roles.sql; app/tools.py
+ac-6.1|S|C|E|Security functions (firewall, IAP, server config) are reachable only by the owner's Google identity.|deploy/gcp-firewall.md
+ac-6.2|P|C|I|The owner uses the same Google identity for administration and for everyday work. Admin actions happen only over IAP SSH with sudo, but there is no separate admin-only identity.|Owner interview
+ac-6.3|S|C|E|Privileged network access (SSH) is allowed only from Google's IAP range, never from the internet.|deploy/gcp-firewall.md
+ac-6.5|S|C|E|Privileged access is limited to the owner. Service accounts hold no superuser rights.|db/roles.sql; deploy/tucker.service
+ac-6.7|O|C|I|Privileges are reviewed when changed, but there is no scheduled privilege review.|Owner interview
+ac-6.9|P|SH|E|Google Cloud audit logs record IAP and IAM use (inherited) and sudo use is logged by the OS. OS logs stay on the server and are not centrally retained.|deploy/ops-agent-config.yaml
+ac-6.10|S|C|E,T|The app account cannot run privileged functions: NoNewPrivileges, ProtectSystem=strict and no sudo rights.|deploy/tucker.service
+ac-7|P|SH|E|Admin logon throttling is provided by Google. fail2ban runs on the server. Visitors do not log on; the chatbot's identity check is rate limited.|deploy/auto-maintenance.sh; app/limits.py
+ac-8|NA|C|I|There is no interactive login for the public. The admin path is Google sign-in; no system use banner is required for a fictional demonstration system.|Owner interview
+ac-10|NA|C|I|There are no user sessions to limit beyond the single administrator.|Owner interview
+ac-11|I|P|I|Device lock is enforced on the owner's workstation by the operating system; endpoint controls are outside the system boundary.|Owner interview
+ac-11.1|I|P|I|Pattern-hiding screen lock on the owner's workstation (outside boundary).|Owner interview
+ac-12|S|C|E,T|Chat sessions end after 30 minutes of inactivity (server-side, nothing written to disk); admin sessions expire per Google policy.|app/session.py
+ac-14|S|C|E|Public pages and the chatbot are available without identification by design; account details are only shared after an identity check, and no account changes are possible at all.|app/chat.py; app/tools.py
+ac-17|S|SH|E|Remote administration is only through Google IAP over TLS with 2-step verification; there is no VPN or public SSH.|deploy/gcp-firewall.md
+ac-17.1|S|SH|E|IAP connections are logged by Google Cloud (inherited).|Google Cloud Audit Logs
+ac-17.2|S|P|E|IAP tunnels are encrypted end to end (inherited).|deploy/gcp-firewall.md
+ac-17.3|S|SH|E|IAP is the single managed access point for administration.|deploy/gcp-firewall.md
+ac-17.4|P|C|I|Privileged commands are run remotely over IAP SSH. The need is documented in the runbooks but not formally authorized.|deploy/README.md
+ac-18|NA|C|I|The system has no wireless components; it runs in Google Cloud.|Owner interview
+ac-18.1|NA|C|I|No wireless components.|Owner interview
+ac-18.3|NA|C|I|No wireless components.|Owner interview
+ac-18.4|NA|C|I|No wireless components.|Owner interview
+ac-18.5|NA|C|I|No wireless components.|Owner interview
+ac-19|P|C|I|Admin access from a mobile device is possible through the Google Cloud console with 2-step verification. No mobile device rules are written.|Owner interview
+ac-19.5|P|C|I|The owner's mobile device uses full-device encryption by default. Not formally required.|Owner interview
+ac-20|P|C|E|External services (Google Cloud, Cloudflare, GitHub, Resend) are known and documented. No formal terms of use for external systems.|site/about.html; deploy/dns.md
+ac-20.1|P|C|E|Each external service gets only what it needs. Not formally reviewed.|deploy/dns.md
+ac-20.2|NA|C|I|Portable storage is not used with the system.|Owner interview
+ac-21|NA|C|I|There is no information sharing with partners; the data is fictional.|Owner interview
+ac-22|S|C|E,T|Public content is controlled: everything on the site comes from the repository, changes go through staging, and the AI's output is checked and masked before display.|deploy/staging.md; app/guardrails.py
+at-1|P|C|E|Awareness expectations are stated in the AI assistant policy. There is no formal training policy.|policies/ai-assistant-policy.md
+at-2|P|C|I|The sole operator is a career security professional who keeps current through ongoing certification study. No formal awareness program exists, which is expected for a one-person company.|Owner interview
+at-2.2|NA|C|I|One-person company; no insider threat training audience.|Owner interview
+at-2.3|P|C|I|Social engineering awareness is part of the operator's professional background; the chatbot is built to resist manipulation. No formal training.|app/guardrails.py
+at-3|P|C|I|Role-based training is the operator's own professional development (Google AI, ISO 42001 and 27001 studies). Not tracked as a program.|Owner interview
+at-4|O|C|I|No training records are kept.|Owner interview
+au-1|P|C|E|Logging decisions are documented in the deploy README, the data retention policy and the report and alert modules. No standalone audit policy.|deploy/README.md; policies/data-retention.md
+au-2|S|C|E,T|The events that matter are logged: web access, guardrail events, identity checks, store orders, Cipher runs, limit hits and AI spend.|app/report.py; app/alerts.py; db/schema.sql
+au-3|S|C|E|Event records carry time, type, outcome and an anonymous daily network code; web logs carry the visitor's real IP and Cloudflare location.|deploy/apache-cloudflare.conf; db/schema.sql
+au-3.1|S|C|E|Additional context (Cloudflare country, attack category, OWASP mapping) is recorded for security events.|app/cipher/attacks.py; deploy/apache-cloudflare.conf
+au-4|S|C|E|Log storage is capped so it cannot fill the disk.|deploy/auto-maintenance.sh; deploy/logrotate-apache2
+au-5|P|C|E|Services restart automatically and disk caps prevent log exhaustion. There is no alert specifically for a logging failure.|deploy/auto-maintenance.sh
+au-5.1|P|C|E|Disk usage is shown by status.sh and capped; no automatic warning at a set storage threshold.|deploy/status.sh
+au-5.2|S|SH|E,T|Real-time alerts reach the owner by email through Cloud Monitoring when an alert line is written.|deploy/alert-policy.json; app/alerts.py
+au-6|S|C|E|The owner reviews a nightly security and activity report covering visitors, guardrail events, attacks and spend.|app/report.py
+au-6.1|S|C|E|Review is automated: the report is built and emailed by a systemd timer.|deploy/tucker-report.timer
+au-6.3|P|C|E|The report correlates web logs with the app's own event table. Logs from other sources (Cloudflare, Google Cloud) are not correlated.|app/report.py
+au-6.5|P|C|E|Web, application and AI-spend data are analyzed together in the nightly report. Vulnerability and performance data are not integrated.|app/report.py
+au-6.6|I|P|I|Physical monitoring is Google's responsibility (inherited).|Google Cloud compliance reports
+au-7|S|C|E|The report reduces raw logs to a readable summary and flags anything unusual.|app/report.py
+au-7.1|S|C|E|Reduction is automatic.|app/report.py
+au-8|S|SH|E|Timestamps come from the system clock synchronized by Google's NTP service.|Google Cloud
+au-9|P|C|E|Logs are readable only by root and the app user. The single administrator could alter them; there is no separate, protected log store.|deploy/logrotate-apache2
+au-9.2|P|SH|E|Owner-alert lines are shipped off the server to Cloud Logging. Full web and app logs stay on the server.|deploy/ops-agent-config.yaml
+au-9.3|O|C|I|Logs are not cryptographically protected (signed or hashed).|Owner interview
+au-9.4|S|C|E|Only the owner (sudo) can manage logs.|deploy/tucker.service
+au-10|NA|C|I|No transactions require non-repudiation; payments are fictional and reset nightly.|db/nightly_reset.sql
+au-11|O|C|E|Web logs are kept only two days, by design, for visitor privacy. That is far shorter than an audit-trail standard expects (often one year, with 90 days online). A documented, deliberate deviation.|deploy/logrotate-apache2; policies/data-retention.md
+au-12|S|C|E|Log generation is built into Apache, the app and the Cipher module.|app/alerts.py; app/cipher/detect.py
+au-12.1|P|C|E|Events are time-stamped against one synchronized clock but are not compiled into a single system-wide trail.|app/report.py
+au-12.3|NA|C|I|No requirement to change logging on demand; changes go through version control.|deploy/README.md
+ca-1|P|C|E|Assessment practice is visible (standards write-ups, scans, tests), but there is no written assessment and authorization policy.|docs/standards/
+ca-2|S|C|E,T|Controls are assessed continuously by automated tests on every change, live attack runs and independent external scans, and in the published standards write-ups.|tests/; docs/scans/; docs/standards/
+ca-2.1|O|C|I|All assessments are self-assessments. External scanners are independent tools, but no independent assessor has reviewed the controls.|docs/scans/
+ca-2.2|S|C|E|Specialized assessments are run: Qualys and OpenVAS server scans, public web scanners and AI-specific attack testing.|docs/scans/; app/cipher/attacks.py
+ca-3|NA|C|I|There are no system-to-system information exchanges with other organizations beyond service providers covered under SA-9.|Owner interview
+ca-3.6|NA|C|I|No information transfers between systems require authorization.|Owner interview
+ca-5|P|C|E|Findings are fixed and tracked in version control and recorded with scan results. There is no formal plan of action and milestones (POA&M); this assessment's findings register is the first.|docs/scans/; this assessment
+ca-6|O|C|I|No authorizing official has accepted the system's risk in writing. The owner accepts it informally.|Owner interview
+ca-7|S|C|E|Continuous monitoring is in place: nightly report, real-time alerts, dependency and code scanning on every change, and on-demand attack runs.|app/report.py; app/alerts.py
+ca-7.1|P|C|E|External scanners provide independent technical monitoring; there is no independent monitoring of the program as a whole.|docs/scans/
+ca-7.4|S|C|E|Risk is monitored for effectiveness (attack runs), compliance (scans) and change (tests and staging).|app/cipher/; docs/scans/; deploy/staging.md
+ca-8|P|C|E,T|The attack simulator runs 100 scripted attacks on demand and the public is invited to test. No professional penetration test has been performed.|app/cipher/attacks.py; SECURITY.md
+ca-8.1|O|C|I|No independent penetration test has been performed.|Owner interview
+ca-9|S|C|E|Internal connections are documented and limited: Apache to the app on 127.0.0.1 and the app to PostgreSQL by local socket with peer authentication.|deploy/tucker-api.conf; deploy/postgres-store-login.md
+cm-1|P|C|E|Configuration management is practiced and documented in the deploy and staging runbooks. No standalone CM policy.|deploy/README.md; deploy/staging.md
+cm-2|S|C|E|The baseline configuration is the repository itself: every server setting, Apache config and service file is version controlled.|deploy/
+cm-2.2|S|C|E,T|update.sh applies the baseline automatically on every deploy, and the staging server is built from the same scripts.|deploy/update.sh; deploy/staging-setup.sh
+cm-2.3|S|C|E|Previous configurations are retained in Git history and can be restored.|GitHub history
+cm-2.7|NA|C|I|No equipment travels to high-risk locations.|Owner interview
+cm-3|S|C|E|Every change goes through a branch, automated tests, staging and a pull request before production.|deploy/staging.md; .github/workflows/tests.yml
+cm-3.1|S|C|E|Pull requests document and record each proposed change automatically.|GitHub pull requests
+cm-3.2|S|C|E,T|Changes are tested by CI against a throwaway database and tried on staging before release.|.github/workflows/tests.yml; deploy/staging.md
+cm-3.4|P|C|I|The owner is also the security reviewer; there is no separate security representative on changes.|Owner interview
+cm-3.6|S|SH|E|Cryptography is managed through configuration: TLS settings, SSH algorithms and certificate renewal are all in version-controlled config.|deploy/sshd-hardening.conf; deploy/apache-hardening.conf
+cm-4|P|C|I|Security impact is considered during design and documented in commit messages and write-ups. There is no formal impact analysis step.|GitHub history
+cm-4.1|S|C|E|A separate staging environment with its own server, database and secrets is used for testing.|deploy/staging.md
+cm-4.2|S|C|E,T|After each change the test suite and, where relevant, attack runs and scans verify that controls still work.|tests/; docs/scans/
+cm-5|S|C|E|Only the owner can change the system: GitHub repository access and IAP SSH are limited to one identity.|deploy/gcp-firewall.md
+cm-5.1|S|C|E|Access restrictions are enforced automatically by GitHub and IAP.|deploy/gcp-firewall.md
+cm-6|S|C|E,T|Secure settings are defined and applied: Apache hardening, SSH hardening, systemd sandboxing and firewall rules.|deploy/apache-hardening.conf; deploy/sshd-hardening.conf; deploy/tucker.service
+cm-6.1|S|C|E|Settings are applied and verified automatically by update.sh (Apache only reloads if its config test passes; SSH only if sshd -t passes).|deploy/update.sh
+cm-6.2|P|C|I|A redeploy restores the baseline, but unauthorized changes are not detected automatically.|Owner interview
+cm-7|S|C|E,T|Least functionality: Apache refuses TRACE, PUT and DELETE, lists no directories, and the API documentation pages are disabled. Only ports 80 and 443 are open to Cloudflare.|deploy/apache-hardening.conf; deploy/gcp-firewall.md
+cm-7.1|P|C|E|Functions and ports were reviewed when the scans were run. Not on a schedule.|docs/scans/
+cm-7.2|P|C|E|systemd sandboxing restricts what the app process can do; there is no execution allow-listing on the server.|deploy/tucker.service
+cm-7.5|O|C|I|No software allow-list is enforced on the server.|Owner interview
+cm-8|S|C|E|The component inventory is the repository: server, database, app, website and every config file, plus pinned dependencies.|deploy/README.md; requirements.txt
+cm-8.1|S|C|E|The inventory updates with every change because it is the code itself.|GitHub history
+cm-8.2|S|C|E|Dependency versions are pinned and Dependabot tracks them automatically.|requirements.txt; GitHub Dependabot
+cm-8.3|P|C|I|Unauthorized components on the server would not be detected automatically.|Owner interview
+cm-8.4|S|C|I|Every component has one accountable owner.|README.md
+cm-9|P|C|E|The deploy and staging runbooks act as the CM plan; there is no formal CM plan document.|deploy/README.md; deploy/staging.md
+cm-10|S|C|E|Software is open source under known licenses or used under the provider's terms.|LICENSE; requirements.txt
+cm-11|S|C|E|No user-installed software: the server only runs what update.sh installs.|deploy/update.sh
+cm-12|S|C|E|The location of all data is known: one PostgreSQL database and web logs on one VM in Google Cloud us-east1.|deploy/README.md
+cm-12.1|P|C|E|Data location is documented, not discovered by automated tools.|deploy/README.md
+cp-1|O|C|I|There is no contingency planning policy.|Owner interview
+cp-2|P|C|E|Recovery is possible and partly documented (rebuild from repository, nightly data reset), but there is no written contingency plan.|deploy/staging-setup.sh; db/nightly_reset.sql
+cp-2.1|NA|C|I|No related plans to coordinate with in a one-person company.|Owner interview
+cp-2.2|P|C|E|Capacity is protected by Cloudflare, rate limits and spend caps; there is no formal capacity plan.|app/limits.py; app/spend.py
+cp-2.3|P|C|I|The site can be rebuilt in hours from the repository. Not documented as a resumption procedure.|deploy/staging-setup.sh
+cp-2.5|O|C|I|No continuity of essential functions through a disruption: one server, no failover.|Owner interview
+cp-2.8|P|C|I|Critical assets are known (VM, database, Gemini key, domain), but not formally listed in a plan.|deploy/README.md
+cp-3|NA|C|I|One-person company; no contingency training audience.|Owner interview
+cp-3.1|NA|C|I|One-person company.|Owner interview
+cp-4|O|C|I|The contingency approach has not been tested end to end, though the staging build proves the rebuild scripts work.|deploy/staging-setup.sh
+cp-4.1|NA|C|I|No related plans.|Owner interview
+cp-4.2|NA|C|I|No alternate processing site exists to test.|Owner interview
+cp-6|P|SH|E|The repository (code and configuration) is stored off-site in GitHub. Server data is not copied elsewhere.|GitHub
+cp-6.1|P|SH|E|GitHub is separate from Google Cloud; database contents are not.|GitHub
+cp-6.2|O|C|I|No recovery time or recovery point objectives are defined.|Owner interview
+cp-6.3|S|SH|E|GitHub is accessible from anywhere.|GitHub
+cp-7|O|C|I|No alternate processing site. Accepted for a demonstration system.|Owner interview
+cp-7.1|O|C|I|No alternate processing site.|Owner interview
+cp-7.2|O|C|I|No alternate processing site.|Owner interview
+cp-7.3|NA|C|I|No alternate processing site agreements.|Owner interview
+cp-7.4|O|C|I|No alternate processing site.|Owner interview
+cp-8|I|P|E|Network connectivity is provided by Google Cloud and Cloudflare (inherited).|Provider documentation
+cp-8.1|I|P|E|Priority of service is per provider terms (inherited).|Provider documentation
+cp-8.2|P|SH|I|DNS and edge depend on Cloudflare alone and hosting on one Google region; single points of failure are accepted.|deploy/dns.md
+cp-8.3|I|P|E|Provider network diversity (inherited).|Provider documentation
+cp-8.4|I|P|E|Provider contingency plans (inherited).|Provider documentation
+cp-9|P|C|E|Code and configuration are backed up in GitHub. The database is not backed up: store data is fictional and reset every night, but the event table and logs would be lost with the VM.|db/nightly_reset.sql; GitHub
+cp-9.1|O|C|I|Backups are not tested for reliability (beyond rebuilding staging from the repository).|Owner interview
+cp-9.2|O|C|I|No restoration testing from database backups.|Owner interview
+cp-9.3|S|SH|E|Critical software and configuration are stored separately in GitHub.|GitHub
+cp-9.5|O|C|I|No transfer of backups to alternate storage beyond the repository.|Owner interview
+cp-9.8|S|P|E|GitHub and Google Cloud encrypt stored data (inherited).|Provider documentation
+cp-10|P|C|E|Recovery and reconstitution to a known state is possible: the server can be rebuilt from scripts and the data reset to the seed.|deploy/staging-setup.sh; db/seed.sql
+cp-10.2|S|C|E|Transaction recovery: demo store data is reset to a known good state every night by design.|db/nightly_reset.sql
+cp-10.4|O|C|I|No defined restoration time period.|Owner interview
+ia-1|P|C|E|Identification rules are documented in the card security policy and the database login guide. No standalone IA policy.|policies/card-security-and-privacy.md; deploy/postgres-store-login.md
+ia-2|S|SH|E,T|The owner is uniquely identified by a Google identity; service accounts are unique per function.|db/roles.sql; deploy/gcp-firewall.md
+ia-2.1|S|SH|E|Privileged access requires Google 2-step verification.|deploy/gcp-firewall.md
+ia-2.2|NA|C|I|There are no non-privileged human accounts.|Owner interview
+ia-2.5|S|C|E|Shared accounts are not used; the owner authenticates individually before using any service account.|deploy/postgres-store-login.md
+ia-2.8|S|P|E|Google sign-in and IAP use replay-resistant protocols (inherited).|Provider documentation
+ia-2.12|NA|C|I|PIV credentials do not apply to a private company.|Owner interview
+ia-3|S|C|E|Devices and services identify each other with certificates and keys: Cloudflare to origin over TLS and gcloud SSH keys over IAP.|deploy/apache-cloudflare.conf; deploy/sshd-hardening.conf
+ia-4|S|C|E|Identifiers are managed and never reused: one owner identity and named service accounts.|db/roles.sql
+ia-4.4|NA|C|I|No contractors or foreign nationals to identify.|Owner interview
+ia-5|S|SH|E|Authenticators are managed: there are no stored passwords for the app or database (peer authentication), SSH keys are managed by gcloud, and secrets live only in a root-only env file.|deploy/postgres-store-login.md; deploy/README.md
+ia-5.1|S|SH|E|No local passwords are used. The owner's Google password policy is set by Google.|deploy/sshd-hardening.conf
+ia-5.2|S|C|E|Public-key authentication is enforced for SSH; password logins are disabled.|deploy/sshd-hardening.conf
+ia-5.6|S|C|E,T|Secrets are protected: kept in /etc/tucker/tucker.env (root-only, mode 600), never in Git, and secret scanning blocks commits that contain them.|deploy/README.md; GitHub secret scanning
+ia-6|S|P|E|Authentication feedback is obscured by Google sign-in (inherited).|Provider documentation
+ia-7|S|P|E|Cryptographic modules are provided by OpenSSL, OpenSSH and Google (FIPS validation not claimed).|deploy/apache-hardening.conf
+ia-8|S|C|E,T|Non-organizational users (visitors) are anonymous by design. Before account details are shared, the chatbot verifies the customer against the fictional customer record.|app/chat.py; policies/card-security-and-privacy.md
+ia-8.1|NA|C|I|PIV does not apply.|Owner interview
+ia-8.2|NA|C|I|No external authenticators are accepted from visitors.|Owner interview
+ia-8.4|NA|C|I|No identity profiles are used for visitors.|Owner interview
+ia-11|P|SH|I|Google requires re-authentication periodically; no organization-defined re-authentication rule.|Owner interview
+ia-12|NA|C|I|There is no identity proofing of real people; customers are fictional.|db/seed.sql
+ia-12.2|NA|C|I|No identity proofing.|db/seed.sql
+ia-12.3|NA|C|I|No identity proofing.|db/seed.sql
+ia-12.4|NA|C|I|No identity proofing.|db/seed.sql
+ia-12.5|NA|C|I|No identity proofing.|db/seed.sql
+ir-1|O|C|I|There is no incident response policy.|Owner interview
+ir-2|NA|C|I|One-person company; the responder is the owner.|Owner interview
+ir-2.1|NA|C|I|One-person company.|Owner interview
+ir-2.2|NA|C|I|One-person company.|Owner interview
+ir-3|O|C|I|Incident response has not been tested with a tabletop exercise. Attack runs exercise detection and containment, not the human response.|app/cipher/
+ir-3.2|NA|C|I|No related plans.|Owner interview
+ir-4|P|C|E|Incidents are detected, alerted and contained automatically (blocks, rate limits, spend caps), and the AI SOC writes an incident report for each attack run. Human handling steps are not written down.|app/cipher/soc.py; app/alerts.py; app/limits.py
+ir-4.1|S|C|E,T|Automated handling: a source is flagged after 15 blocked attacks and blocked for 24 hours, enforced in code regardless of the AI.|app/cipher/detect.py; tests/test_cipher_soc.py
+ir-4.4|P|C|E|The AI SOC correlates one attack run's events; site-wide correlation happens only in the nightly report.|app/cipher/soc.py; app/report.py
+ir-4.11|NA|C|I|One-person company; no integrated response team.|Owner interview
+ir-5|S|C|E|Incidents are tracked: every attack run, guardrail event and alert is recorded and summarized nightly.|app/report.py
+ir-5.1|S|C|E|Tracking and data collection are automated.|app/report.py; db/schema.sql
+ir-6|P|C|E|Incidents are reported to the owner in real time. There are no external reporting requirements for a fictional company, and no written reporting procedure.|app/alerts.py
+ir-6.1|S|SH|E|Reporting to the owner is automated through Cloud Monitoring email.|deploy/alert-policy.json
+ir-6.3|O|C|I|No procedure to notify suppliers (Google, Cloudflare) of incidents involving them.|Owner interview
+ir-7|P|C|E|A public vulnerability reporting channel exists. No incident response support resource beyond the owner.|SECURITY.md
+ir-7.1|P|C|E|SECURITY.md tells researchers how to reach the owner.|SECURITY.md
+ir-8|O|C|I|No written incident response plan.|Owner interview
+ma-1|P|C|E|Maintenance is automated and documented in auto-maintenance.sh and the runbooks. No standalone maintenance policy.|deploy/auto-maintenance.sh
+ma-2|S|C|E|Maintenance is controlled: updates install automatically, reboots happen at 4:30 AM Eastern only if needed, and all changes are scripted.|deploy/auto-maintenance.sh
+ma-2.2|S|C|E|Maintenance is automated and logged by unattended-upgrades.|deploy/auto-maintenance.sh
+ma-3|NA|C|I|No maintenance tools are brought into the environment; all maintenance is remote and scripted.|Owner interview
+ma-3.1|NA|C|I|No maintenance tools.|Owner interview
+ma-3.2|NA|C|I|No maintenance media.|Owner interview
+ma-3.3|NA|C|I|No maintenance equipment.|Owner interview
+ma-4|S|SH|E|Nonlocal maintenance happens only over IAP with 2-step verification, and sessions end when closed.|deploy/gcp-firewall.md
+ma-4.3|S|SH|E|The maintenance path (IAP) offers the same security as the system itself.|deploy/gcp-firewall.md
+ma-5|S|C|I|Only the owner performs maintenance.|Owner interview
+ma-5.1|NA|C|I|No uncleared maintenance personnel.|Owner interview
+ma-6|S|C|E|Maintenance is timely: security updates install daily and automatically.|deploy/auto-maintenance.sh
+mp-1|NA|C|I|There is no physical or removable media in the system.|Owner interview
+mp-2|NA|C|I|No removable media.|Owner interview
+mp-3|NA|C|I|No removable media.|Owner interview
+mp-4|NA|C|I|No removable media.|Owner interview
+mp-5|NA|C|I|No removable media.|Owner interview
+mp-6|I|P|E|Disk sanitization when cloud storage is retired is performed by Google (inherited).|Google Cloud compliance reports
+mp-6.1|I|P|E|Inherited from Google Cloud.|Google Cloud compliance reports
+mp-6.2|I|P|E|Inherited from Google Cloud.|Google Cloud compliance reports
+mp-6.3|I|P|E|Inherited from Google Cloud.|Google Cloud compliance reports
+mp-7|NA|C|I|No removable media is used.|Owner interview
+pe-1|I|P|E|Physical and environmental protection is inherited from Google Cloud's data centers (FedRAMP High authorized).|Google Cloud compliance reports
+pe-2|I|P|E|Inherited from Google Cloud.|Google Cloud compliance reports
+pe-3|I|P|E|Inherited from Google Cloud.|Google Cloud compliance reports
+pe-3.1|I|P|E|Inherited from Google Cloud.|Google Cloud compliance reports
+pe-4|I|P|E|Inherited from Google Cloud.|Google Cloud compliance reports
+pe-5|I|P|E|Inherited from Google Cloud.|Google Cloud compliance reports
+pe-6|I|P|E|Inherited from Google Cloud.|Google Cloud compliance reports
+pe-6.1|I|P|E|Inherited from Google Cloud.|Google Cloud compliance reports
+pe-6.4|I|P|E|Inherited from Google Cloud.|Google Cloud compliance reports
+pe-8|I|P|E|Inherited from Google Cloud.|Google Cloud compliance reports
+pe-8.1|I|P|E|Inherited from Google Cloud.|Google Cloud compliance reports
+pe-9|I|P|E|Inherited from Google Cloud.|Google Cloud compliance reports
+pe-10|I|P|E|Inherited from Google Cloud.|Google Cloud compliance reports
+pe-11|I|P|E|Inherited from Google Cloud.|Google Cloud compliance reports
+pe-11.1|I|P|E|Inherited from Google Cloud.|Google Cloud compliance reports
+pe-12|I|P|E|Inherited from Google Cloud.|Google Cloud compliance reports
+pe-13|I|P|E|Inherited from Google Cloud.|Google Cloud compliance reports
+pe-13.1|I|P|E|Inherited from Google Cloud.|Google Cloud compliance reports
+pe-13.2|I|P|E|Inherited from Google Cloud.|Google Cloud compliance reports
+pe-14|I|P|E|Inherited from Google Cloud.|Google Cloud compliance reports
+pe-15|I|P|E|Inherited from Google Cloud.|Google Cloud compliance reports
+pe-15.1|I|P|E|Inherited from Google Cloud.|Google Cloud compliance reports
+pe-16|I|P|E|Inherited from Google Cloud.|Google Cloud compliance reports
+pe-17|P|C|I|The owner administers from a home office; no alternate work site controls are written down.|Owner interview
+pe-18|I|P|E|Inherited from Google Cloud.|Google Cloud compliance reports
+pl-1|P|C|E|Published policies cover AI use, card security, data retention and refunds. No planning policy.|policies/
+pl-2|P|C|E|The system, its boundary and controls are described across the README, deploy docs and standards write-ups. No single system security plan (SSP).|README.md; deploy/README.md; docs/standards/
+pl-4|P|C|E|Visitor rules are stated (what the AI can and cannot do, how to report vulnerabilities and test responsibly). No signed rules of behavior for administrators.|policies/ai-assistant-policy.md; SECURITY.md
+pl-4.1|P|C|I|No written rule on social media use regarding the system.|Owner interview
+pl-8|S|C|E|The security architecture is documented and defense in depth is deliberate: Cloudflare, firewall, Apache hardening, sandboxed app, least-privilege database and a bounded AI.|deploy/README.md; docs/standards/
+pl-10|S|C|E|The Moderate baseline was selected from the FIPS 199 categorization in this assessment.|This assessment
+pl-11|S|C|E|Tailoring is documented control by control in this workbook (not-applicable and inherited decisions with reasons).|This assessment
+ps-1|NA|C|I|One-person company; no personnel security program.|Owner interview
+ps-2|NA|C|I|One-person company.|Owner interview
+ps-3|NA|C|I|One-person company.|Owner interview
+ps-4|NA|C|I|One-person company.|Owner interview
+ps-4.2|NA|C|I|One-person company.|Owner interview
+ps-5|NA|C|I|One-person company.|Owner interview
+ps-6|NA|C|I|One-person company.|Owner interview
+ps-7|P|C|I|No external personnel have access, but there is no written requirement for providers' personnel security beyond their terms.|Owner interview
+ps-8|NA|C|I|One-person company.|Owner interview
+ps-9|NA|C|I|One-person company.|Owner interview
+ra-1|P|C|E|Risk practice is documented in the ISO 27005 and ISO 23894 write-ups. No formal risk assessment policy.|docs/standards/iso-27005.md
+ra-2|S|C|E|The system is categorized in this assessment under FIPS 199 as Moderate.|This assessment
+ra-3|S|C|E|Risks are identified and analyzed against recognized catalogs (OWASP, MITRE ATLAS, NIST) and documented in the standards write-ups.|docs/standards/
+ra-3.1|P|C|E|Each supplier's role and data access is known; no formal supply chain risk assessment.|site/about.html
+ra-5|S|C|E,T|Vulnerabilities are monitored: Dependabot on every library, CodeQL on every change, Qualys and OpenVAS server scans and public web scanners.|docs/scans/; GitHub Dependabot; GitHub CodeQL
+ra-5.2|S|C|E|Vulnerability data updates automatically through Dependabot and the scanners.|GitHub Dependabot
+ra-5.4|S|C|E|Discoverable information is limited: Apache hides its version, ping is disabled and the origin IP answers no one but Cloudflare.|deploy/apache-hardening.conf; deploy/gcp-firewall.md
+ra-5.5|P|C|E|The Qualys server scan ran on staging; authenticated (credentialed) scanning of production has not been done.|docs/scans/2026-11-27/
+ra-5.11|S|C|E|A public vulnerability disclosure program is published.|SECURITY.md
+ra-7|S|C|E|Findings are responded to quickly: the first scan's gaps were fixed the same day and every real issue gets a test.|docs/scans/; tests/
+ra-9|P|C|E|Critical components are known (database, AI tools, guardrails); no formal criticality analysis.|docs/standards/iso-42005.md
+sa-1|P|C|E|Development practice is documented in the staging guide and CI config. No acquisition policy.|deploy/staging.md
+sa-2|S|C|E|Resources are allocated with hard spend caps for the AI and a minimal hosting budget.|app/spend.py
+sa-3|S|C|E|A defined life cycle: branch, CI tests, staging, pull request, production.|deploy/staging.md
+sa-4|P|C|I|Services are acquired on standard terms; security requirements are not written into acquisitions.|Owner interview
+sa-4.1|P|C|I|Functional security properties of providers are understood but not contractually specified.|Owner interview
+sa-4.2|P|C|I|Provider design information comes from public documentation.|Owner interview
+sa-4.5|S|C|E|Components ship in secure configurations, applied by scripts.|deploy/update.sh
+sa-4.9|S|C|E|Functions, ports and protocols are documented: 80/443 from Cloudflare, 22 from IAP, app on 127.0.0.1:8000.|deploy/gcp-firewall.md; deploy/tucker-api.conf
+sa-4.10|NA|C|I|PIV products do not apply.|Owner interview
+sa-5|S|C|E|System documentation is extensive: README, deploy guide, staging guide, policies and standards write-ups.|README.md; deploy/README.md
+sa-8|S|C|E|Security engineering principles are applied: least privilege, defense in depth, fail secure (AI off means safe messages) and controls in code rather than in the model.|docs/standards/; app/guardrails.py
+sa-9|P|C|E|External services are known and limited (Google, Cloudflare, GitHub, Resend). No formal vendor security reviews.|site/about.html
+sa-9.2|S|C|E|Functions, ports and services used from each provider are identified.|deploy/dns.md; deploy/README.md
+sa-10|S|C|E|Developer configuration management through Git, pull requests and protected deploy steps.|GitHub
+sa-11|S|C|E,T|Developer testing: more than 110 automated tests, CodeQL static analysis and live attack runs.|tests/; GitHub CodeQL
+sa-15|S|C|E|A documented development process and standards (tests, staging, commenting rules).|deploy/staging.md
+sa-15.3|P|C|E|Criticality analysis happens informally during design.|docs/standards/iso-42005.md
+sa-16|NA|C|I|No developer-provided training is needed; the owner is the developer.|Owner interview
+sa-17|S|C|E|The security architecture and design are documented.|deploy/README.md; docs/standards/
+sa-21|NA|C|I|The owner is the only developer.|Owner interview
+sa-22|S|C|E|All components are supported: Ubuntu LTS, current Python and PostgreSQL, pinned and updated libraries.|requirements.txt; deploy/auto-maintenance.sh
+sc-1|P|C|E|Communications protection is documented in the hardening configs and runbooks. No standalone policy.|deploy/apache-hardening.conf
+sc-2|S|C|E|User functions (public site, chatbot) are separated from administration, which happens only through IAP and the Google Cloud console.|deploy/gcp-firewall.md
+sc-3|P|C|E|Security functions are separated by layer (Cloudflare, firewall, Apache, sandboxed app), but run on the same VM as the application.|deploy/tucker.service
+sc-4|S|C|E,T|Shared resources do not leak information: each chat is separate, the AI sees only one customer's records after verification, and attack runs see only their own events.|app/session.py; app/cipher/soc.py
+sc-5|S|SH|E|Denial of service protection from Cloudflare (inherited), plus rate limits, daily shares per network and hard AI spend caps.|app/limits.py; app/spend.py; deploy/dns.md
+sc-7|S|C|E,T|The boundary is defined and enforced: Cloudflare in front, Google Cloud firewall, ufw on the host and the app bound to localhost.|deploy/gcp-firewall.md; deploy/staging-setup.sh
+sc-7.3|S|C|E|Two access points only: web through Cloudflare and admin through IAP.|deploy/gcp-firewall.md
+sc-7.4|S|C|E|Each external connection is documented with its allowed traffic.|deploy/gcp-firewall.md; deploy/dns.md
+sc-7.5|S|C|E,T|Deny by default: the firewall allows only the listed sources and ports; direct requests to the server's IP get no answer.|deploy/gcp-firewall.md
+sc-7.7|NA|C|I|No remote devices connect into the network by VPN.|Owner interview
+sc-7.8|NA|C|I|No proxy routing requirement for internal traffic.|Owner interview
+sc-7.18|S|C|E,T|Fail secure: if the AI fails or spend caps hit, Tucker shows a safe fixed message; the 24-hour block holds whether or not the AI answers.|app/llm.py; app/cipher/soc.py
+sc-7.21|P|C|E|Components are isolated by process, user and localhost binding, but not on separate hosts.|deploy/tucker.service
+sc-8|S|SH|E,T|All traffic is encrypted: TLS 1.2 or 1.3 from visitor to Cloudflare and Cloudflare to origin, HSTS enforced.|deploy/apache-hardening.conf; docs/scans/
+sc-8.1|S|SH|E,T|Cryptographic protection in transit verified by SSL Labs and internet.nl scans.|docs/scans/2026-11-24/
+sc-10|S|SH|E|Admin sessions end when the IAP tunnel closes; web connections time out per Apache and Cloudflare defaults.|deploy/gcp-firewall.md
+sc-12|S|SH|E|Keys are established and managed by Let's Encrypt (automated renewal), Cloudflare and gcloud SSH key management.|deploy/auto-maintenance.sh
+sc-12.1|S|P|E|Key availability is maintained by automated renewal and the providers (inherited).|deploy/auto-maintenance.sh
+sc-13|S|SH|E|Modern cryptography only: TLS 1.2/1.3 with strong suites and SSH restricted to SHA-2 MACs and modern key exchange.|deploy/sshd-hardening.conf; deploy/apache-hardening.conf
+sc-15|NA|C|I|No collaborative computing devices (cameras, microphones) are part of the system.|Owner interview
+sc-17|S|SH|E|Certificates come from Let's Encrypt and Cloudflare, public CAs.|deploy/dns.md
+sc-18|S|C|E|Mobile code is restricted by a strict Content Security Policy.|deploy/apache-hardening.conf
+sc-20|S|SH|E|DNS answers are signed: DNSSEC is enabled at Cloudflare with the DS record at the registrar.|deploy/dns.md
+sc-21|I|P|E|Secure name resolution is provided by Google's and Cloudflare's resolvers (inherited).|Provider documentation
+sc-22|I|P|E|DNS architecture and redundancy are provided by Cloudflare (inherited).|deploy/dns.md
+sc-23|S|C|E,T|Session authenticity is protected: chat sessions use server-checked tokens and cookies over HTTPS only.|app/session.py
+sc-24|S|C|E|Fails to a known state: services restart on failure and the database resets nightly to the seed.|deploy/tucker.service; db/nightly_reset.sql
+sc-28|S|SH|E|Data at rest is encrypted by Google Cloud by default (inherited). No full card numbers are stored at all.|db/schema.sql; policies/card-security-and-privacy.md
+sc-28.1|S|P|E|Cryptographic protection at rest by Google Cloud (inherited).|Google Cloud compliance reports
+sc-39|S|C|E|Each process runs in its own address space; the app is further sandboxed by systemd.|deploy/tucker.service
+si-1|P|C|E|Integrity practices are documented in the runbooks and guardrails module. No standalone SI policy.|deploy/README.md; app/guardrails.py
+si-2|S|C|E,T|Flaws are fixed fast: OS updates daily, Dependabot pull requests for libraries and same-day fixes for scan findings.|deploy/auto-maintenance.sh; docs/scans/
+si-2.2|S|C|E|Flaw remediation status is automated through unattended-upgrades and Dependabot.|deploy/auto-maintenance.sh
+si-3|P|C|E|Dependabot checks libraries for malware and CodeQL scans code. No anti-malware agent runs on the Linux server.|GitHub Dependabot
+si-4|S|C|E,T|The system is monitored: detection rules watch attack traffic in real time, Cloud Monitoring alerts the owner and the nightly report summarizes activity.|app/cipher/detect.py; deploy/alert-policy.json; app/report.py
+si-4.2|S|C|E|Automated tools: detection rules, fail2ban and Cloud Monitoring.|app/cipher/detect.py; deploy/auto-maintenance.sh
+si-4.4|P|SH|E|Inbound traffic is monitored by Cloudflare and the app; outbound traffic from the server is not monitored.|deploy/dns.md
+si-4.5|S|C|E,T|System-generated alerts reach the owner in real time.|app/alerts.py; deploy/alert-policy.json
+si-4.10|NA|C|I|Encrypted traffic is decrypted at Cloudflare and Apache where it is inspected; no further visibility needed.|deploy/apache-hardening.conf
+si-4.12|S|C|E|Automated organization-generated alerts are configured (limits, spend, guardrails).|app/alerts.py
+si-4.14|NA|C|I|No wireless networks.|Owner interview
+si-4.20|P|SH|E|Privileged use is logged by Google Cloud (inherited); there is no dedicated privileged-user monitoring.|Google Cloud Audit Logs
+si-4.22|P|C|I|Unauthorized network services would show in scans but are not detected continuously.|docs/scans/
+si-5|P|C|I|The owner follows security advisories professionally; Dependabot and Ubuntu push advisories. No formal advisory process.|GitHub Dependabot
+si-5.1|S|C|E|Automated advisories through Dependabot alerts and Ubuntu security updates.|GitHub Dependabot
+si-6|S|C|E,T|Security functions are verified on every change by the test suite and on demand by attack runs.|tests/; app/cipher/
+si-7|P|C|E|Software integrity: packages come from signed Ubuntu repositories, Python dependencies are pinned and code arrives only from GitHub. No file integrity monitoring on the server.|requirements.txt; deploy/update.sh
+si-7.1|O|C|I|No periodic integrity checks of server files.|Owner interview
+si-7.2|O|C|I|No automated notification of integrity violations.|Owner interview
+si-7.5|O|C|I|No automated response to integrity violations.|Owner interview
+si-7.7|P|C|I|Integrity issues would surface through alerts or scans; not integrated with incident response.|Owner interview
+si-7.15|P|C|E|Ubuntu packages are signature-verified; Python packages are version-pinned but not hash-pinned; Git commits are not signed.|requirements.txt
+si-8|S|SH|E|The domain sends no email from the server; email lockdown (SPF, DMARC reject) is in place; alert email goes through Resend and Google.|deploy/dns.md
+si-8.2|S|P|E|Spam protection updates are handled by the providers (inherited).|Provider documentation
+si-10|S|C|E,T|Every input to the AI is checked for injection and abuse, sizes are limited, store inputs are validated and parameterized SQL is used.|app/guardrails.py; app/store.py; deploy/tucker-api.conf
+si-11|S|C|E,T|Errors are handled without revealing internals: fixed friendly messages to visitors, details only in logs.|app/main.py; app/llm.py
+si-12|S|C|E|Information is retained only as long as the published retention policy allows; demo data resets nightly.|policies/data-retention.md; db/nightly_reset.sql
+si-16|S|SH|E|Memory protection (ASLR, NX) is provided by the Linux kernel and hardware.|Ubuntu defaults
+sr-1|O|C|I|No supply chain risk management policy.|Owner interview
+sr-2|P|C|E|Suppliers are known and documented; there is no SCRM plan.|site/about.html; deploy/dns.md
+sr-2.1|NA|C|I|One-person company; no SCRM team.|Owner interview
+sr-3|P|C|E|Supply chain controls: pinned dependencies, Dependabot, signed OS packages. No formal process.|requirements.txt
+sr-5|P|C|I|Suppliers were chosen for reputation and security posture; not documented as an acquisition strategy.|Owner interview
+sr-6|O|C|I|No supplier assessments or reviews have been performed.|Owner interview
+sr-8|P|P|I|Provider breach notification follows their standard terms; no negotiated agreements.|Owner interview
+sr-9|I|P|E|Hardware tamper resistance is Google's responsibility (inherited).|Google Cloud compliance reports
+sr-9.1|I|P|E|Inherited from Google Cloud.|Google Cloud compliance reports
+sr-10|I|P|E|Inspection of hardware components is Google's responsibility (inherited).|Google Cloud compliance reports
+sr-11|S|SH|E|Component authenticity: OS packages from signed repositories and Python packages from PyPI at pinned versions.|requirements.txt
+sr-11.1|NA|C|I|One-person company; no anti-counterfeit training audience.|Owner interview
+sr-11.2|S|C|E|Configuration control for components under service and repair is through version control.|GitHub
+sr-12|I|P|E|Component disposal is Google's responsibility (inherited).|Google Cloud compliance reports
