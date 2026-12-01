@@ -1,5 +1,5 @@
 # PCI DSS v4.0.1
-How the store and support chat are built to the payment card industry's security standard · Self-assessment · November 24, 2026
+How the store and support chat are built to the payment card industry's security standard · Self-assessment · 2026
 
 ## About this document
 This is a self-assessment written by Michael Cunningham of Root Cause Associates, who has run PCI DSS programs in payments companies for about twenty years. It is not a Report on Compliance or a Self-Assessment Questionnaire, and no Qualified Security Assessor has reviewed it. Tucker Payment Processing is fictional and handles no real cards; every card on the site is invented. This document shows how the site would stand against the PCI Data Security Standard (version 4.0.1, the current version) if those cards were real.

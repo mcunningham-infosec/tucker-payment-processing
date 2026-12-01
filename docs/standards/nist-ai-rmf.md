@@ -1,5 +1,5 @@
 # NIST AI Risk Management Framework (AI RMF 1.0)
-How the AI chatbot's risks are governed, mapped, measured and managed · Self-assessment · November 24, 2026
+How the AI chatbot's risks are governed, mapped, measured and managed · Self-assessment · 2026
 
 ## About this document
 This is a self-assessment written by Michael Cunningham of Root Cause Associates, who designed and built the site. It is not an audit. Tucker Payment Processing is a fictional company with a real AI: the AI chatbot, a customer-support agent, and the AI SOC, a bounded security analyst, both running on Google Gemini. The NIST AI RMF (NIST AI 100-1, January 2023) is voluntary and organizes AI risk work into four functions: Govern, Map, Measure and Manage. Below, each of its 19 categories is mapped to what the site actually does, with the evidence. It also draws on NIST's Generative AI Profile (NIST AI 600-1, July 2024). NIST has said the AI RMF is being revised under the White House AI Action Plan; this write-up follows version 1.0, which is current until the revision is published.
