@@ -33,6 +33,7 @@ ORDER = [
     ("owasp-llm-top-10", "OWASP Top 10 for LLM Applications 2026", "Each of the ten AI risks, such as prompt injection, sensitive data disclosure and excessive agency, and the control that answers it."),
     ("owasp-agentic-top-10", "OWASP Top 10 for Agentic Applications 2026", "The risks of AI that uses tools and takes actions, from goal hijack to rogue agents, and why both of the site's AI agents have agency without authority."),
     ("mitre-atlas", "MITRE ATLAS", "The attacker techniques that apply to the site's AI, from prompt injection to cost harvesting, and the defense against each."),
+    ("nist-csf", "NIST Cybersecurity Framework (CSF) 2.0", "A quick profile across all six functions and 22 categories, Govern to Recover, with tiers and the top three gaps. Full assessment and live audit walkthrough coming soon."),
     ("nist-ai-rmf", "NIST AI Risk Management Framework", "How the AI chatbot's risks are governed, mapped, measured and managed, across all 19 categories."),
     ("nist-ai-600-1", "NIST AI 600-1: Generative AI Profile", "The twelve risks NIST names for generative AI, from confabulation to value chain risk, and how each is handled."),
     ("iso-42001", "ISO/IEC 42001:2023", "The AI management system behind the AI chatbot: clauses 4 to 10 and the Annex A controls."),
