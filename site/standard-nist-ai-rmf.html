@@ -44,7 +44,7 @@
       <p class="crumb"><a href="standards.html">&larr; Standards</a></p>
       <h1>NIST AI Risk Management Framework (AI RMF 1.0)</h1>
       <p class="muted-line">How the AI chatbot&#x27;s risks are governed, mapped, measured and managed · Self-assessment · 2026</p>
-      <p class="std-summary"><span class="chip met">14 met</span> <span class="chip partly">5 partly met</span> <a class="scan-all" href="standards/nist-ai-rmf.pdf?v=19664728f1" target="_blank" rel="noopener noreferrer">Download PDF</a></p>
+      <p class="std-summary"><span class="chip met">14 met</span> <span class="chip partly">5 partly met</span> <a class="scan-all" href="standards/nist-ai-rmf.pdf?v=61a00bd1d9" target="_blank" rel="noopener noreferrer">Download PDF</a></p>
       <h2>About this document</h2>
       <p>This is a self-assessment written by Michael Cunningham of Root Cause Associates, who designed and built the site. It is not an audit. Tucker Payment Processing is a fictional company with a real AI: the AI chatbot, a customer-support agent, and the AI SOC, a bounded security analyst, both running on Google Gemini. The NIST AI RMF (NIST AI 100-1, January 2023) is voluntary and organizes AI risk work into four functions: Govern, Map, Measure and Manage. Below, each of its 19 categories is mapped to what the site actually does, with the evidence. It also draws on NIST's Generative AI Profile (NIST AI 600-1, July 2024). NIST has said the AI RMF is being revised under the White House AI Action Plan; this write-up follows version 1.0, which is current until the revision is published.</p>
       <p>A one-person demonstration cannot show everything a large organization needs, such as committees, workforce programs and formal sign-offs. Where a category depends on that, it is marked Partly met, with what a real company would add.</p>
@@ -112,7 +112,7 @@
       </div>
       <h2>Manage: act on the risks</h2>
       <div class="req"><h3>MANAGE 1: Risks are prioritized and responded to <span class="chip met">Met</span></h3>
-        <p>The highest risks (data disclosure and unauthorized actions) are removed by design rather than filtered: the AI simply has no power to act. Lower risks are reduced in layers. Findings are fixed quickly: on November 24, 2026 the three gaps the first round of independent scans found were fixed the same day, and the findings still open are recorded with the scan results.</p>
+        <p>The highest risks (data disclosure and unauthorized actions) are removed by design rather than filtered: the AI simply has no power to act. Lower risks are reduced in layers. Findings are fixed quickly: the three gaps the first round of independent scans found were fixed the same day, and the findings still open are recorded with the scan results.</p>
         <p class="evidence"><strong>Evidence:</strong> <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/app/tools.py" target="_blank" rel="noopener noreferrer"><code>app/tools.py</code></a>, <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/db/roles.sql" target="_blank" rel="noopener noreferrer"><code>db/roles.sql</code></a>, <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/docs/scans/2026-11-24/results.json" target="_blank" rel="noopener noreferrer"><code>docs/scans/2026-11-24/results.json</code></a>.</p>
       </div>
       <div class="req"><h3>MANAGE 2: Benefits are maximized and harms minimized, with fallbacks <span class="chip met">Met</span></h3>
