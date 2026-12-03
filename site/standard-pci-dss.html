@@ -51,6 +51,47 @@
       <p>This is a self-assessment written by Michael Cunningham of Root Cause Associates, who has run PCI DSS programs in payments companies for about twenty years. It is not a Report on Compliance or a Self-Assessment Questionnaire, and no Qualified Security Assessor has reviewed it. Tucker Payment Processing is fictional and handles no real cards; every card on the site is invented. This document shows how the site would stand against the PCI Data Security Standard (version 4.0.1, the current version) if those cards were real.</p>
       <p>The most important PCI decision is made before any control: keep card data out. A full card number is never typed into this site, never sent by a browser, never stored and never shown to the AI. Cards exist only as the last four digits and a random token standing in for a vaulted card, the way a merchant using a payment processor's tokenization works. That design shrinks the cardholder data environment to almost nothing, which is the cheapest and strongest PCI control there is.</p>
       <p><strong>Full assessment.</strong> The <a href="assessments/pci-dss-assessment-report.pdf" target="_blank" rel="noopener noreferrer">full PCI DSS v4.0.1 assessment report (PDF)</a> goes much deeper, laid out like a Report on Compliance: all 63 defined requirements tested with ROC result values, a cardholder data flow, a compensating control worksheet, a prioritized remediation plan and an Attestation of Compliance summary (unsigned; this is a demonstration, not a ROC). The overall status is Non-compliant, with the gaps in program controls such as logging retention, quarterly ASV scans and an incident response plan. The <a href="assessments/pci-dss-assessment-workbook.xlsx" target="_blank" rel="noopener noreferrer">assessment workbook (Excel)</a> shows every requirement with its result and evidence. The statuses below are the quick view; the full assessment is stricter and is the authoritative result.</p>
+      <div class="req web-only" id="merchant-or-service-provider">
+        <h3>Merchant or service provider? How the assessment was scoped</h3>
+        <p>The PCI DSS assessment report treats Tucker Payment Processing as a <strong>merchant</strong>: a business that
+          accepts cards for its own sales (here, Tucker's Treats orders). That is why requirement 12.9 is marked Not
+          Applicable ("assessed as a merchant, not a service provider") and no service-provider-only requirement was tested.</p>
+        <p>A real payment processor is a <strong>service provider</strong>: it stores, processes or transmits card data on
+          behalf of other businesses, or can affect the security of their card data. The card brands set service provider
+          levels by volume. A Level 1 service provider (more than 300,000 transactions a year) needs an annual Report on
+          Compliance from a Qualified Security Assessor, on top of the quarterly external scans by an Approved Scanning
+          Vendor that every assessed entity needs.</p>
+        <p>Assessed as a service provider, these requirements would be added to the 63 already tested:</p>
+        <ul>
+          <li><strong>3.6.1.1</strong> A documented description of the cryptographic architecture: algorithms, protocols,
+            keys, where each key is used and an inventory of HSMs and other cryptographic devices.</li>
+          <li><strong>3.7.9</strong> Guidance for customers on transmitting, storing and updating any cryptographic keys
+            shared with them.</li>
+          <li><strong>8.2.3</strong> Unique authentication factors for each customer premises the provider can reach remotely.</li>
+          <li><strong>8.3.10 and 8.3.10.1</strong> Where a password is the only factor for customer users, guidance on
+            changing it and either a change at least every 90 days or dynamic analysis of account security.</li>
+          <li><strong>11.4.6</strong> Penetration tests of segmentation controls at least every six months and after any
+            change to them.</li>
+          <li><strong>11.4.7</strong> Multi-tenant providers support their customers' external penetration testing.</li>
+          <li><strong>11.5.1.1</strong> Intrusion detection or prevention that detects, alerts on and addresses covert
+            malware communication channels.</li>
+          <li><strong>12.4.1</strong> Executive management formally owns the protection of card data and the PCI DSS
+            compliance program.</li>
+          <li><strong>12.4.2 and 12.4.2.1</strong> Reviews at least every three months, by someone other than the person
+            doing the task, that security procedures are being followed, documented with results and sign-off.</li>
+          <li><strong>12.5.2.1</strong> PCI DSS scope documented and confirmed at least every six months and after any
+            significant change.</li>
+          <li><strong>12.5.3</strong> A significant change to the organization's structure triggers a documented review of
+            its effect on scope and controls, reported to executive management.</li>
+          <li><strong>12.9.1 and 12.9.2</strong> Written acknowledgment to customers of the provider's responsibility for
+            their account data, and support for customers' requests about compliance status and who is responsible for which
+            requirements.</li>
+          <li><strong>Appendix A1</strong> Additional requirements for multi-tenant service providers, if the processor
+            hosts customers' environments.</li>
+        </ul>
+        <p class="muted-line">This note is on the web page only. The PDF and the formal assessment report stay as issued,
+          scoped as a merchant. Requirement numbers are from PCI DSS v4.0.1.</p>
+      </div>
       <h2>The twelve requirements</h2>
       <div class="req"><h3>Requirement 1: Install and maintain network security controls <span class="chip met">Met</span></h3>
         <p>The Google Cloud firewall accepts web traffic only from Cloudflare's published addresses, so nobody can reach the server directly. Admin access (SSH) is open only to Google's Identity-Aware Proxy, never to the internet, and the server does not even answer pings. A host firewall (ufw) runs on the server as well.</p>

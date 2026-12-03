@@ -130,6 +130,53 @@ def counts(doc: dict) -> dict:
     return c
 
 
+# Notes that appear on a standard's web page only, not in its PDF, inserted after the named section.
+# (The PDFs and formal reports stay exactly as issued; these add context for readers of the site.)
+WEB_ONLY = {
+    "pci-dss": ("About this document", """      <div class="req web-only" id="merchant-or-service-provider">
+        <h3>Merchant or service provider? How the assessment was scoped</h3>
+        <p>The PCI DSS assessment report treats Tucker Payment Processing as a <strong>merchant</strong>: a business that
+          accepts cards for its own sales (here, Tucker's Treats orders). That is why requirement 12.9 is marked Not
+          Applicable ("assessed as a merchant, not a service provider") and no service-provider-only requirement was tested.</p>
+        <p>A real payment processor is a <strong>service provider</strong>: it stores, processes or transmits card data on
+          behalf of other businesses, or can affect the security of their card data. The card brands set service provider
+          levels by volume. A Level 1 service provider (more than 300,000 transactions a year) needs an annual Report on
+          Compliance from a Qualified Security Assessor, on top of the quarterly external scans by an Approved Scanning
+          Vendor that every assessed entity needs.</p>
+        <p>Assessed as a service provider, these requirements would be added to the 63 already tested:</p>
+        <ul>
+          <li><strong>3.6.1.1</strong> A documented description of the cryptographic architecture: algorithms, protocols,
+            keys, where each key is used and an inventory of HSMs and other cryptographic devices.</li>
+          <li><strong>3.7.9</strong> Guidance for customers on transmitting, storing and updating any cryptographic keys
+            shared with them.</li>
+          <li><strong>8.2.3</strong> Unique authentication factors for each customer premises the provider can reach remotely.</li>
+          <li><strong>8.3.10 and 8.3.10.1</strong> Where a password is the only factor for customer users, guidance on
+            changing it and either a change at least every 90 days or dynamic analysis of account security.</li>
+          <li><strong>11.4.6</strong> Penetration tests of segmentation controls at least every six months and after any
+            change to them.</li>
+          <li><strong>11.4.7</strong> Multi-tenant providers support their customers' external penetration testing.</li>
+          <li><strong>11.5.1.1</strong> Intrusion detection or prevention that detects, alerts on and addresses covert
+            malware communication channels.</li>
+          <li><strong>12.4.1</strong> Executive management formally owns the protection of card data and the PCI DSS
+            compliance program.</li>
+          <li><strong>12.4.2 and 12.4.2.1</strong> Reviews at least every three months, by someone other than the person
+            doing the task, that security procedures are being followed, documented with results and sign-off.</li>
+          <li><strong>12.5.2.1</strong> PCI DSS scope documented and confirmed at least every six months and after any
+            significant change.</li>
+          <li><strong>12.5.3</strong> A significant change to the organization's structure triggers a documented review of
+            its effect on scope and controls, reported to executive management.</li>
+          <li><strong>12.9.1 and 12.9.2</strong> Written acknowledgment to customers of the provider's responsibility for
+            their account data, and support for customers' requests about compliance status and who is responsible for which
+            requirements.</li>
+          <li><strong>Appendix A1</strong> Additional requirements for multi-tenant service providers, if the processor
+            hosts customers' environments.</li>
+        </ul>
+        <p class="muted-line">This note is on the web page only. The PDF and the formal assessment report stay as issued,
+          scoped as a merchant. Requirement numbers are from PCI DSS v4.0.1.</p>
+      </div>"""),
+}
+
+
 def standard_page(name: str, doc: dict) -> str:
     """One write-up as a site page."""
     e = html.escape
@@ -150,6 +197,8 @@ def standard_page(name: str, doc: dict) -> str:
             if it["evidence"]:
                 parts.append(f'        <p class="evidence"><strong>Evidence:</strong> {inline(it["evidence"])}</p>')
             parts.append("      </div>")
+        if name in WEB_ONLY and WEB_ONLY[name][0] == sec["heading"]:
+            parts.append(WEB_ONLY[name][1])
     parts.append(f'      <p class="muted-line source">This page is generated from <a href="{REPO}/blob/main/docs/standards/{name}.md">'
                  f"docs/standards/{name}.md</a>. Written by Michael Cunningham of Root Cause Associates; a self-assessment, not an audit or certification.</p>\n    </section>")
     return _page(doc["title"], f"{doc['title']}: how Tucker Payment Processing (a fictional company) meets it, with evidence.",

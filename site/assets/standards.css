@@ -12,3 +12,5 @@
 .chip.met { background:#e7f5ec; color:#1e7d46; border-color:#bfe3cc; }
 .chip.partly { background:#fff5dc; color:#8a5c00; border-color:#f0d89a; }
 .chip.na { background:#f1f3f6; color:#5b6470; border-color:#dde1e7; }
+.standard .req.web-only { border-color:#bfe0dd; background:#f4fbfa; }
+.standard .req.web-only li { margin:5px 0; }
