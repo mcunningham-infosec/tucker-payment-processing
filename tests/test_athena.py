@@ -76,6 +76,7 @@ def test_athena_prompt_has_no_jokes_and_requires_citations():
     p = chat.ATHENA_PROMPT
     assert "never joke" in p and "Cite your source" in p and "search_library" in p
     assert "do NOT write, draft or produce documents" in p and "Michael Cunningham" in p
+    assert "Never open an ordinary answer that way" in p and "no laughing matter" not in p
     assert "never say the company is certified or compliant" in p
 
 
