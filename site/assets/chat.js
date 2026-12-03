@@ -87,6 +87,7 @@
     });
     // Keep the newest step in view, like the chat log (scrolls the panel only, never the whole page).
     var box = steps.closest(".bts");
+    if (box && box.tagName === "DETAILS") { box.open = true; }    // Athena's folding panel opens to show the steps
     if (box) {
       var go = function () { box.scrollTop = box.scrollHeight; };
       go(); window.setTimeout(go, (events || []).length * 120 + 250);

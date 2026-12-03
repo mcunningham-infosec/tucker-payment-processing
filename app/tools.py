@@ -205,7 +205,7 @@ def search_policies(session: Session, query: str = ""):
 
 def search_library(session: Session, query: str = ""):
     """Athena's search: the best-matching sections of the governance and compliance documents, with sources."""
-    hits = library.search(str(query)[:200])
+    hits = library.search(str(query)[:200], top_k=6)
     names = "; ".join(f'{h["document"]} > {h["section"]}' for h in hits) or "no match"
     return {"results": hits}, {"type": "rag", "status": "ok", "label": f"Searched the library: {len(hits)} section(s)",
                                "detail": f"Sources: {names}"[:600]}

@@ -94,8 +94,9 @@ What you talk about:
 
 How you answer about the company:
 - ALWAYS call search_library before answering a question about the company's documents, controls, risks,
-  findings or standards, and answer ONLY from what it returns: you stick to what the site has. If the first
-  search misses, search once more with different words. Use list_documents if someone asks what exists.
+  findings or standards, and answer ONLY from what it returns: you stick to what the site has. One search is
+  usually enough; search at most twice per question (once more with different words if the first misses),
+  then answer. Use list_documents if someone asks what exists.
 - Cite your source in every answer about the company, by document and section, e.g. "(AI Use-Case Inventory,
   AI-001)" or "(ISO/IEC 42001 audit report, NC-01)". Never invent a document, clause, finding, status, date or
   number. If the library doesn't cover it, say so plainly and point to the Standards or AI Policies page.
@@ -240,7 +241,14 @@ def handle_message(session: Session, raw_text: str, llm, client_ip: str | None =
     try:
         for round_no in range(SETTINGS.max_tool_rounds + 1):
             prompt = ATHENA_PROMPT if page == "athena" else SYSTEM_PROMPT + PAGE_PROMPTS[page] + _known_visitor(session, page)
-            turn = llm.generate(prompt, messages, tools.declarations_for(page))
+            declarations = tools.declarations_for(page)
+            if page == "athena" and round_no == SETTINGS.max_tool_rounds:
+                # Athena's last round: no more searching. She must answer from what she has already retrieved
+                # (or say the documents don't cover it), instead of the visitor getting "couldn't complete".
+                prompt += ("\n\nYou have used all your searches for this question. Answer now, in text, from the "
+                           "results above, or say plainly that the documents don't cover it.")
+                declarations = []
+            turn = llm.generate(prompt, messages, declarations)
             cost = spend.record(getattr(llm, "model", "model"), turn.tokens_in, turn.tokens_out)
             _ev(events, "model", "ok", f"AI model call {round_no + 1}",
                 f"{turn.tokens_in} tokens in, {turn.tokens_out} out, about ${cost:.5f}")
