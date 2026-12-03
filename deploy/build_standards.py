@@ -44,8 +44,8 @@ ORDER = [
     ("eu-ai-act", "EU AI Act", "Where the AI chatbot sits in the EU's risk tiers, and the transparency duties that apply."),
     ("colorado-ai-laws", "Colorado AI laws: SB 26-189 and HB 26-1263", "Colorado's automated decision law, which replaced the Colorado AI Act, and its new chatbot law, both taking effect January 1, 2027."),
     ("model-risk-management", "Model Risk Management: SR 26-2 (formerly SR 11-7)", "The US banking agencies' model risk guidance, which now leaves generative AI out, applied to the site's AI the way a bank would."),
-    ("pci-dss", "PCI DSS v4.0.1", "All twelve requirements for the store and support chat, starting with the biggest control: keeping card data out."),
-    ("soc-2", "SOC 2 Trust Services Criteria", "A readiness review against the criteria a SOC 2 auditor tests, CC1 to CC9 plus the optional categories."),
+    ("pci-dss", "PCI DSS v4.0.1", "All twelve requirements for the store and support chat, starting with the biggest control: keeping card data out. Plus a full assessment in Report on Compliance format."),
+    ("soc-2", "SOC 2 Trust Services Criteria", "A readiness review against the criteria a SOC 2 auditor tests, CC1 to CC9 plus the optional categories, and a full readiness report laid out like a SOC 2 Type 2 report."),
     ("iso-27001", "ISO/IEC 27001:2022", "The information security management system, plus a full audit report in certification format: every clause graded, all 93 Annex A controls and the nonconformities."),
     ("iso-27005", "ISO/IEC 27005:2022", "Information security risk management: context, assessment, treatment and monitoring, the process behind ISO/IEC 27001."),
 ]

@@ -1,0 +1,491 @@
+{
+ "criteria": [
+  [
+   "CC1.1",
+   "The entity demonstrates a commitment to integrity and ethical values.",
+   "Published policies and honest public disclosure of how the system works, including its limits.",
+   "Inspected published policies and the About and Behind the Scenes disclosures.",
+   "No exceptions noted",
+   "",
+   [
+    "policies/",
+    "site/about.html"
+   ]
+  ],
+  [
+   "CC1.2",
+   "The board of directors demonstrates independence from management and exercises oversight of internal control.",
+   "None: the owner is both management and the governing body.",
+   "Inquired of the owner; inspected governance documents for an oversight body.",
+   "Exception noted",
+   "No independent oversight of internal control exists. Mitigated in part by public transparency of the code and controls.",
+   [
+    "docs/governance/ai-governance-policy.md"
+   ]
+  ],
+  [
+   "CC1.3",
+   "Management establishes structures, reporting lines, authorities and responsibilities.",
+   "Roles and responsibilities documented in the AI Governance Policy and security documentation.",
+   "Inspected role definitions.",
+   "No exceptions noted",
+   "",
+   [
+    "docs/governance/ai-governance-policy.md",
+    "SECURITY.md"
+   ]
+  ],
+  [
+   "CC1.4",
+   "The entity demonstrates a commitment to attract, develop and retain competent individuals.",
+   "Owner's experience documented; AI literacy training required by policy.",
+   "Requested training records.",
+   "Exception noted",
+   "No training or competence records retained.",
+   [
+    "site/about.html"
+   ]
+  ],
+  [
+   "CC1.5",
+   "The entity holds individuals accountable for their internal control responsibilities.",
+   "The owner is named as accountable on every page and receives every alert.",
+   "Inspected alert routing and page attribution.",
+   "No exceptions noted",
+   "",
+   [
+    "app/alerts.py"
+   ]
+  ],
+  [
+   "CC2.1",
+   "The entity obtains or generates and uses relevant, quality information to support internal control.",
+   "Nightly security and activity report; real-time alerts; guardrail event records.",
+   "Inspected the report generator and a sample of event records.",
+   "No exceptions noted",
+   "",
+   [
+    "app/report.py",
+    "app/db.py"
+   ]
+  ],
+  [
+   "CC2.2",
+   "The entity internally communicates information necessary to support internal control.",
+   "Alerts and the nightly report to the owner; documented runbooks.",
+   "Inspected alert and report configuration and runbooks.",
+   "No exceptions noted",
+   "",
+   [
+    "app/alerts.py",
+    "deploy/README.md"
+   ]
+  ],
+  [
+   "CC2.3",
+   "The entity communicates with external parties regarding matters affecting internal control.",
+   "Published policies, private vulnerability reporting, AI disclosure to visitors.",
+   "Inspected SECURITY.md and the published policies.",
+   "No exceptions noted",
+   "",
+   [
+    "SECURITY.md",
+    "policies/"
+   ]
+  ],
+  [
+   "CC3.1",
+   "The entity specifies objectives with sufficient clarity to enable identification and assessment of risks.",
+   "Security and AI objectives defined (scan grade, test gates, zero card numbers in output, spend caps).",
+   "Inspected configuration and objectives.",
+   "No exceptions noted",
+   "",
+   [
+    "app/config.py",
+    "docs/governance/ai-governance-policy.md"
+   ]
+  ],
+  [
+   "CC3.2",
+   "The entity identifies and analyzes risks to the achievement of its objectives.",
+   "NIST CSF 2.0 assessment with rated findings; AI risk assessments.",
+   "Inspected both risk assessments.",
+   "No exceptions noted",
+   "",
+   [
+    "site/assessments/nist-csf-2-assessment-report.pdf",
+    "docs/governance/ai-risk-assessments.md"
+   ]
+  ],
+  [
+   "CC3.3",
+   "The entity considers the potential for fraud in assessing risks.",
+   "Misuse and abuse (refund fraud through the AI, cost abuse, data extraction) assessed in the AI risk assessments.",
+   "Inspected the AI risk assessments for fraud scenarios.",
+   "No exceptions noted",
+   "",
+   [
+    "docs/governance/ai-risk-assessments.md"
+   ]
+  ],
+  [
+   "CC3.4",
+   "The entity identifies and assesses changes that could significantly impact internal control.",
+   "Change of model, data, tools or use triggers re-tiering; all changes through pull requests.",
+   "Inspected the intake procedure and change records.",
+   "No exceptions noted",
+   "",
+   [
+    "docs/governance/ai-intake-and-risk-tiering.md"
+   ]
+  ],
+  [
+   "CC4.1",
+   "The entity performs ongoing and/or separate evaluations of internal control.",
+   "Ongoing: automated tests, attack runs, monitoring. Separate: external scanners only.",
+   "Inspected test results and scan reports; inquired about independent evaluations.",
+   "Exception noted",
+   "No separate evaluation by a party independent of the system's operator (internal audit or independent assessor).",
+   [
+    "tests/",
+    "docs/scans/"
+   ]
+  ],
+  [
+   "CC4.2",
+   "The entity evaluates and communicates internal control deficiencies in a timely manner.",
+   "Deficiencies found by scans and tests are fixed through tracked pull requests; findings registers kept.",
+   "Inspected scan remediation records and findings registers.",
+   "No exceptions noted",
+   "",
+   [
+    "docs/scans/",
+    "site/assessments/nist-csf-2-assessment-report.pdf"
+   ]
+  ],
+  [
+   "CC5.1",
+   "The entity selects and develops control activities that mitigate risks to acceptable levels.",
+   "Controls mapped to each risk in the CSF and AI risk assessments.",
+   "Inspected risk-to-control mappings.",
+   "No exceptions noted",
+   "",
+   [
+    "docs/governance/ai-risk-assessments.md"
+   ]
+  ],
+  [
+   "CC5.2",
+   "The entity selects and develops general control activities over technology.",
+   "Infrastructure as code, hardening baselines, least-privilege roles, CI gates.",
+   "Inspected configuration and CI workflow.",
+   "No exceptions noted",
+   "",
+   [
+    "deploy/apache-hardening.conf",
+    ".github/workflows/tests.yml"
+   ]
+  ],
+  [
+   "CC5.3",
+   "The entity deploys control activities through policies and procedures.",
+   "Topic policies and procedures exist; no top-level information security policy.",
+   "Inspected policy set.",
+   "Exception noted",
+   "No top-level information security policy establishing expectations across all control areas.",
+   [
+    "policies/"
+   ]
+  ],
+  [
+   "CC6.1",
+   "The entity implements logical access security over protected information assets.",
+   "IAP-only admin access with 2-step verification; least-privilege database roles; AI limited to the verified customer.",
+   "Inspected firewall rules, database roles and tool authorization code; observed a denied cross-customer request in the attack run.",
+   "No exceptions noted",
+   "",
+   [
+    "deploy/gcp-firewall.md",
+    "db/roles.sql",
+    "app/tools.py"
+   ]
+  ],
+  [
+   "CC6.2",
+   "The entity registers and authorizes users before issuing credentials.",
+   "One administrator; no other users have system access.",
+   "Inquired and inspected access configuration.",
+   "No exceptions noted",
+   "",
+   [
+    "README.md"
+   ]
+  ],
+  [
+   "CC6.3",
+   "The entity authorizes, modifies or removes access based on roles and periodically reviews it.",
+   "Access defined in code by role; changed through pull requests.",
+   "Requested evidence of periodic access reviews.",
+   "Exception noted",
+   "No periodic access review is performed.",
+   [
+    "db/roles.sql"
+   ]
+  ],
+  [
+   "CC6.4",
+   "The entity restricts physical access to facilities and protected information assets.",
+   "Carved out: Google Cloud (subservice organization).",
+   "Not tested; relied on Google's SOC 2 report under the carve-out method.",
+   "Not tested (carved out)",
+   "",
+   [
+    "deploy/README.md"
+   ]
+  ],
+  [
+   "CC6.5",
+   "The entity discontinues protections over physical assets only after data is unrecoverable.",
+   "Carved out: Google Cloud media sanitization.",
+   "Not tested; carve-out.",
+   "Not tested (carved out)",
+   "",
+   [
+    "deploy/README.md"
+   ]
+  ],
+  [
+   "CC6.6",
+   "The entity implements logical access security measures against threats from outside its system boundaries.",
+   "Cloudflare edge protection, two firewall layers, no public SSH, rate limits, attack detection.",
+   "Inspected configuration; observed 100 attacks blocked or contained in a live run.",
+   "No exceptions noted",
+   "",
+   [
+    "deploy/gcp-firewall.md",
+    "app/cipher/detect.py"
+   ]
+  ],
+  [
+   "CC6.7",
+   "The entity restricts and protects the transmission, movement and removal of information.",
+   "TLS with HSTS preload; output filtering; no card numbers collected.",
+   "Inspected TLS configuration and output filter tests.",
+   "No exceptions noted",
+   "",
+   [
+    "deploy/apache-hardening.conf",
+    "app/guardrails.py"
+   ]
+  ],
+  [
+   "CC6.8",
+   "The entity prevents or detects and acts upon unauthorized or malicious software.",
+   "Pinned dependencies, daily patching, code scanning; no file integrity monitoring or anti-malware on the server.",
+   "Inspected maintenance and CI configuration; inquired about change detection.",
+   "Exception noted",
+   "Unauthorized changes to server files would not be detected (no file integrity monitoring or allow-listing).",
+   [
+    "deploy/auto-maintenance.sh"
+   ]
+  ],
+  [
+   "CC7.1",
+   "The entity detects configuration changes that introduce vulnerabilities and new vulnerabilities.",
+   "Configuration in version control; Dependabot, CodeQL, daily patching; independent scans.",
+   "Inspected CI results and scan reports.",
+   "No exceptions noted",
+   "",
+   [
+    ".github/workflows/tests.yml",
+    "docs/scans/"
+   ]
+  ],
+  [
+   "CC7.2",
+   "The entity monitors system components for anomalies indicating malicious acts, disasters and errors.",
+   "Real-time alerts, nightly report, attack detection thresholds.",
+   "Inspected alert rules and a sample nightly report.",
+   "No exceptions noted",
+   "",
+   [
+    "app/alerts.py",
+    "app/report.py"
+   ]
+  ],
+  [
+   "CC7.3",
+   "The entity evaluates security events to determine whether they are security incidents.",
+   "Code rules classify events (alert after 15 blocked attacks from one source, block after 100); AI SOC writes incident reports.",
+   "Inspected detection rules and a sample incident report.",
+   "No exceptions noted",
+   "",
+   [
+    "app/cipher/detect.py",
+    "app/cipher/soc.py"
+   ]
+  ],
+  [
+   "CC7.4",
+   "The entity responds to security incidents by executing a defined incident response program.",
+   "Automated containment exists; no written incident response program.",
+   "Requested the incident response plan.",
+   "Exception noted",
+   "No defined incident response program (roles, procedures, communication) is documented.",
+   [
+    "app/cipher/detect.py"
+   ]
+  ],
+  [
+   "CC7.5",
+   "The entity identifies, develops and implements activities to recover from security incidents.",
+   "System rebuildable from the repository; demo data resets nightly; no recovery plan.",
+   "Requested recovery procedures and test evidence.",
+   "Exception noted",
+   "No documented or tested recovery procedures.",
+   [
+    "deploy/staging-setup.sh",
+    "db/nightly_reset.sql"
+   ]
+  ],
+  [
+   "CC8.1",
+   "The entity authorizes, designs, develops, tests, approves and implements changes.",
+   "Pull requests with required tests and code scanning; staging first; scripted deploy.",
+   "Inspected a sample of pull requests and CI runs.",
+   "Exception noted",
+   "Changes are designed, tested and approved by the same person; no independent approval before production.",
+   [
+    ".github/workflows/tests.yml",
+    "deploy/update.sh"
+   ]
+  ],
+  [
+   "CC9.1",
+   "The entity identifies and develops risk mitigation activities for business disruptions.",
+   "Rebuild from repository; no business continuity plan.",
+   "Requested business continuity documentation.",
+   "Exception noted",
+   "No business continuity plan or recovery objectives.",
+   [
+    "deploy/staging-setup.sh"
+   ]
+  ],
+  [
+   "CC9.2",
+   "The entity assesses and manages risks associated with vendors and business partners.",
+   "Vendors known and given least access; model supplier conditions documented; others not formally assessed.",
+   "Inspected vendor list and supplier conditions.",
+   "Exception noted",
+   "Vendors other than the AI model supplier are not formally assessed or reviewed periodically.",
+   [
+    "docs/governance/approved-ai-tools.md",
+    "deploy/README.md"
+   ]
+  ],
+  [
+   "A1.1",
+   "The entity maintains, monitors and evaluates processing capacity and use of system components.",
+   "Capacity monitoring, rate limits, per-network fair share and AI spend caps.",
+   "Inspected monitoring configuration and limits.",
+   "No exceptions noted",
+   "",
+   [
+    "deploy/ops-agent-config.yaml",
+    "app/limits.py"
+   ]
+  ],
+  [
+   "A1.2",
+   "The entity implements environmental protections, software, data backup and recovery infrastructure.",
+   "Environmental protections carved out to Google Cloud; no database backups.",
+   "Requested backup configuration.",
+   "Exception noted",
+   "The database is not backed up.",
+   [
+    "deploy/README.md"
+   ]
+  ],
+  [
+   "A1.3",
+   "The entity tests recovery plan procedures supporting system recovery.",
+   "Staging is built from the repository by script, which exercises rebuild, but recovery is not tested against objectives.",
+   "Requested recovery test records.",
+   "Exception noted",
+   "No recovery test against defined objectives.",
+   [
+    "deploy/staging-setup.sh"
+   ]
+  ],
+  [
+   "C1.1",
+   "The entity identifies and maintains confidential information.",
+   "Classification scheme defined; card data minimized to last four digits and tokens; secrets only in the environment file.",
+   "Inspected classification scheme, schema and secret handling.",
+   "No exceptions noted",
+   "",
+   [
+    "docs/governance/ai-acceptable-use-standard.md",
+    "db/schema.sql"
+   ]
+  ],
+  [
+   "C1.2",
+   "The entity disposes of confidential information.",
+   "Web logs deleted after two days; demo data reset nightly.",
+   "Inspected log rotation and reset job.",
+   "No exceptions noted",
+   "",
+   [
+    "deploy/logrotate-apache2",
+    "db/nightly_reset.sql"
+   ]
+  ]
+ ],
+ "subservice": [
+  [
+   "Google Cloud",
+   "Infrastructure hosting: data centers, physical security, environmental protections, storage media",
+   "CC6.4, CC6.5, A1.2"
+  ],
+  [
+   "Cloudflare",
+   "DNS, TLS termination at the edge, web protection",
+   "CC6.6, CC6.7"
+  ],
+  [
+   "GitHub",
+   "Source code hosting, CI, code and secret scanning",
+   "CC8.1, CC7.1"
+  ],
+  [
+   "Google (Gemini API)",
+   "Generative AI model for the AI chatbot and AI SOC",
+   "CC9.2"
+  ],
+  [
+   "Resend",
+   "Alert email delivery",
+   "CC2.2"
+  ]
+ ],
+ "cuec": [
+  "Visitors do not enter real personal or payment information into the demonstration.",
+  "Users report suspected vulnerabilities through the published private reporting channel."
+ ],
+ "responses": {
+  "CC1.2": "Accepted: an independent advisor will review the control environment yearly.",
+  "CC1.4": "Training records to be kept from now on (30 days).",
+  "CC4.1": "An independent assessment will be commissioned before any SOC 2 examination (90 days).",
+  "CC5.3": "Top-level information security policy to be written and approved (30 days).",
+  "CC6.3": "Quarterly access reviews to begin, with records (30 days).",
+  "CC6.8": "File integrity monitoring to be added (90 days).",
+  "CC7.4": "Incident response plan to be written and tested (30 days).",
+  "CC7.5": "Recovery procedures to be documented and tested (90 days).",
+  "CC8.1": "A second reviewer and branch protection will be added; until then the CI gates are the compensating control.",
+  "CC9.1": "Business continuity plan with recovery objectives (90 days).",
+  "CC9.2": "Vendor assessments using published attestations, reviewed yearly (90 days).",
+  "A1.2": "Daily database backup with tested restore, or a documented risk acceptance (90 days).",
+  "A1.3": "Yearly recovery test against objectives (90 days)."
+ }
+}
