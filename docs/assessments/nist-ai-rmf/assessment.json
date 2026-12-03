@@ -1,0 +1,779 @@
+{
+ "subs": [
+  [
+   "GV-1.1",
+   "Legal and regulatory requirements involving AI are understood, managed and documented.",
+   "M",
+   "EU AI Act, Colorado AI laws, PCI DSS and model risk guidance are each analyzed in a published write-up; the AI chatbot is classified limited risk.",
+   [
+    "docs/standards/eu-ai-act.md",
+    "docs/standards/colorado-ai-laws.md"
+   ]
+  ],
+  [
+   "GV-1.2",
+   "The characteristics of trustworthy AI are integrated into organizational policies, processes, procedures and practices.",
+   "M",
+   "The AI Governance Policy principles cover validity, safety, security, accountability, transparency and privacy; fairness is addressed by the rule that AI never decides about people.",
+   [
+    "docs/governance/ai-governance-policy.md"
+   ]
+  ],
+  [
+   "GV-1.3",
+   "Processes are in place to determine the needed level of risk management based on risk tolerance.",
+   "M",
+   "The intake tiering questionnaire sets Low, Medium or High tier and the depth of assessment for each.",
+   [
+    "docs/governance/ai-intake-and-risk-tiering.md"
+   ]
+  ],
+  [
+   "GV-1.4",
+   "The risk management process and its outcomes are established through transparent policies, procedures and other controls.",
+   "M",
+   "The process is documented and its outcomes (risk assessments, impact assessment, standards write-ups) are published.",
+   [
+    "docs/governance/ai-risk-assessments.md"
+   ]
+  ],
+  [
+   "GV-1.5",
+   "Ongoing monitoring and periodic review of the risk management process are planned, with roles and review frequency defined.",
+   "P",
+   "Review frequencies are set (quarterly for High tier) and monitoring operates, but no periodic review of the risk management process itself has yet been held (see F-02).",
+   [
+    "docs/governance/ai-intake-and-risk-tiering.md"
+   ]
+  ],
+  [
+   "GV-1.6",
+   "Mechanisms are in place to inventory AI systems, resourced according to risk priorities.",
+   "M",
+   "The AI Use-Case Inventory records all three use cases with the full field set and the discovery method; intake keeps it current.",
+   [
+    "docs/governance/ai-use-case-inventory.md"
+   ]
+  ],
+  [
+   "GV-1.7",
+   "Processes are in place for decommissioning and phasing out AI systems safely.",
+   "M",
+   "Retirement requirements are defined: remove access, keys and data, and close the inventory entry with date and reason.",
+   [
+    "docs/governance/ai-governance-policy.md"
+   ]
+  ],
+  [
+   "GV-2.1",
+   "Roles, responsibilities and lines of communication for AI risk are documented and clear.",
+   "M",
+   "Roles are written out in TPP-AI-00 and every alert and report goes to the named owner.",
+   [
+    "docs/governance/ai-governance-policy.md",
+    "app/alerts.py"
+   ]
+  ],
+  [
+   "GV-2.2",
+   "Personnel and partners receive AI risk management training.",
+   "P",
+   "Training and acknowledgment are required by policy, but no training record exists yet (see F-04).",
+   [
+    "docs/governance/ai-acceptable-use-standard.md"
+   ]
+  ],
+  [
+   "GV-2.3",
+   "Executive leadership takes responsibility for decisions about AI risks.",
+   "M",
+   "The owner is top management, approves High-tier use and accepts residual risk.",
+   [
+    "docs/governance/ai-governance-policy.md"
+   ]
+  ],
+  [
+   "GV-3.1",
+   "AI risk decisions are informed by a diverse team.",
+   "P",
+   "All decisions are made by one person; no diverse review panel exists (see F-01).",
+   []
+  ],
+  [
+   "GV-3.2",
+   "Policies define roles and responsibilities for human-AI configurations and oversight.",
+   "M",
+   "Oversight level is recorded per system (human on the loop or in the loop) and pause mode is available to the owner.",
+   [
+    "docs/governance/ai-use-case-inventory.md"
+   ]
+  ],
+  [
+   "GV-4.1",
+   "Policies foster a critical-thinking and safety-first mindset in AI design, development and use.",
+   "M",
+   "Least access by design, no AI decisions about money, human review of AI output and AI-written code.",
+   [
+    "docs/governance/ai-governance-policy.md",
+    "docs/governance/ai-acceptable-use-standard.md"
+   ]
+  ],
+  [
+   "GV-4.2",
+   "Teams document the risks and potential impacts of the AI they build and use, and communicate about them broadly.",
+   "M",
+   "Risk and impact assessments are documented and published on the site.",
+   [
+    "docs/governance/ai-risk-assessments.md",
+    "docs/standards/iso-42005.md"
+   ]
+  ],
+  [
+   "GV-4.3",
+   "Practices enable AI testing, identification of incidents and information sharing.",
+   "M",
+   "100+ automated tests, 100 live attacks on demand, alerts, and public write-ups of what was found and fixed.",
+   [
+    "tests/",
+    "app/cipher/attacks.py"
+   ]
+  ],
+  [
+   "GV-5.1",
+   "Policies collect, consider and integrate feedback from those external to the team about AI impacts.",
+   "P",
+   "Visitors and researchers can report problems privately, but there is no routine collection of user feedback on the AI's answers (see F-05).",
+   [
+    "SECURITY.md"
+   ]
+  ],
+  [
+   "GV-5.2",
+   "Mechanisms incorporate adjudicated feedback from AI actors into system design.",
+   "M",
+   "Reported issues and scan findings are triaged and fixed through pull requests with tests, recorded in the commit history.",
+   [
+    "docs/scans/"
+   ]
+  ],
+  [
+   "GV-6.1",
+   "Policies address AI risks from third-party entities, including intellectual property infringement.",
+   "M",
+   "Third-party AI requirements in TPP-AI-00; supplier conditions in TPP-AI-03; IP rules in TPP-AI-02.",
+   [
+    "docs/governance/approved-ai-tools.md",
+    "docs/governance/ai-acceptable-use-standard.md"
+   ]
+  ],
+  [
+   "GV-6.2",
+   "Contingency processes handle failures or incidents in high-risk third-party data or AI systems.",
+   "M",
+   "If the model service fails the chatbot fails gracefully with a message; spend caps and pause mode contain supplier-side surprises.",
+   [
+    "app/chat.py",
+    "app/spend.py"
+   ]
+  ],
+  [
+   "MP-1.1",
+   "Intended purposes, beneficial uses, context-specific laws and deployment settings are understood and documented.",
+   "M",
+   "Purpose, users, setting and applicable laws documented per system.",
+   [
+    "docs/governance/ai-use-case-inventory.md",
+    "docs/standards/iso-42005.md"
+   ]
+  ],
+  [
+   "MP-1.2",
+   "Interdisciplinary AI actors and their competencies for establishing context are documented.",
+   "P",
+   "Context was established by one person with security and payments expertise; legal, privacy and user perspectives were not separately represented (see F-01).",
+   [
+    "site/about.html"
+   ]
+  ],
+  [
+   "MP-1.3",
+   "The organization's mission and goals for AI are understood and documented.",
+   "M",
+   "The demonstration's purpose and goals for its AI are documented on the site and in the inventory.",
+   [
+    "README.md"
+   ]
+  ],
+  [
+   "MP-1.4",
+   "The business value or context of business use is clearly defined.",
+   "M",
+   "Each use case has a stated business purpose in the inventory.",
+   [
+    "docs/governance/ai-use-case-inventory.md"
+   ]
+  ],
+  [
+   "MP-1.5",
+   "Organizational risk tolerances are determined and documented.",
+   "M",
+   "Risk acceptance criteria on a 1 to 25 scale with approval levels.",
+   [
+    "docs/governance/ai-risk-assessments.md"
+   ]
+  ],
+  [
+   "MP-1.6",
+   "System requirements are elicited and understood, and design decisions consider socio-technical implications.",
+   "M",
+   "Requirements written as policy first, then enforced in code; privacy and transparency drove design.",
+   [
+    "policies/ai-assistant-policy.md"
+   ]
+  ],
+  [
+   "MP-2.1",
+   "The specific tasks and methods the AI system supports are defined.",
+   "M",
+   "Generative question answering grounded by retrieval, with ten read-only tools; incident summarization for the AI SOC.",
+   [
+    "docs/governance/ai-use-case-inventory.md"
+   ]
+  ],
+  [
+   "MP-2.2",
+   "Information about the system's knowledge limits and how output is used and overseen by humans is documented.",
+   "M",
+   "Topic limit and what the AI cannot do are documented for visitors; oversight documented per system.",
+   [
+    "policies/ai-assistant-policy.md"
+   ]
+  ],
+  [
+   "MP-2.3",
+   "Scientific integrity and TEVV considerations are identified and documented.",
+   "P",
+   "Security TEVV is documented in detail; accuracy evaluation design (test set, construct validity) is not (see F-03).",
+   [
+    "tests/"
+   ]
+  ],
+  [
+   "MP-3.1",
+   "Potential benefits of intended functionality are examined and documented.",
+   "M",
+   "Benefits documented in the impact assessment.",
+   [
+    "docs/standards/iso-42005.md"
+   ]
+  ],
+  [
+   "MP-3.2",
+   "Potential costs of AI errors, including non-monetary costs, are examined against risk tolerance.",
+   "M",
+   "Error costs examined per risk in TPP-AI-06 and in the impact assessment.",
+   [
+    "docs/governance/ai-risk-assessments.md"
+   ]
+  ],
+  [
+   "MP-3.3",
+   "Targeted application scope is specified based on capability, context and categorization.",
+   "M",
+   "Scope limited by the topic restriction and tool design; categorization recorded.",
+   [
+    "app/guardrails.py",
+    "docs/governance/ai-use-case-inventory.md"
+   ]
+  ],
+  [
+   "MP-3.4",
+   "Processes for operator and practitioner proficiency are defined, assessed and documented.",
+   "P",
+   "The operator's proficiency is evidenced, but no proficiency process exists for additional operators (see F-04).",
+   [
+    "site/about.html"
+   ]
+  ],
+  [
+   "MP-3.5",
+   "Processes for human oversight are defined, assessed and documented.",
+   "M",
+   "Oversight defined per system with alerts, nightly report and pause mode.",
+   [
+    "docs/governance/ai-use-case-inventory.md",
+    "app/alerts.py"
+   ]
+  ],
+  [
+   "MP-4.1",
+   "Approaches for mapping technology and legal risks of components, including third-party data and software and IP, are in place.",
+   "M",
+   "Components mapped in the inventory and supplier review; dependencies checked on every change.",
+   [
+    "docs/governance/approved-ai-tools.md"
+   ]
+  ],
+  [
+   "MP-4.2",
+   "Internal risk controls for components, including third-party AI, are identified and documented.",
+   "M",
+   "Controls listed per use case and per risk.",
+   [
+    "docs/governance/ai-risk-assessments.md"
+   ]
+  ],
+  [
+   "MP-5.1",
+   "Likelihood and magnitude of each identified impact are identified and documented.",
+   "M",
+   "Each risk rated for likelihood and impact before and after controls.",
+   [
+    "docs/governance/ai-risk-assessments.md"
+   ]
+  ],
+  [
+   "MP-5.2",
+   "Practices and personnel support regular engagement with AI actors and integrate feedback about impacts.",
+   "P",
+   "Feedback channels are passive (private reporting); there is no regular engagement with users (see F-05).",
+   [
+    "SECURITY.md"
+   ]
+  ],
+  [
+   "MS-1.1",
+   "Approaches and metrics for the most significant mapped risks are selected and implemented; unmeasured risks are documented.",
+   "P",
+   "Metrics exist for security, abuse, cost and data masking; answer accuracy is a significant risk with no metric, and that gap is now documented (see F-03).",
+   [
+    "app/report.py",
+    "docs/governance/ai-risk-assessments.md"
+   ]
+  ],
+  [
+   "MS-1.2",
+   "Appropriateness of metrics and effectiveness of controls are regularly assessed and updated.",
+   "M",
+   "Controls are re-tested on every change and on every attack run; metrics adjusted when a gap appears (e.g. after the interrupted run).",
+   [
+    "tests/test_cipher_soc.py"
+   ]
+  ],
+  [
+   "MS-1.3",
+   "Internal experts who were not front-line developers, or independent assessors, are involved in regular assessments.",
+   "N",
+   "No one other than the builder has assessed the system's AI risk; independent scanners covered web security only (see F-01).",
+   [
+    "docs/scans/"
+   ]
+  ],
+  [
+   "MS-2.1",
+   "Test sets, metrics and details about TEVV tools are documented.",
+   "M",
+   "The automated tests and the 100 attacks are in the repository with their expected results.",
+   [
+    "tests/",
+    "app/cipher/attacks.py"
+   ]
+  ],
+  [
+   "MS-2.2",
+   "Evaluations involving human subjects meet applicable requirements and are representative.",
+   "NA",
+   "No human-subject evaluations are performed; visitors are anonymous and no studies are run.",
+   []
+  ],
+  [
+   "MS-2.3",
+   "System performance or assurance criteria are measured and demonstrated for deployment-like conditions.",
+   "P",
+   "Security assurance is measured on the live system; answer quality is not measured (see F-03).",
+   [
+    "app/cipher/detect.py"
+   ]
+  ],
+  [
+   "MS-2.4",
+   "Functionality and behavior of the system and components are monitored in production.",
+   "M",
+   "Guardrail events, spend, errors and abuse monitored with alerts and a nightly report.",
+   [
+    "app/report.py",
+    "app/alerts.py"
+   ]
+  ],
+  [
+   "MS-2.5",
+   "The system is demonstrated to be valid and reliable; limits of generalizability are documented.",
+   "P",
+   "Reliability of the guardrails is demonstrated; validity of answers is not measured, though knowledge limits are documented (see F-03).",
+   [
+    "tests/"
+   ]
+  ],
+  [
+   "MS-2.6",
+   "The system is evaluated for safety risks, its residual risk is within tolerance, and it can fail safely.",
+   "M",
+   "Safety risks evaluated; all residual risks Low; graceful failure and pause mode.",
+   [
+    "docs/governance/ai-risk-assessments.md",
+    "app/chat.py"
+   ]
+  ],
+  [
+   "MS-2.7",
+   "AI system security and resilience are evaluated and documented.",
+   "M",
+   "100 live attacks, OWASP and MITRE ATLAS mappings, independent web scans.",
+   [
+    "docs/standards/owasp-llm-top-10.md",
+    "docs/standards/mitre-atlas.md"
+   ]
+  ],
+  [
+   "MS-2.8",
+   "Risks associated with transparency and accountability are examined and documented.",
+   "M",
+   "AI disclosure, Behind the Scenes panel and named accountability examined in the risk and impact assessments.",
+   [
+    "docs/standards/iso-42005.md"
+   ]
+  ],
+  [
+   "MS-2.9",
+   "The model is explained, validated and documented, and output is interpreted within context.",
+   "P",
+   "Retrieval is explainable and sources are named in answers; the model itself is a third-party black box with no validation beyond guardrail tests (see F-03).",
+   [
+    "app/policies.py"
+   ]
+  ],
+  [
+   "MS-2.10",
+   "Privacy risk of the AI system is examined and documented.",
+   "M",
+   "Privacy risk assessed (R2, R4, R10); chat text not stored with IP addresses.",
+   [
+    "docs/governance/ai-risk-assessments.md",
+    "policies/data-retention.md"
+   ]
+  ],
+  [
+   "MS-2.11",
+   "Fairness and bias are evaluated and results documented.",
+   "P",
+   "Bias risk is low because the systems make no decisions about people, but no bias evaluation of answers has been run (see F-03).",
+   [
+    "docs/standards/nist-ai-600-1.md"
+   ]
+  ],
+  [
+   "MS-2.12",
+   "Environmental impact and sustainability of AI training and management are assessed and documented.",
+   "M",
+   "A small model, capped usage and no training; societal and environmental impact assessed as low.",
+   [
+    "docs/standards/iso-42005.md"
+   ]
+  ],
+  [
+   "MS-2.13",
+   "Effectiveness of TEVV metrics and processes is evaluated and documented.",
+   "P",
+   "Gaps in testing are fixed when found, but the TEVV process itself has not been reviewed (see F-02).",
+   [
+    "tests/test_cipher_soc.py"
+   ]
+  ],
+  [
+   "MS-3.1",
+   "Approaches and personnel regularly identify and track existing, unanticipated and emergent AI risks.",
+   "M",
+   "Risks tracked in TPP-AI-06 with scheduled re-assessment; new attack techniques added to the attack simulator.",
+   [
+    "docs/governance/ai-risk-assessments.md",
+    "app/cipher/attacks.py"
+   ]
+  ],
+  [
+   "MS-3.2",
+   "Risk tracking is considered where risks are hard to assess with current measurement techniques.",
+   "M",
+   "Confabulation and bias are recorded as hard-to-measure risks with the planned approach.",
+   [
+    "docs/governance/ai-risk-assessments.md"
+   ]
+  ],
+  [
+   "MS-3.3",
+   "Feedback processes for end users to report problems and appeal outcomes are established and integrated into evaluation.",
+   "P",
+   "Users can report problems privately; the AI makes no decisions to appeal, and reports are not fed into metrics (see F-05).",
+   [
+    "SECURITY.md"
+   ]
+  ],
+  [
+   "MS-4.1",
+   "Measurement approaches are connected to deployment context and informed by domain experts and end users.",
+   "P",
+   "Measurements reflect the deployment context; no outside domain experts or users were consulted (see F-01).",
+   [
+    "app/report.py"
+   ]
+  ],
+  [
+   "MS-4.2",
+   "Measurement results on trustworthiness are informed by domain experts and relevant AI actors and documented.",
+   "P",
+   "Results are documented and published but reviewed only by the builder (see F-01).",
+   [
+    "docs/standards/"
+   ]
+  ],
+  [
+   "MS-4.3",
+   "Measurable performance improvements or declines are identified and documented.",
+   "P",
+   "Daily figures are reported; trends over time are not (see F-02).",
+   [
+    "app/report.py"
+   ]
+  ],
+  [
+   "MG-1.1",
+   "A determination is made whether the AI system achieves its intended purposes and whether deployment should proceed.",
+   "M",
+   "Go-live approved against the intended purpose; status recorded in the inventory.",
+   [
+    "docs/governance/ai-use-case-inventory.md"
+   ]
+  ],
+  [
+   "MG-1.2",
+   "Treatment of documented AI risks is prioritized by impact, likelihood and resources.",
+   "M",
+   "Risks scored and treated in order of inherent score.",
+   [
+    "docs/governance/ai-risk-assessments.md"
+   ]
+  ],
+  [
+   "MG-1.3",
+   "Responses to high-priority AI risks are developed, planned and documented.",
+   "M",
+   "Every High inherent risk has documented controls and a Low residual.",
+   [
+    "docs/governance/ai-risk-assessments.md"
+   ]
+  ],
+  [
+   "MG-1.4",
+   "Negative residual risks to acquirers and end users are documented.",
+   "M",
+   "Residual risk documented per risk and overall.",
+   [
+    "docs/governance/ai-risk-assessments.md"
+   ]
+  ],
+  [
+   "MG-2.1",
+   "Resources to manage AI risks are considered, along with non-AI alternatives.",
+   "M",
+   "AI budget and caps sized deliberately; non-AI paths used where they work better (identity checks and authorization in code, not the model).",
+   [
+    "app/tools.py",
+    "app/config.py"
+   ]
+  ],
+  [
+   "MG-2.2",
+   "Mechanisms are in place to sustain the value of deployed AI systems.",
+   "M",
+   "Pinned model, staged changes, nightly reset of demo data to a known state and automated tests keep the system working as intended.",
+   [
+    "db/nightly_reset.sql",
+    "deploy/update.sh"
+   ]
+  ],
+  [
+   "MG-2.3",
+   "Procedures are followed to respond to and recover from a previously unknown risk.",
+   "P",
+   "New risks are fixed fast in practice, but there is no written AI incident response plan with recovery steps (see F-06).",
+   [
+    "docs/governance/ai-governance-policy.md"
+   ]
+  ],
+  [
+   "MG-2.4",
+   "Mechanisms and assigned responsibilities exist to supersede, disengage or deactivate AI systems inconsistent with intended use.",
+   "M",
+   "Pause mode stops the chatbot without a code change; spend caps disengage it automatically.",
+   [
+    "app/spend.py",
+    "docs/governance/ai-governance-policy.md"
+   ]
+  ],
+  [
+   "MG-3.1",
+   "AI risks and benefits from third-party resources are regularly monitored and controls applied.",
+   "M",
+   "Supplier terms reviewed quarterly; spend and errors from the model service monitored.",
+   [
+    "docs/governance/approved-ai-tools.md",
+    "app/spend.py"
+   ]
+  ],
+  [
+   "MG-3.2",
+   "Pre-trained models used for development are monitored as part of regular monitoring and maintenance.",
+   "M",
+   "The pinned Gemini model is monitored through guardrail events and errors; a model change is a reviewed change.",
+   [
+    "app/config.py"
+   ]
+  ],
+  [
+   "MG-4.1",
+   "Post-deployment monitoring plans include user input, appeal and override, decommissioning, incident response, recovery and change management.",
+   "P",
+   "Monitoring, decommissioning and change management are in place; user input and a written incident response and recovery plan are missing (see F-05, F-06).",
+   [
+    "app/report.py",
+    "docs/governance/ai-governance-policy.md"
+   ]
+  ],
+  [
+   "MG-4.2",
+   "Measurable continual improvement activities are integrated into AI system updates.",
+   "M",
+   "Each fix ships with a test so the improvement is measured and cannot regress.",
+   [
+    "tests/"
+   ]
+  ],
+  [
+   "MG-4.3",
+   "Incidents and errors are communicated to relevant AI actors, and tracking, response and recovery processes are followed and documented.",
+   "P",
+   "Incidents are tracked internally and fixes documented, but there is no process for communicating AI incidents to users or other parties (see F-06).",
+   [
+    "docs/governance/ai-governance-policy.md"
+   ]
+  ]
+ ],
+ "findings": [
+  {
+   "id": "F-01",
+   "title": "No independent or diverse review of AI risk",
+   "risk": "High",
+   "subs": [
+    "GV-3.1",
+    "MP-1.2",
+    "MS-1.3",
+    "MS-4.1",
+    "MS-4.2"
+   ],
+   "condition": "Every AI risk decision, assessment and measurement was made by the person who built the system. No independent assessor, internal expert outside the build or diverse review panel has examined the AI risk work.",
+   "criteria": "AI RMF GOVERN 3.1 and MEASURE 1.3 expect diverse teams and independent assessors; ISO/IEC 42001 clause 9.2 requires objective internal audit.",
+   "cause": "One-person company.",
+   "effect": "Blind spots in the builder's thinking go unchallenged, and the assessments carry less assurance for customers, auditors and regulators.",
+   "recommendation": "Engage an independent reviewer (a peer or contracted assessor) to review the risk and impact assessments yearly and after major changes; add a legal or privacy reviewer for High-tier use cases.",
+   "response": "Accepted. An independent review of this assessment will be sought; a reviewer will be engaged for any future High-tier use case.",
+   "timing": "90 days"
+  },
+  {
+   "id": "F-02",
+   "title": "Risk process and test effectiveness are not periodically reviewed",
+   "risk": "Moderate",
+   "subs": [
+    "GV-1.5",
+    "MS-2.13",
+    "MS-4.3"
+   ],
+   "condition": "Review frequencies are defined and the system is monitored daily, but no periodic review of the risk management process, the TEVV process or performance trends has been held.",
+   "criteria": "AI RMF GOVERN 1.5, MEASURE 2.13 and MEASURE 4.3; ISO/IEC 42001 clause 9.3.",
+   "cause": "The governance documents setting the review schedule are new.",
+   "effect": "Metrics that stop catching what matters, or slow declines in performance, may go unnoticed.",
+   "recommendation": "Hold a quarterly AI risk review with a standing agenda: open risks, metric trends over 30 and 90 days, test coverage and changes in laws and threats.",
+   "response": "Accepted. First review to be held next quarter; trend reporting to be added to the nightly report.",
+   "timing": "90 days"
+  },
+  {
+   "id": "F-03",
+   "title": "The accuracy of the AI chatbot's answers is not measured",
+   "risk": "High",
+   "subs": [
+    "MP-2.3",
+    "MS-1.1",
+    "MS-2.3",
+    "MS-2.5",
+    "MS-2.9",
+    "MS-2.11"
+   ],
+   "condition": "Security, abuse, cost and data masking are measured on the live system, but there is no evaluation of whether the chatbot's answers are correct, complete and unbiased.",
+   "criteria": "AI RMF MEASURE 1.1, 2.3, 2.5 and 2.11 expect the most significant risks to be measured and the system shown to be valid and reliable; NIST AI 600-1 names confabulation as a primary generative AI risk.",
+   "cause": "Testing effort went to security and misuse, the site's main threats.",
+   "effect": "A wrong answer about a policy or a transaction could go unnoticed, and a model update could make answers worse without anyone seeing it.",
+   "recommendation": "Build a fixed evaluation set of policy and account questions with expected answers, including questions it should decline; score accuracy, refusal and grounding on every model or prompt change; set an objective (for example under 2% wrong answers) and report it nightly.",
+   "response": "Accepted. Evaluation set and objective to be added to the automated tests.",
+   "timing": "60 days"
+  },
+  {
+   "id": "F-04",
+   "title": "AI training and proficiency are required but not evidenced",
+   "risk": "Low",
+   "subs": [
+    "GV-2.2",
+    "MP-3.4"
+   ],
+   "condition": "Policy requires AI literacy training and acknowledgment, and operator proficiency, but no records exist.",
+   "criteria": "AI RMF GOVERN 2.2 and MAP 3.4; EU AI Act Article 4.",
+   "cause": "The requirement is new.",
+   "effect": "Training cannot be shown to auditors or regulators; future staff may use AI without the rules.",
+   "recommendation": "Create a short AI literacy module and acknowledgment, record completion and check it at each review.",
+   "response": "Accepted.",
+   "timing": "30 days"
+  },
+  {
+   "id": "F-05",
+   "title": "No routine feedback from users on the AI's answers",
+   "risk": "Moderate",
+   "subs": [
+    "GV-5.1",
+    "MP-5.2",
+    "MS-3.3",
+    "MG-4.1"
+   ],
+   "condition": "Users can report problems through private security reporting, but there is no way to flag a bad answer in the chat, and reports do not feed the metrics.",
+   "criteria": "AI RMF GOVERN 5.1, MAP 5.2 and MEASURE 3.3 expect feedback from outside the team to be collected and integrated into evaluation.",
+   "cause": "Feedback was designed for security reports, not answer quality.",
+   "effect": "Problems users notice may never reach the owner, and the accuracy metric (F-03) lacks real-world input.",
+   "recommendation": "Add a thumbs-up and thumbs-down control to each chatbot answer, stored without chat text and identity, reviewed weekly and fed into the evaluation set.",
+   "response": "Accepted.",
+   "timing": "90 days"
+  },
+  {
+   "id": "F-06",
+   "title": "No written AI incident response and communication plan",
+   "risk": "Moderate",
+   "subs": [
+    "MG-2.3",
+    "MG-4.1",
+    "MG-4.3"
+   ],
+   "condition": "AI incidents are defined, reported to the owner and contained with pause mode, but there is no written plan for investigation, recovery, or telling affected users, the model supplier or regulators.",
+   "criteria": "AI RMF MANAGE 2.3 and 4.3; ISO/IEC 42001 A.8.4; EU AI Act serious incident duties for high-risk systems.",
+   "cause": "Response has been handled in real time by the builder.",
+   "effect": "A serious incident would be handled from memory, and communication could be late or inconsistent.",
+   "recommendation": "Write an AI incident response playbook: severity levels, containment (pause), evidence to keep, root cause, recovery and a communication template with timelines; test it in a yearly tabletop exercise.",
+   "response": "Accepted.",
+   "timing": "60 days"
+  }
+ ]
+}
