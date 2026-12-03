@@ -164,3 +164,9 @@ def test_athena_knows_her_model_and_formal_names():
     from app.config import SETTINGS
     assert SETTINGS.gemini_model in chat.ATHENA_PROMPT and "Google Gemini" in chat.ATHENA_PROMPT
     assert '"the AI GRC analyst" (AI-004)' in chat.ATHENA_PROMPT
+
+
+def test_athena_cites_only_retrieved_sources():
+    """Live probe: she once cited a section that doesn't exist. She may cite only what search_library returned."""
+    assert "Only cite a document and section that came back from search_library" in chat.ATHENA_PROMPT
+    assert "the owl is just your picture" in chat.ATHENA_PROMPT
