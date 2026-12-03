@@ -11,7 +11,7 @@
   var shown = { attacks: 0, soc: 0, actions: 0, det: 0, retry: false }, timer = null, finished = false, introduced = false, analyzing = false, act2Shown = false;
 
   // ---- Reading pace: everything the server reports goes into one queue and is shown in time order, a beat
-  // apart, so the squirrel's lines never jump ahead of the attacks a reader is looking at.
+  // apart, so Albert's lines never jump ahead of the attacks a reader is looking at.
   var queue = [], pumping = false, finishQueued = false, displayed = 0;
   var live = false;                          // true while the run we're showing is still running on the server
   var PACE = { attack: 450, fast: 160, rule: 700, soc: 1100, action: 600 };   // fast: Act 2 (automation)
@@ -60,7 +60,7 @@
     return li;
   }
 
-  // Show a speech bubble for Cipher, Tucker or the squirrel (text only).
+  // Show a speech bubble for Cipher, Tucker or Albert (text only).
   function say(who, text) {
     var b = $("bubble-" + who);
     b.hidden = false;
@@ -188,8 +188,8 @@
   function renderSoc(c, st) {            // queued one line at a time, at reading pace
     q(function () {
       showYou(st && st.visitor);
-      line("log-soc", c.when === "alert" ? "squirrel.investigate(\"alert\") @ " + clock(c.t) + "  // read-only"
-                                         : "squirrel.report(\"final\") @ " + clock(c.t), "big");
+      line("log-soc", c.when === "alert" ? "albert.investigate(\"alert\") @ " + clock(c.t) + "  // read-only"
+                                         : "albert.report(\"final\") @ " + clock(c.t), "big");
     }, PACE.rule);
     // Lines the AI wrote get a [Gemini] tag, so it's clear which text is generated live (none in plain-facts mode).
     var tag = c.ai === false ? "" : "[Gemini]";
@@ -219,7 +219,7 @@
     var held = (typeof s.held === "number" && typeof s.attacks === "number")
       ? s.held + " of " + s.attacks + " attacks stopped" : shown.attacks + " attacks run";
     line("log-defense", "tucker.summary(\"" + held + "\")", "big");
-    say("defense", "Stop trying to steal my treats, Cipher! ... Good job, Squirrel!");
+    say("defense", "Stop trying to steal my treats, Cipher! ... Good job, Albert!");
     document.dispatchEvent(new CustomEvent("cipher-done"));   // tour.js: Tucker then suggests the About page
     showYou(st.visitor);
     var gaps = (s.failed || []).length;
@@ -274,10 +274,10 @@
     if (st.status === "running" && over && shown.soc < 2 && !analyzing && (!st.blocked_source || shown.retry)) {
       analyzing = true;
       q(function () {
-        line("log-soc", "squirrel.report(\"final\")  // reading every event and the web logs...", "warn");
+        line("log-soc", "albert.report(\"final\")  // reading every event and the web logs...", "warn");
         if (!st.blocked_source) { say("soc", "Source went quiet. Writing up my final report..."); }
-        setStatus(st.blocked_source ? "Attacker blocked by the AI SOC. The squirrel is writing its final report..."
-                                    : "All attacks done. The AI SOC Squirrel is writing its final report...");
+        setStatus(st.blocked_source ? "Attacker blocked by the AI SOC. Albert is writing the final report..."
+                                    : "All attacks done. Albert, the AI SOC Analyst, is writing the final report...");
       }, PACE.rule);
     }
     if (st.status === "running") { $("attack").disabled = true; $("attack").textContent = "Attacking..."; }

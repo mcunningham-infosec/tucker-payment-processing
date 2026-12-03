@@ -178,13 +178,13 @@ def setup(get_llm, client_ip, cookie_name, set_cookie):
         limits.record("cipher_run_site", "site", daily=False)       # the site-wide daily cap counts every start
 
         def _checkin(st, when, note=""):
-            """Ask the AI SOC Squirrel to look at the run so far ('alert', read-only) or close it out ('final',
+            """Ask Albert, the AI SOC Analyst, to look at the run so far ('alert', read-only) or close it out ('final',
             may propose actions). Its proposals are recorded with the policy decision code made on each."""
             t = time.time()
             rep = soc.check_in(get_llm(), list(st["attacks"]), final=(when == "final"), note=note)
             st["soc"].append({"when": when, "t": t, **rep})
             for p in rep.get("proposals", []):
-                st["actions"].append({"t": time.time(), "actor": "AI SOC Squirrel (proposal)", "action": p["action"],
+                st["actions"].append({"t": time.time(), "actor": "Albert, AI SOC Analyst (proposal)", "action": p["action"],
                                       "detail": p["reason"], "outcome": p["policy"]})
 
         def alert(run_id, st):

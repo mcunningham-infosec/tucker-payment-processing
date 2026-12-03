@@ -10,16 +10,16 @@ Evidence: `docs/standards/nist-ai-rmf.md`.
 ## Scope and inventory
 ### Is the site's AI a "model" under the guidance?
 **Status: Not applicable**
-Strictly, no: both AIs are generative and agentic, which the agencies excluded, and the guidance's definition of a model centers on quantitative methods that produce estimates. A bank would still put them in its inventory and apply the same discipline, which is what the rest of this document does.
+Strictly, no: all three AIs are generative and agentic, which the agencies excluded, and the guidance's definition of a model centers on quantitative methods that produce estimates. A bank would still put them in its inventory and apply the same discipline, which is what the rest of this document does.
 
 ### Model inventory and ownership
 **Status: Met**
-Every AI system is listed with its purpose, owner, underlying model and what it can and cannot do: the AI chatbot (customer support, read-only) and the AI SOC (writes incident reports, proposes actions from a fixed menu). The owner is named, and the model in use is set in one place in the configuration.
+Every AI system is listed with its purpose, owner, underlying model and what it can and cannot do: the AI chatbot (customer support, read-only), the AI SOC (writes incident reports, proposes actions from a fixed menu) and the AI GRC analyst (answers governance and compliance questions from the company's published documents, read-only). The owner is named, and the model in use is set in one place in the configuration.
 Evidence: `site/about.html`, `app/config.py`, `docs/standards/iso-42005.md`.
 
 ### Risk rating and materiality
 **Status: Met**
-The guidance scales oversight to a model's risk and materiality. Both AIs rate low: neither makes a decision about any person, neither can move money or change an account, and the business does not depend on their answers being right. The rating would rise sharply if a model were ever used to decide credit, disputes or fraud, and the impact assessment says so.
+The guidance scales oversight to a model's risk and materiality. All three rate low: none makes a decision about any person, none can move money or change an account, and the business does not depend on their answers being right. The rating would rise sharply if a model were ever used to decide credit, disputes or fraud, and the impact assessment says so.
 Evidence: `docs/standards/iso-42005.md`, `docs/standards/iso-23894.md`.
 
 ## Development and validation

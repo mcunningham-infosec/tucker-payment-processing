@@ -4,7 +4,7 @@ cli.py - run Cipher once from the server's command line and print the results (f
     sudo bash -c 'set -a; . /etc/tucker/tucker.env; set +a; cd /opt/tucker; \\
                   runuser -u tucker_app -m -- /opt/tucker-venv/bin/python -m app.cipher.cli [--soc]'
 
---soc also runs the AI SOC Squirrel's two check-ins with the real model (costs a fraction of a cent).
+--soc also runs Albert's (the AI SOC Analyst's) two check-ins with the real model (costs a fraction of a cent).
 
 Tucker Payment Processing by Michael Cunningham. (c) 2026. Built with AI-assisted development.
 """
@@ -16,7 +16,7 @@ from . import runner, soc
 
 def main():
     """Run all of Cipher's attacks with no pauses, print HELD/FAIL per attack, the detection rules and, with
-    --soc, the AI SOC Squirrel's report. Useful after any server change: every line should say HELD."""
+    --soc, Albert's report (the AI SOC Analyst). Useful after any server change: every line should say HELD."""
     use_soc = "--soc" in sys.argv
     llm = None
     if use_soc:
@@ -49,7 +49,7 @@ def main():
     if st.get("retry"):
         print("Cipher retry after block:", st["retry"]["evidence"])
     for c in st["soc"]:
-        print(f"\nSQUIRREL ({c['when']}, ai={c.get('ai')}, calls={c.get('ai_calls')}): {c['headline']}")
+        print(f"\nALBERT ({c['when']}, ai={c.get('ai')}, calls={c.get('ai_calls')}): {c['headline']}")
         for line in c["lines"]:
             print("   -", line)
         print("   verdict:", c["verdict"], "| injection spotted:", c["injection_spotted"])

@@ -37,7 +37,7 @@ ORDER = [
     ("approved-ai-tools", "TPP-AI-03", "The AI tools approved for company work, the uses and data each is approved for, and the conditions attached."),
     ("ai-use-case-inventory", "TPP-AI-04", "The register of every AI system the company builds or uses, how it was discovered, and each one's owner, data, tier and controls."),
     ("ai-intake-and-risk-tiering", "TPP-AI-05", "The one door for new AI: the intake request, the tiering questionnaire and how deep each tier's assessment goes."),
-    ("ai-risk-assessments", "TPP-AI-06", "Risk-by-risk assessments of the AI chatbot, the AI SOC and AI-assisted development, with inherent and residual scores."),
+    ("ai-risk-assessments", "TPP-AI-06", "Risk-by-risk assessments of the AI chatbot, the AI SOC, the AI GRC analyst and AI-assisted development, with inherent and residual scores."),
 ]
 
 

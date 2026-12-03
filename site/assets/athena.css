@@ -1,0 +1,41 @@
+/* Tucker Payment Processing by Michael Cunningham. (c) 2026. Built with AI-assisted development. */
+/* athena.css - Athena, the AI GRC Analyst: her chat sits on the right of the policies, governance and standards
+   pages. Builds on chat.css (chat box and Behind the Scenes styles). Mobile-first: on narrow screens she comes
+   after the page's content; on wide screens she fills the right side of the window and stays in view while the
+   document scrolls. The whole panel always fits inside the window (sized for a 1024 x 768 screen and up). */
+:root { --athena:#0b7a75; }
+
+.athena-layout { max-width:1360px; margin:0 auto; display:grid; gap:18px; grid-template-columns:minmax(0,1fr); }
+.athena-layout .about-page { margin-top:22px; width:100%; }
+.athena { display:flex; flex-direction:column; gap:12px; }
+
+/* Athena's voice: teal instead of Tucker's blue, so you always know who's answering */
+.athena .chat-head strong { color:var(--athena); }
+.athena .msg.tucker .say { border-color:var(--athena); }
+.athena .msg.tucker .say::before { border-right-color:var(--athena); }
+.athena .dots span { background:var(--athena); }
+.athena .ghost { border-color:var(--athena); color:var(--athena); }
+.athena #send { background:var(--athena); }
+.athena .msg.you .say { background:var(--athena); }          /* your messages in Athena's teal, like her Send button */
+.athena #form textarea:focus { border-color:var(--athena); }
+.athena .log { height:420px; }
+.athena .chat-card { padding:14px; }
+.athena .chat-head img { width:48px; height:48px; }
+.athena .try { padding:6px 0; }
+.athena .try button { font-size:.84rem; padding:3px 9px; }
+.athena #form textarea { min-height:48px; }
+
+/* Behind the Scenes sits open under the chat and scrolls on its own */
+.athena details.bts { padding:10px 14px; max-height:260px; overflow-y:auto; }
+.athena details.bts summary { cursor:pointer; color:var(--athena); font-weight:700; font-size:1.05rem; }
+
+/* Wide screens: content on the left, Athena on the right, filling the window's height and staying in view */
+@media (min-width:1000px) {
+  .athena-layout { grid-template-columns:minmax(0,1fr) 440px; align-items:start; }
+  .athena { position:sticky; top:12px; margin-top:22px; height:calc(100vh / var(--z) - 24px); }
+  /* The chat takes most of the height; Behind the Scenes keeps about a quarter and scrolls on its own */
+  .athena .chat-card { display:flex; flex-direction:column; min-height:0; flex:1 1 auto; }
+  .athena .log { height:auto; flex:1 1 auto; min-height:120px; }
+  .athena details.bts { flex:0 0 26%; min-height:0; max-height:none; }
+  .athena details.bts:not([open]) { flex:0 0 auto; }
+}

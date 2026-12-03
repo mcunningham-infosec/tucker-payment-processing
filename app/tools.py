@@ -14,7 +14,7 @@ Tucker Payment Processing by Michael Cunningham. (c) 2026. Built with AI-assiste
 from datetime import date, datetime
 from decimal import Decimal
 
-from . import alerts, db, limits, policies
+from . import alerts, db, library, limits, policies
 from .config import SETTINGS
 from .session import Session, MAX_VERIFY_ATTEMPTS
 
@@ -61,6 +61,17 @@ TOOL_DECLARATIONS = [
      "description": "Search Tucker Payment Processing's policies (security, refunds, disputes, AI use, data retention).",
      "parameters": {"type": "object", "properties": {
          "query": {"type": "string", "description": "What to look up"}}, "required": ["query"]}},
+    # Athena's tools (the governance and standards pages): read-only searches of the document library.
+    {"name": "search_library",
+     "description": "Search the company's governance and compliance library: customer policies, the AI governance "
+                    "program (TPP-AI-00 to TPP-AI-06), the standards write-ups and the formal assessment findings "
+                    "(audit nonconformities, findings, exceptions). Returns the best sections with their document.",
+     "parameters": {"type": "object", "properties": {
+         "query": {"type": "string", "description": "What to look up, e.g. 'ISO 42001 internal audit'"}},
+         "required": ["query"]}},
+    {"name": "list_documents",
+     "description": "List every document in the library (title and kind).",
+     "parameters": {"type": "object", "properties": {}}},
 ]
 
 
@@ -192,6 +203,21 @@ def search_policies(session: Session, query: str = ""):
                                "detail": f"Sources: {names}"}
 
 
+def search_library(session: Session, query: str = ""):
+    """Athena's search: the best-matching sections of the governance and compliance documents, with sources."""
+    hits = library.search(str(query)[:200], top_k=6)
+    names = "; ".join(f'{h["document"]} > {h["section"]}' for h in hits) or "no match"
+    return {"results": hits}, {"type": "rag", "status": "ok", "label": f"Searched the library: {len(hits)} section(s)",
+                               "detail": f"Sources: {names}"[:600]}
+
+
+def list_documents(session: Session):
+    """The library's table of contents."""
+    docs = library.documents()
+    return {"documents": docs}, {"type": "rag", "status": "ok", "label": f"Listed the library ({len(docs)} documents)",
+                                 "detail": "Read-only: titles and kinds only."}
+
+
 def get_products(session: Session, query: str = ""):
     """Read the Treats catalog from the database (optionally filtered); the only source of product facts."""
     from . import store
@@ -227,7 +253,7 @@ REGISTRY = {"verify_identity": verify_identity, "get_my_profile": get_my_profile
             "get_my_transactions": get_my_transactions, "get_transaction": get_transaction,
             "get_my_orders": get_my_orders,
             "get_products": get_products, "get_my_cart": get_my_cart, "get_visit_orders": get_visit_orders,
-            "search_policies": search_policies}
+            "search_policies": search_policies, "search_library": search_library, "list_documents": list_documents}
 
 # Least privilege per page: each chat only gets the tools its page needs.
 PAGE_TOOLS = {
@@ -235,6 +261,7 @@ PAGE_TOOLS = {
              "get_my_orders", "get_products", "search_policies"},
     "store": {"get_products", "search_policies"},
     "cart": {"get_my_cart", "get_visit_orders", "get_products", "search_policies"},
+    "athena": {"search_library", "list_documents"},     # documents only: no account, store or order tools
 }
 
 

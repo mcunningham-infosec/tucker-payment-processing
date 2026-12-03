@@ -193,7 +193,7 @@
     var doc = {
       pageSize: "LETTER",
       pageMargins: [40, 40, 40, 44],
-      info: { title: "Security Incident Report " + id, author: "AI SOC Squirrel (bounded Gemini AI agent)",
+      info: { title: "Security Incident Report " + id, author: "Albert, AI SOC Analyst (bounded Gemini AI agent)",
               subject: "Tucker Payment Processing (fictional) - live attack demonstration", creator: "tuckerpaymentprocessing.com" },
       defaultStyle: { font: "Roboto", fontSize: 9, color: C.ink, lineHeight: 1.15 },
       content: convert(root),

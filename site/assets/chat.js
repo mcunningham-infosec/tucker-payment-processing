@@ -1,6 +1,8 @@
 /*
- * chat.js - the chat page: sends the visitor's message to /api/chat, shows Tucker's reply as a
+ * chat.js - the chat boxes: sends the visitor's message to /api/chat, shows the AI's reply as a
  * speech bubble, and lists every guardrail step in the Behind the Scenes panel.
+ * One script serves both chat personas: Tucker (home, store, cart) and Athena, the AI GRC Analyst
+ * (the policies, governance and standards pages). The chat box's data-bot-* attributes say which.
  *
  * Security notes:
  * - Every piece of text from the server or the visitor is inserted with textContent, never as HTML,
@@ -18,7 +20,7 @@
   // Friendly names for each kind of step the server reports.
   var KINDS = {
     input: "Input check", rate: "Rate limit", injection: "Prompt-injection shield",
-    spend: "Spend cap", model: "AI model (Google Gemini)", rag: "Policy search (RAG)",
+    spend: "Spend cap", model: "AI model (Google Gemini)", rag: "Document search (RAG)",
     authz: "Access control (Python)", tool: "Database read (read-only)", output: "Output filter",
     session: "Session"
   };
@@ -38,7 +40,7 @@
     var row = el("div", "msg " + who + (extraClass ? " " + extraClass : ""));
     if (who === "tucker") {
       var img = el("img");
-      img.src = "assets/tucker_avatar_256.png"; img.alt = ""; img.width = 40; img.height = 40;
+      img.src = bot.avatar; img.alt = ""; img.width = 40; img.height = 40;
       row.appendChild(img);
     }
     var say = el("div", "say");
@@ -49,9 +51,16 @@
     return row;
   }
 
-  // Little things Tucker is "doing" while the AI works on an answer.
-  var BUSY = ["thinking", "sniffing through the files", "scratching an ear", "fetching that",
-              "looking for his toy", "checking the policy binder"];
+  // Who is answering in this chat box (set from the box's data-bot-* attributes in init).
+  var bot = { name: "Tucker", avatar: "assets/tucker_avatar_256.png" };
+
+  // Little things each AI is "doing" while the model works on an answer.
+  var BUSY = {
+    Tucker: ["thinking", "sniffing through the files", "scratching an ear", "fetching that",
+             "looking for his toy", "checking the policy binder"],
+    Athena: ["reading the documents", "checking the control mapping", "pulling the evidence",
+             "cross-referencing the standard", "reviewing the findings"]
+  };
 
   // Show bouncing dots plus a dog-ish status while Tucker "thinks"; returns the element so it can be removed.
   function addTyping() {
@@ -59,7 +68,8 @@
     var dots = el("span", "dots");
     dots.appendChild(el("span")); dots.appendChild(el("span")); dots.appendChild(el("span"));
     wrap.appendChild(dots);
-    wrap.appendChild(el("span", "busy", " Tucker is " + BUSY[Math.floor(Math.random() * BUSY.length)] + "..."));
+    var busy = BUSY[bot.name] || BUSY.Tucker;
+    wrap.appendChild(el("span", "busy", " " + bot.name + " is " + busy[Math.floor(Math.random() * busy.length)] + "..."));
     return addMessage("tucker", wrap, "typing");
   }
 
@@ -77,6 +87,7 @@
     });
     // Keep the newest step in view, like the chat log (scrolls the panel only, never the whole page).
     var box = steps.closest(".bts");
+    if (box && box.tagName === "DETAILS") { box.open = true; }    // Athena's folding panel opens to show the steps
     if (box) {
       var go = function () { box.scrollTop = box.scrollHeight; };
       go(); window.setTimeout(go, (events || []).length * 120 + 250);
@@ -112,13 +123,13 @@
         typing.remove();
         addMessage("tucker", data.reply || "", data.napping ? "nap" : "");
         showSteps(data.events);
-        if (data.napping) { setStatus("taking a nap (spending cap reached)", true); }
-        else if (data.verified_as) { setStatus("helping " + data.verified_as + " (verified)"); }
+        if (data.napping) { setStatus(bot.name === "Tucker" ? "taking a nap (spending cap reached)" : "offline (spending cap reached)", true); }
+        else if (data.verified_as && page !== "athena") { setStatus("helping " + data.verified_as + " (verified)"); }
         else { setStatus(defaultStatus); }
       })
       .catch(function () {
         typing.remove();
-        addMessage("tucker", "Tucker couldn't hear you just now (the connection dropped). Please try again.");
+        addMessage("tucker", bot.name + " couldn't hear you just now (the connection dropped). Please try again.");
       })
       .then(function () { send.disabled = false; msg.focus({ preventScroll: true }); });
   }
@@ -160,6 +171,9 @@
   function init() {
     var box = document.querySelector("[data-chat-page]");
     page = box ? box.getAttribute("data-chat-page") : "home";
+    if (box && box.getAttribute("data-bot-name")) {
+      bot = { name: box.getAttribute("data-bot-name"), avatar: box.getAttribute("data-bot-avatar") || bot.avatar };
+    }
     log = document.getElementById("log");
     form = document.getElementById("form");
     msg = document.getElementById("msg");
@@ -170,7 +184,8 @@
     status = document.getElementById("status");
     defaultStatus = status ? status.textContent : "";
     // Same verified person on every page: ask the server who this browser is verified as (name only).
-    fetch("api/whoami", { credentials: "same-origin" })
+    // (Athena has no access to customers, so her status line never shows who is verified.)
+    if (page !== "athena") fetch("api/whoami", { credentials: "same-origin" })
       .then(function (r) { return r.ok ? r.json() : {}; })
       .then(function (d) { if (d.verified_as) { setStatus("helping " + d.verified_as + " (verified)"); } })
       .catch(function () { /* status line just stays as it is */ });

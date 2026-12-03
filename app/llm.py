@@ -48,7 +48,9 @@ class GeminiLLM:
                     t.Part.from_function_response(name=m["name"], response={"result": m["result"]})]))
         config = t.GenerateContentConfig(
             system_instruction=system_prompt,
-            tools=[t.Tool(function_declarations=[t.FunctionDeclaration(**d) for d in tool_declarations])],
+            # No tools at all on a "now answer" round (Athena's last round): the model can only reply in text.
+            tools=[t.Tool(function_declarations=[t.FunctionDeclaration(**d) for d in tool_declarations])]
+                  if tool_declarations else None,
             automatic_function_calling=t.AutomaticFunctionCallingConfig(disable=True),
             temperature=0.3,
             max_output_tokens=600,

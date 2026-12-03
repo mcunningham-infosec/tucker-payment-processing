@@ -14,7 +14,7 @@ Designed and built by **Michael Cunningham** of [Root Cause Associates](https://
 |---|---|
 | **Home** | Chat with **Tucker**, the AI support agent (Google Gemini). A live *Behind the Scenes* panel shows every guardrail as it fires. |
 | **Tucker's Treats** | A demo store. Prices, card and address come from the database, never the browser; Tucker can answer questions about your order. |
-| **Cipher's Lair** | Press one button and **Cipher** (a scripted attacker) runs 100 real attacks against the site, mapped to the OWASP Top 10 for web apps and for LLMs: 50 by hand, then 50 at scanner speed. Tucker's defenses respond, and the **AI SOC Squirrel** (a bounded Gemini agent) watches the real server logs and writes an incident report you can download as a PDF. |
+| **Cipher's Lair** | Press one button and **Cipher** (a scripted attacker) runs 100 real attacks against the site, mapped to the OWASP Top 10 for web apps and for LLMs: 50 by hand, then 50 at scanner speed. Tucker's defenses respond, and **Albert, the AI SOC Analyst** (a bounded Gemini agent) watches the real server logs and writes an incident report you can download as a PDF. |
 | **About Us** | How it is built, the AI policies, the technology and the site's security scorecard. |
 | **AI Policies** | The company's policies, which Tucker answers from (retrieval-augmented generation), and a write-up for each standard the site is built to. |
 
@@ -28,7 +28,7 @@ flowchart LR
   AP -->|/api/*| API[FastAPI app<br>guardrails in Python]
   API --> PG[(PostgreSQL<br>least-privilege roles)]
   API --> G[Google Gemini<br>paid tier]
-  AP --> LOG[Server logs] --> SOC[AI SOC Squirrel]
+  AP --> LOG[Server logs] --> SOC[Albert, AI SOC Analyst]
   ADMIN[Owner] -->|Identity-Aware Proxy + 2FA| VM[GCP VM]
 ```
 
@@ -60,7 +60,7 @@ A requirement-by-requirement write-up, with links to the code and tests that pro
 | Folder | What's in it |
 |---|---|
 | `app/` | The Python (FastAPI) application: `chat.py` (one chat turn through every guardrail), `guardrails.py`, `tools.py`, `session.py`, `limits.py`, `spend.py`, `policies.py` (RAG), `llm.py` (Gemini adapter plus a fake model for tests), `store.py`, `db.py` (parameterized queries only), `report.py` (owner's nightly report), `alerts.py` |
-| `app/cipher/` | Cipher's attacks (`attacks.py`), the run engine (`runner.py`), attack detection (`detect.py`), the AI SOC Squirrel (`soc.py`) and its API |
+| `app/cipher/` | Cipher's attacks (`attacks.py`), the run engine (`runner.py`), attack detection (`detect.py`), Albert, the AI SOC Analyst (`soc.py`) and its API |
 | `site/` | The public pages, styles and scripts (no build step, no frameworks); links to other sites and all PDFs open in a new tab |
 | `db/` | Schema, least-privilege roles, fictional seed data and the nightly reset |
 | `policies/` | The AI and company policies Tucker answers from |
@@ -94,5 +94,5 @@ All names, customers, cards and data on the site are fictional. Tucker is Michae
 © 2026 Michael Cunningham. **All rights reserved.** The code is public so it can be read, reviewed and learned from:
 you're welcome to study it and to run it privately to understand how it works. Copying it, hosting it or presenting
 it (or something substantially based on it) as your own work requires written permission. The names Tucker Payment
-Processing, Tucker, Cipher and the AI SOC Squirrel, and all artwork and images, are part of the work and are not
+Processing, Tucker, Cipher, Albert and Athena, and all artwork and images, are part of the work and are not
 licensed for reuse. See [LICENSE](LICENSE).
