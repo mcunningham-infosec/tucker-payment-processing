@@ -31,7 +31,7 @@ Status: production. Last review: 2026. Next review: quarterly, or on any change 
 ## AI-002 AI SOC (security analyst agent)
 Purpose: reviews the events from one run of the attack simulator and writes an incident report: what was attempted, what was blocked and what it means.
 AI System Owner: Michael Cunningham.
-Build or buy: built by the company on Google Gemini, through the same paid API and spending controls as AI-001.
+Build or buy: built by the company on Google Gemini (the same model as AI-001, pinned in configuration, gemini-3.5-flash-lite at the last review), through the same paid API and spending controls.
 Where it runs: the company's server on Google Cloud.
 Users and affected people: site visitors who start an attack run and read the report; the Owner.
 Data in: the security events from a single attack run, which include attacker-written text. Classification: Internal. No customer data.
@@ -49,7 +49,7 @@ Status: production. Last review: 2026. Next review: quarterly.
 ## AI-004 AI GRC analyst (governance and compliance assistant)
 Purpose: answers visitors' questions about the company's policies, its AI governance program, how it maps to standards and laws, and what its formal assessments found, citing the document each answer comes from. It can also explain governance, risk and compliance practice in general terms. It does not write documents for visitors.
 AI System Owner: Michael Cunningham.
-Build or buy: built by the company on Google Gemini, through the same paid API, model configuration and spending controls as AI-001. Added through the AI Intake and Risk Tiering Procedure (TPP-AI-05) in 2026.
+Build or buy: built by the company on Google Gemini (the same model as AI-001, pinned in configuration, gemini-3.5-flash-lite at the last review), through the same paid API and spending controls. Added through the AI Intake and Risk Tiering Procedure (TPP-AI-05) in 2026.
 Where it runs: the company's server on Google Cloud; the model is called through Google's API. It appears on the AI Policies, AI governance and Standards pages.
 Users and affected people: anonymous public visitors reading the governance and standards pages.
 Data in: visitor messages; sections of the company's published documents (customer policies, AI governance documents, standards write-ups and formal assessment findings), retrieved by two read-only tools. Classification: Public. No customer data: it has no account, card, order or transaction tools, and cannot reach the customer database.
