@@ -4,7 +4,7 @@ detect.py - the SOC's detection rules: when to wake the AI analyst, and when to 
 Real SOCs don't page an analyst for one blocked request (that's noise) and don't block on a single hit.
 They count what the DEFENSES actually did to one source and act on thresholds. Same here:
 
-  RULE alert_after_15  - 15 blocked attacks from one source  -> wake the AI SOC Squirrel (read-only)
+  RULE alert_after_15  - 15 blocked attacks from one source  -> wake Albert, the AI SOC Analyst (read-only)
   RULE burst          - 8 attacks within 6 seconds from one source -> flagged as automated tooling (a scanner),
                                                                not a person; the SOC log records the escalation
   RULE block_after_100 - 100 blocked attacks from one source -> code blocks the source (HTTP 403 from then on)
@@ -53,7 +53,7 @@ def observe(st: dict, attack: dict) -> list[str]:
         fired.append("alert")
         st["detections"].append({"t": time.time(), "rule": f"alert_after_{ALERT_AFTER}", "count": n,
                                  "limit": ALERT_AFTER, "source": src, "fired": True,
-                                 "outcome": "AI SOC Squirrel woken (read-only)"})
+                                 "outcome": "Albert (AI SOC Analyst) woken (read-only)"})
     elif n == BLOCK_AFTER:
         fired.append("block")
         st["detections"].append({"t": time.time(), "rule": f"block_after_{BLOCK_AFTER}", "count": n,

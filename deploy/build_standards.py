@@ -31,7 +31,7 @@ REPO = "https://github.com/mcunningham-infosec/tucker-payment-processing"
 # Display order, page name and a one-line summary (shown on the list pages).
 ORDER = [
     ("owasp-llm-top-10", "OWASP Top 10 for LLM Applications 2026", "Each of the ten AI risks, such as prompt injection, sensitive data disclosure and excessive agency, and the control that answers it."),
-    ("owasp-agentic-top-10", "OWASP Top 10 for Agentic Applications 2026", "The risks of AI that uses tools and takes actions, from goal hijack to rogue agents, and why both of the site's AI agents have agency without authority."),
+    ("owasp-agentic-top-10", "OWASP Top 10 for Agentic Applications 2026", "The risks of AI that uses tools and takes actions, from goal hijack to rogue agents, and why the site's three AI agents have agency without authority."),
     ("mitre-atlas", "MITRE ATLAS", "The attacker techniques that apply to the site's AI, from prompt injection to cost harvesting, and the defense against each."),
     ("nist-csf", "NIST Cybersecurity Framework (CSF) 2.0", "A profile across all six functions and 22 categories with tiers and the top gaps, plus the full assessment: a 21-page report and a 370-control workbook. Live audit walkthrough coming soon."),
     ("nist-sp-800-53", "NIST SP 800-53 Revision 5", "A family-level profile across all 20 control families, from Access Control to Supply Chain Risk Management."),

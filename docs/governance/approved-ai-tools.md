@@ -5,8 +5,8 @@ Tucker Payment Processing (fictional) - TPP-AI-03 · Under the AI Acceptable Use
 Each tool is approved only for the uses and the highest data classification shown. Approval is for the company account or service described, never for a personal or free account on the same tool. Anything not on this list is not approved; request it through AI intake (TPP-AI-05). The list is reviewed quarterly and whenever a supplier changes its data terms.
 
 ## Google Gemini API (paid service)
-Status: Approved for production. Supplier: Google. Inventory entries: AI-001, AI-002.
-Approved use: the model behind the company's two AI systems, the AI chatbot and the AI SOC, called only from the company's own server code.
+Status: Approved for production. Supplier: Google. Inventory entries: AI-001, AI-002, AI-004.
+Approved use: the model behind the company's three AI systems, the AI chatbot, the AI SOC and the AI GRC analyst, called only from the company's own server code.
 Highest data classification: Confidential (fictional customer data on this demonstration site). Restricted data is blocked from reaching the model by design.
 Conditions: paid service only, under which prompts and outputs are not used to train Google's models; API key held only in the server's environment file and never in code; spending capped daily and monthly in the company's code with a hard budget limit at Google behind it; model name pinned in configuration so a model change is a deliberate, reviewed change.
 

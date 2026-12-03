@@ -74,7 +74,8 @@ def test_athena_has_her_own_prompt_and_tucker_keeps_his():
 def test_athena_prompt_has_no_jokes_and_requires_citations():
     """Michael's brief: a real personality, no jokes, always cite the document."""
     p = chat.ATHENA_PROMPT
-    assert "No jokes" in p and "Cite your source" in p and "search_library" in p
+    assert "never joke" in p and "Cite your source" in p and "search_library" in p
+    assert "do NOT write, draft or produce documents" in p and "Michael Cunningham" in p
     assert "never say the company is certified or compliant" in p
 
 

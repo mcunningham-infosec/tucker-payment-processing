@@ -2,7 +2,7 @@
 Tucker Payment Processing (fictional) - Register TPP-AI-04 · Under the AI Governance Policy (TPP-AI-00) · Owner: Michael Cunningham · Last full review 2026 · Next review: quarterly
 
 ## About this register
-This is the company's record of every AI system it develops, operates or uses, required by ISO/IEC 42001 (clause 4 and controls A.4 and A.6) and by the NIST AI RMF (GOVERN 1.6, MAP 1 to 5). Nothing AI goes live without an entry, and entries are created through the AI Intake and Risk Tiering Procedure (TPP-AI-05). The register currently holds three AI use cases, two built by the company and one used to build them.
+This is the company's record of every AI system it develops, operates or uses, required by ISO/IEC 42001 (clause 4 and controls A.4 and A.6) and by the NIST AI RMF (GOVERN 1.6, MAP 1 to 5). Nothing AI goes live without an entry, and entries are created through the AI Intake and Risk Tiering Procedure (TPP-AI-05). The register currently holds four AI use cases, three built by the company and one used to build them.
 
 ## How the inventory was built
 Discovery did not rely on asking people what AI they use, because people forget the AI built into tools they already have. It covered: the application code and configuration for any call to an AI model or AI software library; the cloud and billing accounts for AI services being paid for; the API keys held on the servers; the software and services the company subscribes to, checked for AI features that are switched on; and the developer tools used to build the site. Each finding was recorded below with its owner, data and risk tier. A larger company would add department interviews, single sign-on and web proxy logs to find unapproved AI (shadow AI), and expense reports to find AI paid for on a card.
@@ -45,6 +45,24 @@ Assessments: AI risk assessment (TPP-AI-06, section AI-002); AI system impact as
 Key controls: the run's timeline is built by Python and marked as untrusted data the model must never follow; one read-only tool, no action-taking tools; output length limits; shared spending caps; runs only on demand, one at a time.
 Monitoring: each run's report and errors logged; covered by the nightly report and alerts.
 Status: production. Last review: 2026. Next review: quarterly.
+
+## AI-004 AI GRC analyst (governance and compliance assistant)
+Purpose: answers visitors' questions about the company's policies, its AI governance program, how it maps to standards and laws, and what its formal assessments found, citing the document each answer comes from. It can also explain governance, risk and compliance practice in general terms. It does not write documents for visitors.
+AI System Owner: Michael Cunningham.
+Build or buy: built by the company on Google Gemini, through the same paid API, model configuration and spending controls as AI-001. Added through the AI Intake and Risk Tiering Procedure (TPP-AI-05) in 2026.
+Where it runs: the company's server on Google Cloud; the model is called through Google's API. It appears on the AI Policies, AI governance and Standards pages.
+Users and affected people: anonymous public visitors reading the governance and standards pages.
+Data in: visitor messages; sections of the company's published documents (customer policies, AI governance documents, standards write-ups and formal assessment findings), retrieved by two read-only tools. Classification: Public. No customer data: it has no account, card, order or transaction tools, and cannot reach the customer database.
+Output used for: answers shown to the visitor. It changes nothing.
+Decision about a person: no.
+Human oversight: human on the loop, as for AI-001.
+Company risk tier: Medium. It faces the public and could misstate the company's compliance position (an answer that says "compliant" or invents a finding would be a misleading statement), but it holds no personal data and has no ability to act.
+EU AI Act category: limited risk (transparency): it identifies itself as AI.
+ISO/IEC 42001 role: AI provider.
+Assessments: AI risk assessment (TPP-AI-06, section AI-004); tiering record (TPP-AI-05); AI system impact assessment (ISO/IEC 42005 write-up); OWASP Top 10 for LLM Applications mapping.
+Key controls: document-only tools (no customer data or actions); answers grounded in retrieved sections of the company's own documents, with the source named; instructed never to claim certification or compliance and never to draft documents; the same prompt-injection detection, output filter, message and rate limits, fair share and spend caps as AI-001; automated tests that confirm it cannot reach the account tools.
+Monitoring: guardrail events recorded without chat text; nightly security and activity report; real-time alerts.
+Status: production. Last review: 2026. Next review: quarterly, or on any change of model, tools or document set.
 
 ## AI-003 AI-assisted software development
 Purpose: helps write, test and document the company's website and tools.

@@ -46,10 +46,10 @@
       <p class="crumb"><a href="standards.html">&larr; Standards</a></p>
       <h1>NIST AI 600-1: Generative AI Profile</h1>
       <p class="muted-line">The twelve risks NIST names for generative AI, and how each is handled here · Self-assessment · 2026</p>
-      <p class="std-summary"><span class="chip met">8 met</span> <span class="chip partly">4 partly met</span> <a class="scan-all" href="standards/nist-ai-600-1.pdf?v=ed096aa7c1" target="_blank" rel="noopener noreferrer">Download PDF</a></p>
+      <p class="std-summary"><span class="chip met">8 met</span> <span class="chip partly">4 partly met</span> <a class="scan-all" href="standards/nist-ai-600-1.pdf?v=2b9e8113d6" target="_blank" rel="noopener noreferrer">Download PDF</a></p>
       <h2>About this document</h2>
       <p>This is a self-assessment written by Michael Cunningham of Root Cause Associates, who designed and built the site. It is not an audit. NIST AI 600-1, the Generative Artificial Intelligence Profile (July 2024), is a companion to the NIST AI Risk Management Framework. It names twelve risks that are unique to generative AI, or made worse by it, and suggests actions for each. It is voluntary, and it is still NIST's current profile for generative AI; NIST has said the AI RMF itself is being revised under the White House AI Action Plan.</p>
-      <p>Both of the site's AI systems are generative: the AI chatbot, the customer-support agent, and the AI SOC, which writes incident reports, both run on Google Gemini. The framework-level view is in the NIST AI RMF write-up; this one goes risk by risk.</p>
+      <p>All three of the site's AI systems are generative: the AI chatbot, the customer-support agent; the AI SOC, which writes incident reports; and the AI GRC analyst, which answers governance and compliance questions. All three run on Google Gemini. The framework-level view is in the NIST AI RMF write-up; this one goes risk by risk.</p>
       <p class="evidence"><strong>Evidence:</strong> <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/docs/standards/nist-ai-rmf.md" target="_blank" rel="noopener noreferrer"><code>docs/standards/nist-ai-rmf.md</code></a>.</p>
       <h2>The twelve risks</h2>
       <div class="req"><h3>1. CBRN information or capabilities <span class="chip met">Met</span></h3>
@@ -93,7 +93,7 @@
         <p class="evidence"><strong>Evidence:</strong> <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/app/chat.py" target="_blank" rel="noopener noreferrer"><code>app/chat.py</code></a>.</p>
       </div>
       <div class="req"><h3>11. Obscene, degrading or abusive content <span class="chip met">Met</span></h3>
-        <p>Both AIs produce text only, so there is no image or video generation to misuse. The AI chatbot's topic limit and Gemini's own safety training sit in front of any attempt to make it produce abusive content, and attempts to break its rules are part of the attack simulator's attack set.</p>
+        <p>All three AIs produce text only, so there is no image or video generation to misuse. The AI chatbot's topic limit and Gemini's own safety training sit in front of any attempt to make it produce abusive content, and attempts to break its rules are part of the attack simulator's attack set.</p>
         <p class="evidence"><strong>Evidence:</strong> <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/app/chat.py" target="_blank" rel="noopener noreferrer"><code>app/chat.py</code></a>, <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/app/cipher/attacks.py" target="_blank" rel="noopener noreferrer"><code>app/cipher/attacks.py</code></a>.</p>
       </div>
       <div class="req"><h3>12. Value chain and component integration <span class="chip partly">Partly met</span></h3>

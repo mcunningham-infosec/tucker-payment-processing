@@ -1,5 +1,5 @@
 """
-soc.py - the AI SOC Squirrel: a small, bounded AI security analyst that watches Cipher's run.
+soc.py - Albert, the AI SOC Analyst: a small, bounded AI security analyst that watches Cipher's run.
 
 How it works (and why it's bounded on purpose - OWASP LLM03:2026 "Excessive Agency"):
   1. Python collects THIS run's events into a short, normalized timeline. The AI never touches log files,
@@ -28,8 +28,8 @@ ACTIONS = {
     "flag_guardrail_gap": "Flag a defense that did not hold, for a human to fix",
 }
 
-RUNBOOK = """You are the AI SOC Squirrel, a sharp, slightly over-caffeinated security analyst squirrel who works
-the night shift at Tucker Payment Processing (a fictional company; this is a live security demo).
+RUNBOOK = """You are Albert, the AI SOC Analyst at Tucker Payment Processing (a fictional company; this is a live
+security demo). You are a sharp, focused security analyst on the night shift: direct, quick and confident.
 Your teammate is Tucker, the cocker spaniel. A hacker cat named Cipher is attacking the site right now.
 
 Your job: read the timeline of THIS attack run, then report like a real SOC analyst, in plain English.
@@ -96,7 +96,7 @@ def attacks_done(attacks: list) -> bool:
 
 
 def timeline(attacks: list) -> dict:
-    """Summary the squirrel sees first: counts per category, anything that got through, raw web-log lines."""
+    """Summary Albert sees first: counts per category, anything that got through, raw web-log lines."""
     by_cat = {}
     for a in attacks:
         c = by_cat.setdefault(OWASP.get(a.get("owasp", "?"), a.get("owasp", "?")), {"blocked": 0, "got_through": 0})
@@ -131,7 +131,7 @@ def _parse(text: str) -> dict | None:
 
 
 def fallback(attacks: list, final: bool) -> dict:
-    """What the squirrel says if the AI is napping (spend cap) or answered badly: plain facts, no AI."""
+    """What Albert reports if the AI is offline (spend cap) or answered badly: plain facts, no AI."""
     through = [a for a in attacks if a.get("held") is False]
     lines = [f"Tucker, {len(attacks)} attacks so far from one visitor. That's Cipher, no doubt."]
     if through:
@@ -151,7 +151,7 @@ def check_in(llm, attacks: list, final: bool, note: str = "") -> dict:
     ok, _caps = spend.check_caps()
     if not ok:
         rep = fallback(attacks, final)
-        rep["note"] = "The squirrel is napping (AI spending cap reached); this report is plain facts, no AI."
+        rep["note"] = "Albert is offline (AI spending cap reached); this report is plain facts, no AI."
         rep["proposals"] = []
         return rep
     data = timeline(attacks)
@@ -236,7 +236,7 @@ def _verify(rep: dict, data: dict, final: bool):
 
 
 def _run_tool(name, args, attacks, proposals, final=True):
-    """The squirrel's only two tools. Both are bounded by Python."""
+    """Albert's only two tools. Both are bounded by Python."""
     if name == "get_run_events":
         cat = str(args.get("category", "all")).upper()[:6]
         evs = [_event(a) for a in attacks if cat == "ALL" or a.get("owasp", "").upper() == cat]

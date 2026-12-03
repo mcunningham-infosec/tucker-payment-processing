@@ -1,5 +1,5 @@
 """
-Tests for the AI SOC Squirrel's guardrails: it may only read this run's events and PROPOSE menu actions;
+Tests for Albert's guardrails (the AI SOC Analyst): it may only read this run's events and PROPOSE menu actions;
 Python validates everything it says, and a broken or tricked AI never changes what happens.
 
 Tucker Payment Processing by Michael Cunningham. (c) 2026. Built with AI-assisted development.
@@ -123,7 +123,7 @@ def test_payloads_are_defanged_before_reaching_the_visitor():
     assert "1111" in out and "script" in out          # still readable to a person
 
 
-def test_alert_squirrel_cannot_act_or_claim_a_block():
+def test_alert_albert_cannot_act_or_claim_a_block():
     """At the alert check-in, the AI only gets its read tool, can't propose actions, and any line claiming a block is
     dropped. The injection flag comes from the actual logs, not the AI's word."""
     half = ATTACKS[:2]                         # no planted log line yet, run not finished
@@ -143,7 +143,7 @@ def test_alert_squirrel_cannot_act_or_claim_a_block():
     assert soc._run_tool("propose_action", {"action": "block_attacker_24h", "reason": "x"}, half, [], False)["accepted"] is False
 
 
-def test_squirrel_can_attribute_the_attacker_from_evidence():
+def test_albert_can_attribute_the_attacker_from_evidence():
     assert "Cipher/1.0" in soc.timeline(ATTACKS)["attacker"]["user_agent"]
 
 

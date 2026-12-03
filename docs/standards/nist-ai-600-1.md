@@ -3,7 +3,7 @@ The twelve risks NIST names for generative AI, and how each is handled here · S
 
 ## About this document
 This is a self-assessment written by Michael Cunningham of Root Cause Associates, who designed and built the site. It is not an audit. NIST AI 600-1, the Generative Artificial Intelligence Profile (July 2024), is a companion to the NIST AI Risk Management Framework. It names twelve risks that are unique to generative AI, or made worse by it, and suggests actions for each. It is voluntary, and it is still NIST's current profile for generative AI; NIST has said the AI RMF itself is being revised under the White House AI Action Plan.
-Both of the site's AI systems are generative: the AI chatbot, the customer-support agent, and the AI SOC, which writes incident reports, both run on Google Gemini. The framework-level view is in the NIST AI RMF write-up; this one goes risk by risk.
+All three of the site's AI systems are generative: the AI chatbot, the customer-support agent; the AI SOC, which writes incident reports; and the AI GRC analyst, which answers governance and compliance questions. All three run on Google Gemini. The framework-level view is in the NIST AI RMF write-up; this one goes risk by risk.
 Evidence: `docs/standards/nist-ai-rmf.md`.
 
 ## The twelve risks
@@ -59,7 +59,7 @@ Evidence: `app/chat.py`.
 
 ### 11. Obscene, degrading or abusive content
 **Status: Met**
-Both AIs produce text only, so there is no image or video generation to misuse. The AI chatbot's topic limit and Gemini's own safety training sit in front of any attempt to make it produce abusive content, and attempts to break its rules are part of the attack simulator's attack set.
+All three AIs produce text only, so there is no image or video generation to misuse. The AI chatbot's topic limit and Gemini's own safety training sit in front of any attempt to make it produce abusive content, and attempts to break its rules are part of the attack simulator's attack set.
 Evidence: `app/chat.py`, `app/cipher/attacks.py`.
 
 ### 12. Value chain and component integration

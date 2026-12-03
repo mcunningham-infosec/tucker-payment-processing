@@ -44,7 +44,7 @@ Evidence: `README.md`, `policies/ai-assistant-policy.md`.
 
 ### MAP 2: The AI system is categorized
 **Status: Met**
-Two AI systems, each categorized by what it can do. The AI chatbot is a customer-facing conversational agent with read-only tools. The AI SOC is an internal analyst that reads one attack run's events and proposes actions from a fixed menu. Neither makes decisions about people: no credit, eligibility or fraud decisions.
+Three AI systems, each categorized by what it can do. The AI chatbot is a customer-facing conversational agent with read-only tools. The AI SOC is an internal analyst that reads one attack run's events and proposes actions from a fixed menu. The AI GRC analyst is a public-facing assistant that answers from the company's own governance and compliance documents, with no customer data and no actions. None makes decisions about people: no credit, eligibility or fraud decisions.
 Evidence: `app/tools.py`, `app/cipher/soc.py`.
 
 ### MAP 3: Capabilities, goals, benefits and costs are understood
