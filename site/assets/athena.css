@@ -16,6 +16,8 @@
 .athena .dots span { background:var(--athena); }
 .athena .ghost { border-color:var(--athena); color:var(--athena); }
 .athena #send { background:var(--athena); }
+.athena .msg.you .say { background:var(--athena); }          /* your messages in Athena's teal, like her Send button */
+.athena #form textarea:focus { border-color:var(--athena); }
 .athena .log { height:420px; }
 .athena .chat-card { padding:14px; }
 .athena .chat-head img { width:48px; height:48px; }
