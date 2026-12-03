@@ -156,4 +156,4 @@ def test_assessment_summaries_have_exact_counts_and_travel_with_findings():
 
 def test_athena_does_not_critique_the_documents():
     """She reports what the documents say; no opinions on their quality, no 'I would have done it differently'."""
-    assert "never comment on the quality of the company's documents" in chat.ATHENA_PROMPT
+    assert "Never comment on the quality of" in chat.ATHENA_PROMPT and "keep those to yourself" in chat.ATHENA_PROMPT
