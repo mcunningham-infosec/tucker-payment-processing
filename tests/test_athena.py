@@ -201,3 +201,11 @@ def test_citation_and_claim_checks_run_on_athenas_replies():
     assert "Made Up Standard" not in r["reply"] and chat.COMPLIANCE_NOTE in r["reply"]
     labels = [e["label"] for e in r["events"]]
     assert any("Citation check" in x for x in labels) and any("Compliance-claim check" in x for x in labels)
+
+
+def test_athena_is_open_about_her_rules_and_knows_the_document_ids():
+    """The prompt is public on GitHub, so she summarizes it and points there; she knows the exact document IDs."""
+    p = chat.ATHENA_PROMPT
+    assert "app/chat.py" in p and "don't recite" in p
+    for doc_id in ("TPP-AI-00", "TPP-AI-02", "TPP-AI-03", "TPP-AI-04", "TPP-AI-05", "TPP-AI-06"):
+        assert doc_id in p
