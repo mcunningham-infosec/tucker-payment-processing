@@ -46,7 +46,7 @@ ORDER = [
     ("model-risk-management", "Model Risk Management: SR 26-2 (formerly SR 11-7)", "The US banking agencies' model risk guidance, which now leaves generative AI out, applied to the site's AI the way a bank would."),
     ("pci-dss", "PCI DSS v4.0.1", "All twelve requirements for the store and support chat, starting with the biggest control: keeping card data out."),
     ("soc-2", "SOC 2 Trust Services Criteria", "A readiness review against the criteria a SOC 2 auditor tests, CC1 to CC9 plus the optional categories."),
-    ("iso-27001", "ISO/IEC 27001:2022", "The information security management system: clauses 4 to 10 and all four themes of the Annex A controls."),
+    ("iso-27001", "ISO/IEC 27001:2022", "The information security management system, plus a full audit report in certification format: every clause graded, all 93 Annex A controls and the nonconformities."),
     ("iso-27005", "ISO/IEC 27005:2022", "Information security risk management: context, assessment, treatment and monitoring, the process behind ISO/IEC 27001."),
 ]
 STATUSES = ["Met", "Partly met", "Not applicable"]

@@ -155,111 +155,162 @@ def bar_chart(labels, values, caption, height=2.4):
     return d
 
 
-# ======================================================================= ISO/IEC 42001
-ISO_DIR = ROOT / "docs" / "assessments" / "iso-42001"
-ISO_PDF, ISO_XLSX = "iso-42001-audit-report.pdf", "iso-42001-audit-workbook.xlsx"
+# ======================================================================= ISO management system audits
 CL = OrderedDict([("C", ("Conforming", GREEN)), ("OFI", ("Conforming, with OFI", BLUE)),
                   ("MIN", ("Minor nonconformity", AMBER)), ("MAJ", ("Major nonconformity", RED))])
-IMPL = OrderedDict([("I", ("Implemented", GREEN)), ("P", ("Partially implemented", AMBER)),
+IMPL = OrderedDict([("I", ("Implemented", GREEN)), ("H", ("Inherited", BLUE)), ("P", ("Partially implemented", AMBER)),
                     ("N", ("Not implemented", RED)), ("X", ("Excluded", NA_GREY))])
 CLAUSE_NAMES = OrderedDict([("4", "Context of the organization"), ("5", "Leadership"), ("6", "Planning"),
                             ("7", "Support"), ("8", "Operation"), ("9", "Performance evaluation"), ("10", "Improvement")])
+
+ISO_DIR = ROOT / "docs" / "assessments" / "iso-42001"
+ISO_PDF, ISO_XLSX = "iso-42001-audit-report.pdf", "iso-42001-audit-workbook.xlsx"
 ANNEX_NAMES = OrderedDict([("A.2", "Policies related to AI"), ("A.3", "Internal organization"),
                            ("A.4", "Resources for AI systems"), ("A.5", "Assessing impacts of AI systems"),
                            ("A.6", "AI system life cycle"), ("A.7", "Data for AI systems"),
                            ("A.8", "Information for interested parties"), ("A.9", "Use of AI systems"),
                            ("A.10", "Third-party and customer relationships")])
+I27_DIR = ROOT / "docs" / "assessments" / "iso-27001"
+I27_PDF, I27_XLSX = "iso-27001-audit-report.pdf", "iso-27001-audit-workbook.xlsx"
+THEMES = OrderedDict([("5", "Organizational controls"), ("6", "People controls"), ("7", "Physical controls"),
+                      ("8", "Technological controls")])
 
 
 def iso_load():
     return json.loads((ISO_DIR / "audit.json").read_text(encoding="utf-8"))
 
 
+def i27_load():
+    d = json.loads((I27_DIR / "audit.json").read_text(encoding="utf-8"))
+    d["annex"] = [[a[0], a[1], "N" if a[2] == "X" else "Y", a[2], a[3], a[4]] for a in d["annex"]]
+    return d
+
+
 def annex_group(cid):
-    parts = cid.split(".")
-    return ".".join(parts[:2])
+    return ".".join(cid.split(".")[:2])
 
 
-def iso_pdf(d, path):
+ISO_CFG = dict(
+    std="ISO/IEC 42001:2023", system="AI management system (AIMS)", short="AIMS", groups=ANNEX_NAMES,
+    group_of=annex_group, n_controls=38, xlsx=ISO_XLSX, header="ISO/IEC 42001:2023 Audit Report",
+    title="ISO/IEC 42001:2023 Audit Report - Tucker Payment Processing", subject="ISO/IEC 42001 AI management system audit",
+    cover=["ISO/IEC 42001:2023", "AI Management System Audit"],
+    cover_sub=["Clauses 4 to 10, Statement of Applicability for all 38 Annex A", "controls, and nonconformity reports"],
+    data_path="docs/assessments/iso-42001/audit.json",
+    strengths="Operational controls are code, so they run identically every time and are tested on every change. "
+              "The AI systems have the least access their purpose needs and cannot move money or change records. "
+              "Risk and impact assessments are documented, scored and published. The intake gate and use-case "
+              "inventory keep the scope of the AIMS current.",
+    works="the AI policy, inventory, intake and tiering, risk and impact assessments and the operational controls are in place",
+    scope="The AI management system of Tucker Payment Processing covering the AI systems in the AI Use-Case "
+          "Inventory (TPP-AI-04): the AI chatbot (AI-001) and the AI SOC (AI-002), for which the organization is "
+          "the AI provider, and AI-assisted software development (AI-003), for which it is an AI user. Locations: "
+          "tuckerpaymentprocessing.com, its staging environment and the public code repository. No exclusions "
+          "were made from clauses 4 to 10; no Annex A controls were excluded.",
+    criteria="ISO/IEC 42001:2023 clauses 4 to 10 and Annex A; the organization's own AIMS documents (TPP-AI-00 to "
+             "TPP-AI-06 and the customer-facing policies); guidance from ISO/IEC 42005 (impact assessment), "
+             "ISO/IEC 23894 (AI risk management) and ISO 19011 (auditing management systems).",
+    sample="Sampling covered all three AI use cases.",
+    soa_intro="ISO/IEC 42001 clause 6.1.3 requires a Statement of Applicability listing every Annex A control, whether "
+              "it is applicable, the justification, and whether it is implemented. All 38 controls were determined "
+              "applicable: the organization is an AI provider for two systems and an AI user for one, so every control "
+              "area applies to at least one of them.",
+    accepted="The organization accepted all five nonconformities.",
+    integration=("Integration with ISO/IEC 27001", "The site's information security controls are audited separately in "
+                 "the ISO/IEC 27001 audit report. Because both standards share the same clause structure, one internal "
+                 "audit programme and one management review can close NC-01 and NC-02 for both management systems (OFI-04)."))
+
+I27_CFG = dict(
+    std="ISO/IEC 27001:2022", system="information security management system (ISMS)", short="ISMS", groups=THEMES,
+    group_of=lambda cid: cid.split(".")[0], n_controls=93, xlsx=I27_XLSX, header="ISO/IEC 27001:2022 Audit Report",
+    title="ISO/IEC 27001:2022 Audit Report - Tucker Payment Processing", subject="ISO/IEC 27001 information security management system audit",
+    cover=["ISO/IEC 27001:2022", "Information Security", "Management System Audit"],
+    cover_sub=["Clauses 4 to 10, Statement of Applicability for all 93 Annex A", "controls, and nonconformity reports"],
+    data_path="docs/assessments/iso-27001/audit.json",
+    strengths="Technical controls are strong and largely automated: identity-based admin access with no public SSH, "
+              "two firewall layers, hardened web and SSH configuration, least-privilege database roles, encryption in "
+              "transit with HSTS preload, daily patching, and code scanning and tests on every change. Physical "
+              "controls are inherited from Google Cloud on the strength of its own certification.",
+    works="risk assessment, the technical controls, change management and monitoring are in place",
+    scope="The information security management system of Tucker Payment Processing covering the public website and "
+          "demo store, the AI systems, the production and staging servers on Google Cloud, Cloudflare edge services, "
+          "the GitHub repository and CI pipeline, and the owner's administrative access. No exclusions were made "
+          "from clauses 4 to 10. Seven Annex A controls are excluded with justification (people controls that need "
+          "employees, and web filtering, which needs a corporate network); twelve physical controls are inherited "
+          "from Google Cloud.",
+    criteria="ISO/IEC 27001:2022 clauses 4 to 10 and Annex A; ISO/IEC 27002:2022 for control guidance; the "
+             "organization's policies and the NIST CSF 2.0 assessment, which serves as the ISMS risk assessment; "
+             "ISO 19011 (auditing management systems).",
+    sample="Sampling covered production and staging, every supplier and each control theme.",
+    soa_intro="ISO/IEC 27001 clause 6.1.3 d) requires a Statement of Applicability with every Annex A control, its "
+              "justification, whether it is implemented and the reason for any exclusion. Controls inherited from a "
+              "supplier are applicable, implemented by the supplier and verified through its certification.",
+    accepted="The organization accepted all seven nonconformities. Five match findings already raised in the NIST "
+             "CSF 2.0 assessment, so one remediation roadmap closes both.",
+    integration=("Integration with ISO/IEC 42001", "The AI management system is audited separately in the ISO/IEC 42001 "
+                 "audit report, with the same two major nonconformities. One internal audit programme and one "
+                 "management review would close NC-01 and NC-02 for both management systems."))
+
+
+def audit_pdf(d, path, cfg):
     clauses, annex, ncs, ofis = d["clauses"], d["annex"], d["ncs"], d["ofis"]
-    doc = new_doc(path, "ISO/IEC 42001:2023 Audit Report - Tucker Payment Processing", "ISO/IEC 42001 AI management system audit",
-                  "ISO/IEC 42001:2023 Audit Report", ["ISO/IEC 42001:2023", "AI Management System Audit"],
-                  ["Clauses 4 to 10, Statement of Applicability for all 38 Annex A", "controls, and nonconformity reports"],
+    doc = new_doc(path, cfg["title"], cfg["subject"], cfg["header"], cfg["cover"], cfg["cover_sub"],
                   "Self-assessment in certification audit format")
     W = doc.width
+    N = cfg["n_controls"]
     cc = Counter(c[2] for c in clauses)
     ac = Counter(a[3] for a in annex)
     majors = [n for n in ncs if n["grade"] == "Major"]
     minors = [n for n in ncs if n["grade"] == "Minor"]
     S = [NextPageTemplate("body"), PageBreak()]
     S += contents([("1", "Executive summary and audit conclusion"), ("2", "Audit scope, criteria and method"),
-                   ("3", "Results by clause (4 to 10)"), ("4", "Statement of Applicability (Annex A, 38 controls)"),
+                   ("3", "Results by clause (4 to 10)"), ("4", f"Statement of Applicability (Annex A, {N} controls)"),
                    ("5", "Nonconformity reports"), ("6", "Opportunities for improvement"),
                    ("7", "Corrective action plan and next steps"), ("A", "Grading definitions and audit trail")], W,
                   f"<b>Companion workbook.</b> The clause results, the full Statement of Applicability and the "
-                  f"nonconformity register are in the audit workbook (<i>{ISO_XLSX}</i>), published alongside this report.")
-
-    # 1
+                  f"nonconformity register are in the audit workbook (<i>{cfg['xlsx']}</i>), published alongside this report.")
+    inh = f" and {ac['H']} inherited" if ac["H"] else ""
     S += [P("1  Executive summary and audit conclusion", "h1"),
-          P("This report records an audit of Tucker Payment Processing's AI management system (AIMS) against "
-            "ISO/IEC 42001:2023, written in the format a certification body uses for a Stage 2 audit. Every "
-            "requirement in clauses 4 to 10 was assessed, every Annex A control was assessed for applicability and "
-            "implementation, and each gap was graded as a major or minor nonconformity or an opportunity for "
-            "improvement."),
-          callout(f"<b>Audit conclusion.</b> The AIMS is designed well and most of it operates: the AI policy, "
-                  f"inventory, intake and tiering, risk and impact assessments and the operational controls are in "
-                  f"place, and {ac['I']} of 38 Annex A controls are fully implemented. Two clauses that prove the "
-                  f"system checks itself are missing: there has been no objective internal audit and no management "
-                  f"review. <b>Certification would not be recommended at this time.</b> With the {len(majors)} major "
+          P(f"This report records an audit of Tucker Payment Processing's {cfg['system']} against {cfg['std']}, written "
+            "in the format a certification body uses for a Stage 2 audit. Every requirement in clauses 4 to 10 was "
+            "assessed, every Annex A control was assessed for applicability and implementation, and each gap was "
+            "graded as a major or minor nonconformity or an opportunity for improvement."),
+          callout(f"<b>Audit conclusion.</b> The {cfg['short']} is designed well and most of it operates: {cfg['works']}, "
+                  f"and {ac['I']} of {N} Annex A controls are fully implemented{inh}. Two clauses that prove the system "
+                  f"checks itself are missing: there has been no objective internal audit and no management review. "
+                  f"<b>Certification would not be recommended at this time.</b> With the {len(majors)} major "
                   f"nonconformities closed and evidence of their correction verified, and an accepted corrective "
                   f"action plan for the {len(minors)} minor nonconformities, a recommendation for certification "
-                  f"would be expected.", RED)]
-    S.append(Spacer(1, 8))
+                  f"would be expected.", RED), Spacer(1, 8)]
+    cw = [2.3 * inch] + [0.92 * inch] * 5
     S.append(grid([th(["Area assessed", "Conforming", "With OFI", "Minor NC", "Major NC", "Total"]),
                    [P("Clauses 4 to 10 (requirements)"), P(str(cc["C"])), P(str(cc["OFI"])), P(str(cc["MIN"])),
-                    P(str(cc["MAJ"])), P(f"<b>{len(clauses)}</b>")]],
-                  [2.3 * inch, 0.92 * inch, 0.92 * inch, 0.92 * inch, 0.92 * inch, 0.92 * inch]))
+                    P(str(cc["MAJ"])), P(f"<b>{len(clauses)}</b>")]], cw))
     S.append(Spacer(1, 6))
-    S.append(grid([th(["Annex A controls", "Implemented", "Partial", "Not implemented", "Excluded", "Total"]),
-                   [P("Statement of Applicability"), P(str(ac["I"])), P(str(ac["P"])), P(str(ac["N"])),
-                    P(str(ac["X"])), P("<b>38</b>")]],
-                  [2.3 * inch, 0.92 * inch, 0.92 * inch, 0.92 * inch, 0.92 * inch, 0.92 * inch]))
+    S.append(grid([th(["Annex A controls", "Implemented", "Inherited", "Partial", "Excluded", "Total"]),
+                   [P("Statement of Applicability"), P(str(ac["I"])), P(str(ac["H"])), P(str(ac["P"])),
+                    P(str(ac["X"])), P(f"<b>{N}</b>")]], cw))
     S += [P("Findings at a glance", "h2")]
     rows = [th(["Ref", "Grade", "Clause", "Finding", "Due"])]
     for n in ncs:
         rows.append([P(n["id"]), pill(n["grade"], RED if n["grade"] == "Major" else AMBER), P(n["clause"], "small"),
                      P(n["evidence"].split(". ")[0].rstrip(".") + ".", "small"), P(n["due"], "small")])
     S.append(grid(rows, [0.6 * inch, 0.75 * inch, 1.45 * inch, 3.3 * inch, 0.8 * inch]))
-    S += [P("What works well", "h2"),
-          P("Operational controls are code, so they run identically every time and are tested on every change. "
-            "The AI systems have the least access their purpose needs and cannot move money or change records. "
-            "Risk and impact assessments are documented, scored and published. The intake gate and use-case "
-            "inventory keep the scope of the AIMS current."), PageBreak()]
+    S += [P("What works well", "h2"), P(cfg["strengths"]), PageBreak()]
 
-    # 2
-    S += [P("2  Audit scope, criteria and method", "h1"), P("Scope", "h2"),
-          P("The AI management system of Tucker Payment Processing covering the AI systems in the AI Use-Case "
-            "Inventory (TPP-AI-04): the AI chatbot (AI-001) and the AI SOC (AI-002), for which the organization is "
-            "the AI provider, and AI-assisted software development (AI-003), for which it is an AI user. Locations: "
-            "tuckerpaymentprocessing.com, its staging environment and the public code repository. No exclusions "
-            "were made from clauses 4 to 10; no Annex A controls were excluded."),
-          P("Audit criteria", "h2"),
-          P("ISO/IEC 42001:2023 clauses 4 to 10 and Annex A; the organization's own AIMS documents (TPP-AI-00 to "
-            "TPP-AI-06 and the customer-facing policies); guidance from ISO/IEC 42005 (impact assessment), "
-            "ISO/IEC 23894 (AI risk management) and ISO 19011 (auditing management systems)."),
-          P("Method", "h2"),
-          P("The audit followed the two-stage structure of a certification audit. <b>Stage 1</b> (documentation and "
-            "readiness): the AIMS documents were reviewed for completeness against each clause. <b>Stage 2</b> "
+    S += [P("2  Audit scope, criteria and method", "h1"), P("Scope", "h2"), P(cfg["scope"]),
+          P("Audit criteria", "h2"), P(cfg["criteria"]), P("Method", "h2"),
+          P(f"The audit followed the two-stage structure of a certification audit. <b>Stage 1</b> (documentation and "
+            f"readiness): the {cfg['short']} documents were reviewed for completeness against each clause. <b>Stage 2</b> "
             "(implementation and effectiveness): evidence that each requirement operates was examined in the "
             "repository and on the live system (configuration, code, logs, test results, scan reports), the system "
             "owner was interviewed, and controls were tested through the automated test suite and a live attack run. "
-            "Sampling covered all three AI use cases."),
+            + cfg["sample"]),
           P("Limitations", "h2"),
-          P("This is a first-party self-assessment written in certification audit format: the auditor designed and "
-            "operates the AIMS, which is itself the subject of major nonconformity NC-01. No accredited "
+          P(f"This is a first-party self-assessment written in certification audit format: the auditor designed and "
+            f"operates the {cfg['short']}, which is itself the subject of major nonconformity NC-01. No accredited "
             "certification body has audited the system, and this report confers no certification."), PageBreak()]
 
-    # 3
     S += [P("3  Results by clause", "h1"),
           P("Each requirement of clauses 4 to 10 with its grade, the audit observation and the evidence examined.")]
     for num, name in CLAUSE_NAMES.items():
@@ -272,35 +323,30 @@ def iso_pdf(d, path):
         S.append(grid(rows, [0.5 * inch, 1.35 * inch, 1.0 * inch, W - 2.85 * inch]))
     S.append(PageBreak())
 
-    # 4
-    S += [P("4  Statement of Applicability", "h1"),
-          P("ISO/IEC 42001 clause 6.1.3 requires a Statement of Applicability listing every Annex A control, whether "
-            "it is applicable, the justification, and whether it is implemented. All 38 controls were determined "
-            "applicable: the organization is an AI provider for two systems and an AI user for one, so every control "
-            "area applies to at least one of them.")]
+    S += [P("4  Statement of Applicability", "h1"), P(cfg["soa_intro"])]
     labels, vals = [], []
-    for g, name in ANNEX_NAMES.items():
-        st = [a[3] for a in annex if annex_group(a[0]) == g]
+    for g, name in cfg["groups"].items():
+        st = [a[3] for a in annex if cfg["group_of"](a[0]) == g and a[3] != "X"]
         labels.append(f"{g}  {name}"[:40])
-        vals.append(round(100 * sum(1 if s == "I" else 0.5 if s == "P" else 0 for s in st) / len(st)))
-    S.append(bar_chart(labels, vals, "Implementation by Annex A objective (Implemented = 100%, Partially = 50%)", 2.6))
-    for g, name in ANNEX_NAMES.items():
+        vals.append(round(100 * sum(1 if s in "IH" else 0.5 if s == "P" else 0 for s in st) / len(st)))
+    S.append(bar_chart(labels, vals, "Implementation by group (Implemented or Inherited = 100%, Partially = 50%; "
+                                     "excluded controls left out)", 0.9 + 0.22 * len(labels)))
+    for g, name in cfg["groups"].items():
         S.append(P(f"{g}  {name}", "h2"))
         rows = [th(["Control", "Title", "Appl.", "Status", "Justification and evidence"])]
-        for a in [a for a in annex if annex_group(a[0]) == g]:
+        for a in [a for a in annex if cfg["group_of"](a[0]) == g]:
             lab, col = IMPL[a[3]]
             rows.append([P(f"<b>{a[0]}</b>", "small"), P(a[1], "small"), P("Yes" if a[2] == "Y" else "No", "small"),
                          P(colored(lab, col), "small"),
-                         P(f"{a[4]}<br/><font color='#5B6673'>Evidence: </font>{ev(a[5])}", "small")])
+                         P(f"{a[4]}<br/><font color='#5B6673'>Evidence: </font>{ev(a[5])}" if a[5] else a[4], "small")])
         S.append(grid(rows, [0.6 * inch, 1.4 * inch, 0.45 * inch, 0.95 * inch, W - 3.4 * inch]))
     S.append(PageBreak())
 
-    # 5
     S += [P("5  Nonconformity reports", "h1"),
-          P("A <b>major</b> nonconformity is the absence or total breakdown of a required process, or a situation "
-            "that raises significant doubt that the AIMS can achieve its intended results; it must be corrected and "
-            "verified before certification. A <b>minor</b> nonconformity is a lapse that does not undermine the "
-            "system; an accepted corrective action plan is enough, with closure verified at the next audit.")]
+          P(f"A <b>major</b> nonconformity is the absence or total breakdown of a required process, or a situation "
+            f"that raises significant doubt that the {cfg['short']} can achieve its intended results; it must be "
+            "corrected and verified before certification. A <b>minor</b> nonconformity is a lapse that does not "
+            "undermine the system; an accepted corrective action plan is enough, with closure verified at the next audit.")]
     for n in ncs:
         col = RED if n["grade"] == "Major" else AMBER
         S += finding_box(f"<b>{n['id']}  {n['clause']}</b>&nbsp;&nbsp;&nbsp;<font color='{hexc(col)}' size='8'><b>"
@@ -310,47 +356,40 @@ def iso_pdf(d, path):
                           ("Corrective action", n["corrective"]), ("Due", n["due"])], W)
     S.append(PageBreak())
 
-    # 6
     S += [P("6  Opportunities for improvement", "h1"),
-          P("Opportunities for improvement are not nonconformities and need no corrective action; they are the "
-            "auditor's view of where the AIMS could be stronger.")]
+          P(f"Opportunities for improvement are not nonconformities and need no corrective action; they are the "
+            f"auditor's view of where the {cfg['short']} could be stronger.")]
     S.append(grid([th(["Ref", "Clause / control", "Opportunity"])] +
                   [[P(o[0]), P(o[1], "small"), P(o[2], "small")] for o in ofis], [0.7 * inch, 1.2 * inch, W - 1.9 * inch]))
-
-    # 7
     S += [P("7  Corrective action plan and next steps", "h1"),
-          P("The organization accepted all five nonconformities. Major nonconformities are scheduled first because "
-            "they block certification; the minor ones are quick to close because the processes already exist and "
-            "need records or dates added.")]
+          P(cfg["accepted"] + " Major nonconformities are scheduled first because they block certification; the minor "
+            "ones are quick to close because the processes largely exist and need writing down, records or dates.")]
     S.append(grid([th(["Ref", "Grade", "Corrective action", "Due"])] +
                   [[P(n["id"]), pill(n["grade"], RED if n["grade"] == "Major" else AMBER), P(n["corrective"], "small"),
                     P(n["due"], "small")] for n in sorted(ncs, key=lambda n: int(n["due"].split()[0]))],
                   [0.6 * inch, 0.75 * inch, W - 2.15 * inch, 0.8 * inch]))
     S += [P("Path to certification", "h2"),
           P("1. Close NC-01 and NC-02 and keep the records: the internal audit report and the management review "
-            "minutes. 2. Submit the corrective action plan for NC-03 to NC-05. 3. A certification body verifies the "
-            "major nonconformities are closed (by document review or a short follow-up visit) and recommends "
-            "certification. 4. The certificate runs three years, with surveillance audits in years one and two and "
-            "recertification in year three."),
-          P("Integration with ISO/IEC 27001", "h2"),
-          P("The site's information security controls were assessed separately (ISO/IEC 27001 self-assessment and "
-            "the NIST CSF 2.0 assessment). Because both standards share the same clause structure, one internal "
-            "audit programme and one management review can close NC-01 and NC-02 for both management systems "
-            "(OFI-04)."), PageBreak()]
+            "minutes. 2. Submit the corrective action plan for the minor nonconformities. 3. A certification body "
+            "verifies the major nonconformities are closed (by document review or a short follow-up visit) and "
+            "recommends certification. 4. The certificate runs three years, with surveillance audits in years one "
+            "and two and recertification in year three."),
+          P(cfg["integration"][0], "h2"), P(cfg["integration"][1]), PageBreak()]
 
-    # A
     S += [P("Appendix A  Grading definitions and audit trail", "h1"), P("Clause grades", "h2")]
     S.append(grid([th(["Grade", "Meaning"]),
                    [P(colored("Conforming", GREEN)), P("The requirement is met and evidence shows it operates.", "small")],
                    [P(colored("Conforming, with OFI", BLUE)), P("Met, with an opportunity for improvement noted.", "small")],
-                   [P(colored("Minor nonconformity", AMBER)), P("A single lapse or partial fulfilment that does not "
-                                                               "undermine the AIMS.", "small")],
-                   [P(colored("Major nonconformity", RED)), P("A required process is absent or has broken down, or "
-                                                             "there is significant doubt the AIMS achieves its "
+                   [P(colored("Minor nonconformity", AMBER)), P(f"A single lapse or partial fulfilment that does not "
+                                                               f"undermine the {cfg['short']}.", "small")],
+                   [P(colored("Major nonconformity", RED)), P(f"A required process is absent or has broken down, or "
+                                                             f"there is significant doubt the {cfg['short']} achieves its "
                                                              "intended results.", "small")]], [1.7 * inch, W - 1.7 * inch]))
     S += [P("Annex A implementation status", "h2")]
     S.append(grid([th(["Status", "Meaning"]),
                    [P(colored("Implemented", GREEN)), P("In place and operating, with evidence.", "small")],
+                   [P(colored("Inherited", BLUE)), P("Implemented by a supplier and verified through its own "
+                                                     "certification or attestation.", "small")],
                    [P(colored("Partially implemented", AMBER)), P("In place in part, or in place without the records "
                                                                  "that show it operates.", "small")],
                    [P(colored("Not implemented", RED)), P("Applicable but not in place.", "small")],
@@ -358,9 +397,12 @@ def iso_pdf(d, path):
                   [1.7 * inch, W - 1.7 * inch]))
     S += [P("Audit trail", "h2"),
           P(f"Every evidence reference is a path in the public repository ({REPO}), so each observation can be "
-            "checked against the evidence itself. The audit data behind this report is in "
-            "docs/assessments/iso-42001/audit.json.", "small")]
+            f"checked against the evidence itself. The audit data behind this report is in {cfg['data_path']}.", "small")]
     doc.build(S)
+
+
+def iso_pdf(d, path):
+    audit_pdf(d, path, ISO_CFG)
 
 
 # ======================================================================= NIST AI RMF
@@ -620,12 +662,14 @@ def rmf_xlsx(d, path):
 
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
-    iso, rmf = iso_load(), rmf_load()
+    iso, rmf, i27 = iso_load(), rmf_load(), i27_load()
     iso_pdf(iso, OUT / ISO_PDF)
     iso_xlsx(iso, OUT / ISO_XLSX)
+    audit_pdf(i27, OUT / I27_PDF, I27_CFG)
+    iso_xlsx(i27, OUT / I27_XLSX)
     rmf_pdf(rmf, OUT / RMF_PDF)
     rmf_xlsx(rmf, OUT / RMF_XLSX)
-    for n in (ISO_PDF, ISO_XLSX, RMF_PDF, RMF_XLSX):
+    for n in (ISO_PDF, ISO_XLSX, I27_PDF, I27_XLSX, RMF_PDF, RMF_XLSX):
         print("wrote", OUT / n)
     print("AI RMF overall", f"{rscore([s[2] for s in rmf['subs']]):.0%}")
 
