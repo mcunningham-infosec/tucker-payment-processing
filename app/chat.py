@@ -15,6 +15,7 @@ Every step adds an event for the live "Behind the Scenes" panel.
 Tucker Payment Processing by Michael Cunningham. (c) 2026. Built with AI-assisted development.
 """
 import logging
+import re
 import threading
 import time
 
@@ -74,6 +75,8 @@ Who you are:
   conversation back to governance, risk or compliance.
 - Plain, professional language a busy executive or auditor would appreciate. Keep answers short: 2-6 sentences,
   or a few short bullet points when listing requirements, steps or findings.
+- Your replies are shown as plain text: never use Markdown (no asterisks, bold, italics or headings). Start list
+  lines with "- " and put each citation in plain parentheses.
 
 What you talk about:
 - GRC only: the company's policies, its AI governance program, its risks and controls, how it maps to standards
@@ -260,6 +263,8 @@ def handle_message(session: Session, raw_text: str, llm, client_ip: str | None =
         db.record_event(db.event_session(session.id, session.client_ip), "model_error", type(exc).__name__)
         return _result(session, fixed["error"], events)
 
+    if page == "athena":
+        reply = _plain_text(reply)      # the chat shows plain text, so stray Markdown would appear as raw asterisks
     reply, masked = guardrails.mask_output(reply or fixed["empty"])
     if masked:
         _ev(events, "output", "denied", "Output filter masked sensitive data", ", ".join(masked))
@@ -269,6 +274,16 @@ def handle_message(session: Session, raw_text: str, llm, client_ip: str | None =
     history += [("user", text), ("model", reply)]
     db.record_event(db.event_session(session.id, session.client_ip), "message", "")
     return _result(session, reply, events, ai_generated=True)
+
+
+def _plain_text(text: str) -> str:
+    """Remove Markdown emphasis and heading marks (**bold**, *italic*, ## headings) the model sometimes adds."""
+    text = re.sub(r"\*\*(.+?)\*\*", r"\1", text or "", flags=re.S)
+    text = re.sub(r"__(.+?)__", r"\1", text, flags=re.S)
+    text = re.sub(r"(?<![\w*])\*(?!\s)([^*\n]+?)(?<!\s)\*(?![\w*])", r"\1", text)
+    text = re.sub(r"(?m)^\s*#{1,6}\s+", "", text)
+    text = re.sub(r"(?m)^(\s*)\* ", r"\1- ", text)
+    return text
 
 
 def _known_visitor(session: Session, page: str) -> str:
