@@ -157,3 +157,10 @@ def test_assessment_summaries_have_exact_counts_and_travel_with_findings():
 def test_athena_does_not_critique_the_documents():
     """She reports what the documents say; no opinions on their quality, no 'I would have done it differently'."""
     assert "Never comment on the quality of" in chat.ATHENA_PROMPT and "keep those to yourself" in chat.ATHENA_PROMPT
+
+
+def test_athena_knows_her_model_and_formal_names():
+    """Michael: the model is no secret. She names it, and knows the formal names the documents use."""
+    from app.config import SETTINGS
+    assert SETTINGS.gemini_model in chat.ATHENA_PROMPT and "Google Gemini" in chat.ATHENA_PROMPT
+    assert '"the AI GRC analyst" (AI-004)' in chat.ATHENA_PROMPT
