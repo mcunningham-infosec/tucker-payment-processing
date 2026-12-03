@@ -608,6 +608,266 @@ def rmf_pdf(d, path):
     doc.build(S)
 
 
+# ======================================================================= PCI DSS
+PCI_DIR = ROOT / "docs" / "assessments" / "pci-dss"
+PCI_PDF, PCI_XLSX = "pci-dss-assessment-report.pdf", "pci-dss-assessment-workbook.xlsx"
+PR = OrderedDict([("IP", ("In Place", GREEN)), ("CCW", ("In Place with CCW", BLUE)), ("NA", ("Not Applicable", NA_GREY)),
+                  ("NT", ("Not Tested", NA_GREY)), ("NIP", ("Not in Place", RED))])
+PCI_REQS = OrderedDict([("1", "Install and maintain network security controls"), ("2", "Apply secure configurations to all system components"),
+    ("3", "Protect stored account data"), ("4", "Protect cardholder data with strong cryptography during transmission"),
+    ("5", "Protect all systems and networks from malicious software"), ("6", "Develop and maintain secure systems and software"),
+    ("7", "Restrict access to system components and cardholder data by business need to know"),
+    ("8", "Identify users and authenticate access to system components"), ("9", "Restrict physical access to cardholder data"),
+    ("10", "Log and monitor all access to system components and cardholder data"),
+    ("11", "Test security of systems and networks regularly"), ("12", "Support information security with organizational policies and programs")])
+
+
+def pci_load():
+    return json.loads((PCI_DIR / "assessment.json").read_text(encoding="utf-8"))
+
+
+def pci_pdf(d, path):
+    reqs, ccw, roadmap = d["reqs"], d["ccw"], d["roadmap"]
+    doc = new_doc(path, "PCI DSS v4.0.1 Assessment Report - Tucker Payment Processing", "PCI DSS v4.0.1 assessment",
+                  "PCI DSS v4.0.1 Assessment Report", ["PCI DSS v4.0.1", "Assessment Report"],
+                  ["Report on Compliance format: all twelve requirements and", "63 defined requirements, with an attestation summary"],
+                  "Self-assessment in ROC format")
+    W = doc.width
+    st = Counter(r[2] for r in reqs)
+    failing = OrderedDict()
+    for r in reqs:
+        if r[2] == "NIP":
+            failing.setdefault(r[0].split(".")[0], []).append(r[0])
+    S = [NextPageTemplate("body"), PageBreak()]
+    S += contents([("1", "Executive summary and compliance status"), ("2", "Scope of work and cardholder data environment"),
+                   ("3", "Summary of findings by requirement"), ("4", "Detailed findings (63 requirements)"),
+                   ("5", "Remediation plan (prioritized approach)"), ("A", "Attestation of Compliance summary"),
+                   ("B", "Compensating control worksheet"), ("C", "Result definitions and method")], W,
+                  f"<b>Companion workbook.</b> Every requirement with its result, observation and evidence is in the "
+                  f"assessment workbook (<i>{PCI_XLSX}</i>). This is a self-assessment in Report on Compliance (ROC) "
+                  "format. It is not a ROC, an SAQ or an Attestation of Compliance, and no QSA has reviewed it.")
+    S += [P("1  Executive summary and compliance status", "h1"),
+          P("This report assesses Tucker Payment Processing against PCI DSS v4.0.1, the current version of the "
+            "standard, using the structure and result values of the Report on Compliance template. Tucker "
+            "Payment Processing is fictional and handles no real cards; the assessment shows how the live system "
+            "would stand if its cards were real, assessed as an e-commerce merchant using tokenized cards on file."),
+          callout(f"<b>Overall status: Non-compliant.</b> The design decision that matters most is sound: no primary "
+                  f"account number is ever collected, transmitted, stored or shown, so requirements 3 and 4 are met "
+                  f"almost by construction and the cardholder data environment is very small. Network security, "
+                  f"configuration, secure development, access control and authentication are in place. "
+                  f"{st['NIP']} defined requirements are Not in Place, concentrated in the program controls a "
+                  f"one-person company has not yet written down: an information security policy, an incident "
+                  f"response plan, 12 months of protected logs, quarterly vulnerability scans by an Approved Scanning "
+                  f"Vendor, an annual penetration test, file change detection and service provider management.", RED),
+          Spacer(1, 8)]
+    S.append(grid([th(["Result", "Count", "Meaning"]),
+                   [P(colored("In Place", GREEN)), P(str(st["IP"])), P("Requirement met, evidence examined.", "small")],
+                   [P(colored("In Place with CCW", BLUE)), P(str(st["CCW"])), P("Met through a compensating control (Appendix B).", "small")],
+                   [P(colored("Not Applicable", NA_GREY)), P(str(st["NA"])), P("Does not apply; justification recorded.", "small")],
+                   [P(colored("Not in Place", RED)), P(str(st["NIP"])), P("Requirement not met.", "small")],
+                   [P("<b>Total</b>"), P(f"<b>{len(reqs)}</b>"), P("")]], [1.6 * inch, 0.7 * inch, W - 2.3 * inch]))
+    S += [P("Requirements with items Not in Place", "h2"),
+          grid([th(["Req.", "Title", "Not in Place"])] +
+               [[P(k), P(PCI_REQS[k], "small"), P(", ".join(v), "small")] for k, v in failing.items()],
+               [0.5 * inch, 4.4 * inch, W - 4.9 * inch]), PageBreak()]
+    S += [P("2  Scope of work and cardholder data environment", "h1"), P("Business and payment channels", "h2"),
+          P("An e-commerce store and an AI customer-support chatbot. Orders are paid with a card already on file, "
+            "represented by its last four digits and a token standing in for a card vaulted at a payment processor. "
+            "No card number is entered on the site, so there is no payment page, no card-present channel and no "
+            "MOTO channel."),
+          P("Cardholder data environment", "h2"),
+          P("One Ubuntu virtual machine on Google Cloud running Apache, the Python application and PostgreSQL, "
+            "reached only through Cloudflare for web traffic and Google Identity-Aware Proxy for administration. The "
+            "database holds card tokens and last four digits, which are not account data under PCI DSS when the "
+            "token cannot be used to recover the PAN; the system is assessed as in scope regardless, the way a QSA "
+            "would treat a system that stores tokens and connects to the payment flow."),
+          P("Account data flow", "h2"),
+          grid([th(["Data element", "Collected", "Transmitted", "Stored", "Displayed"]),
+                [P("Primary account number"), P("Never"), P("Never"), P("Never"), P("Never")],
+                [P("Last four digits"), P("Seeded"), P("TLS only"), P("Yes"), P("Yes")],
+                [P("Card token"), P("Seeded"), P("Internal only"), P("Yes"), P("No")],
+                [P("CVV, track data, PIN"), P("Never"), P("Never"), P("Never"), P("Never")]],
+               [1.8 * inch] + [(W - 1.8 * inch) / 4] * 4),
+          P("Third-party service providers", "h2"),
+          P("Google Cloud (hosting, physical security), Cloudflare (DNS, TLS, web protection), GitHub (source, CI) and "
+            "Resend (alert email). Physical requirements (9.x) rely on Google Cloud's PCI DSS attestation."),
+          P("Method and limitations", "h2"),
+          P("Each requirement was assessed by examining configuration, code, documentation and scan results, "
+            "interviewing the owner and observing live controls, including a run of 100 attacks. This is a "
+            "first-party self-assessment: the assessor built and operates the system. No QSA or ASV was used, and "
+            "the requirements that depend on them (11.3.2, 11.4) are reported as Not in Place."), PageBreak()]
+    S += [P("3  Summary of findings by requirement", "h1")]
+    rows = [th(["Req.", "Principal requirement", "In Place", "CCW", "N/A", "Not in Place", "Status"])]
+    labels, vals = [], []
+    for k, name in PCI_REQS.items():
+        k_ = Counter(r[2] for r in reqs if r[0].split(".")[0] == k)
+        ok = k_["NIP"] == 0
+        rows.append([P(f"<b>{k}</b>"), P(name, "small"), P(str(k_["IP"])), P(str(k_["CCW"])), P(str(k_["NA"])),
+                     P(str(k_["NIP"])), P(colored("In Place" if ok else "Not in Place", GREEN if ok else RED), "small")])
+        app = k_["IP"] + k_["CCW"] + k_["NIP"]
+        labels.append(f"Req {k}  {name[:26]}")
+        vals.append(round(100 * (k_["IP"] + k_["CCW"]) / app) if app else 100)
+    S.append(grid(rows, [0.45 * inch, 3.0 * inch, 0.6 * inch, 0.45 * inch, 0.45 * inch, 0.8 * inch, W - 5.75 * inch]))
+    S += [Spacer(1, 8), bar_chart(labels, vals, "Applicable defined requirements In Place, by principal requirement", 3.3),
+          PageBreak()]
+    S += [P("4  Detailed findings", "h1"),
+          P("Each defined requirement (the x.y level of PCI DSS v4.0.1) with its result, the assessor's observation "
+            "and the evidence examined.")]
+    for k, name in PCI_REQS.items():
+        S.append(P(f"Requirement {k}: {name}", "h2"))
+        rows = [th(["Req.", "Defined requirement", "Result", "Observation and evidence"])]
+        for r in [r for r in reqs if r[0].split(".")[0] == k]:
+            lab, col = PR[r[2]]
+            rows.append([P(f"<b>{r[0]}</b>", "small"), P(r[1], "small"), P(colored(lab, col), "small"),
+                         P(f"{r[3]}<br/><font color='#5B6673'>Evidence: </font>{ev(r[4])}" if r[4] else r[3], "small")])
+        S.append(grid(rows, [0.45 * inch, 2.1 * inch, 0.85 * inch, W - 3.4 * inch]))
+    S.append(PageBreak())
+    S += [P("5  Remediation plan (prioritized approach)", "h1"),
+          P("Remediation is ordered the way the PCI Security Standards Council's Prioritized Approach orders "
+            "milestones: first the documents and plans that govern everything else, then the controls that "
+            "detect and contain compromise.")]
+    S.append(grid([th(["Milestone", "Focus", "Requirements", "Target"])] +
+                  [[P(m[0], "small"), P(m[1], "small"), P(m[2], "small"), P(m[3], "small")] for m in roadmap],
+                  [1.1 * inch, 1.7 * inch, W - 3.6 * inch, 0.8 * inch]))
+    S.append(PageBreak())
+    S += [P("Appendix A  Attestation of Compliance summary", "h1"),
+          P("The summary below follows the structure of the PCI DSS v4.0.1 Attestation of Compliance for merchants. "
+            "It is a demonstration: an AOC is signed by an executive officer and, for a ROC, by the QSA. This one is "
+            "not signed and attests to nothing.", "small")]
+    S.append(grid([th(["Part", "Content"]),
+                   [P("1. Contact information"), P("Merchant: Tucker Payment Processing (fictional). Assessor: Michael Cunningham, Root Cause Associates (self-assessment, not a QSA).", "small")],
+                   [P("2. Executive summary"), P("E-commerce merchant; tokenized card-on-file payments; no PAN collected, transmitted or stored. Locations: one Google Cloud region.", "small")],
+                   [P("2. Service providers"), P("Google Cloud, Cloudflare, GitHub, Resend.", "small")],
+                   [P("2. Assessment"), P(f"PCI DSS v4.0.1, full assessment of all applicable requirements. {st['IP']} In Place, {st['CCW']} In Place with CCW, {st['NA']} Not Applicable, {st['NIP']} Not in Place.", "small")],
+                   [P("3. Validation"), P(colored("NON-COMPLIANT", RED) + ": not all requirements are In Place. Target date for compliance: 90 days, per the remediation plan.", "small")],
+                   [P("3. Legal exception"), P("None.", "small")],
+                   [P("3a. Merchant acknowledgment"), P("Not signed. Demonstration document.", "small")],
+                   [P("3b. Assessor acknowledgment"), P("Not signed. Self-assessment; no QSA involved.", "small")]],
+                  [1.7 * inch, W - 1.7 * inch]))
+    S.append(PageBreak())
+    S += [P("Appendix B  Compensating control worksheet", "h1"),
+          grid([th(["Element", "Information"]),
+                [P("Requirement"), P(ccw["req"], "small")], [P("1. Constraints"), P(ccw["constraint"], "small")],
+                [P("2. Objective"), P(ccw["objective"], "small")], [P("3. Identified risk"), P(ccw["risk"], "small")],
+                [P("4. Definition of compensating controls"), P(ccw["controls"], "small")],
+                [P("5. Validation of compensating controls"), P(ccw["validation"], "small")],
+                [P("6. Maintenance"), P(ccw["maintenance"], "small")]], [1.9 * inch, W - 1.9 * inch]),
+          P("Appendix C  Result definitions and method", "h1"),
+          P("Result values follow the ROC template: In Place; In Place with Compensating Control Worksheet (CCW); "
+            "Not Applicable; Not Tested; Not in Place. A principal requirement is In Place only if every defined "
+            "requirement under it is In Place, In Place with CCW or Not Applicable. Sources: PCI DSS v4.0.1; ROC "
+            "Template for PCI DSS v4.0.1; PCI DSS Prioritized Approach; Attestation of Compliance for merchants. "
+            "Assessment data: docs/assessments/pci-dss/assessment.json.", "small")]
+    doc.build(S)
+
+
+# ======================================================================= SOC 2
+SOC_DIR = ROOT / "docs" / "assessments" / "soc-2"
+SOC_PDF, SOC_XLSX = "soc-2-readiness-report.pdf", "soc-2-readiness-workbook.xlsx"
+SOC_GROUPS = OrderedDict([("CC1", "Control environment"), ("CC2", "Communication and information"), ("CC3", "Risk assessment"),
+                          ("CC4", "Monitoring activities"), ("CC5", "Control activities"), ("CC6", "Logical and physical access controls"),
+                          ("CC7", "System operations"), ("CC8", "Change management"), ("CC9", "Risk mitigation"),
+                          ("A1", "Availability"), ("C1", "Confidentiality")])
+
+
+def soc_load():
+    return json.loads((SOC_DIR / "assessment.json").read_text(encoding="utf-8"))
+
+
+def soc_color(r):
+    return GREEN if r.startswith("No exc") else RED if r.startswith("Exc") else NA_GREY
+
+
+def soc_pdf(d, path):
+    C, sub, cuec, resp = d["criteria"], d["subservice"], d["cuec"], d["responses"]
+    doc = new_doc(path, "SOC 2 Readiness Report - Tucker Payment Processing", "SOC 2 readiness assessment",
+                  "SOC 2 Readiness Assessment", ["SOC 2 Readiness", "Assessment"],
+                  ["Security, Availability and Confidentiality, laid out like a", "SOC 2 Type 2 report: description, controls, tests, results"],
+                  "Readiness assessment (not a CPA examination)")
+    W = doc.width
+    rc = Counter(c[4] for c in C)
+    exc = [c for c in C if c[4].startswith("Exc")]
+    S = [NextPageTemplate("body"), PageBreak()]
+    S += contents([("I", "Assessor's readiness conclusion"), ("II", "Management's assertion (draft)"),
+                   ("III", "Description of the system"), ("IV", "Trust services criteria, controls, tests and results"),
+                   ("V", "Management's responses to exceptions"), ("A", "Method and definitions")], W,
+                  f"<b>Not a SOC 2 report.</b> A SOC 2 report is an attestation that only a licensed CPA firm can "
+                  f"issue under AICPA standards. This is a readiness assessment laid out in the same sections, to show "
+                  f"what an examination would find. Workbook: <i>{SOC_XLSX}</i>.")
+    S += [P("Section I  Assessor's readiness conclusion", "h1"),
+          P("This readiness assessment evaluated the controls Tucker Payment Processing would present for a SOC 2 "
+            "examination against the 2017 Trust Services Criteria (with the 2022 revised points of focus) for "
+            "Security, Availability and Confidentiality. Each criterion was mapped to the system's controls and "
+            "those controls were tested the way a service auditor would test them for a Type 2 report."),
+          callout(f"<b>Readiness conclusion: not ready for a Type 2 examination; close to ready for Type 1.</b> "
+                  f"The technical controls a SOC 2 auditor tests most heavily, logical access, boundary protection, "
+                  f"monitoring, vulnerability management and change testing, are designed well and operating. "
+                  f"{len(exc)} of {len(C)} criteria had exceptions, almost all in governance and resilience: no "
+                  f"independent oversight or evaluation, no incident response program, no access reviews, no backups "
+                  f"or recovery testing, and no vendor management. A CPA firm examining the system as it stands would "
+                  f"likely issue a qualified opinion. Closing the 30-day items would support a Type 1 report; a Type 2 "
+                  f"needs those controls operating for a review period, typically three to twelve months.", AMBER),
+          Spacer(1, 8),
+          grid([th(["Result", "Criteria"]), [P(colored("No exceptions noted", GREEN)), P(str(rc["No exceptions noted"]))],
+                [P(colored("Exception noted", RED)), P(str(len(exc)))],
+                [P(colored("Not tested (carved out)", NA_GREY)), P(str(rc["Not tested (carved out)"]))],
+                [P("<b>Total</b>"), P(f"<b>{len(C)}</b>")]], [3 * inch, 1 * inch]), PageBreak()]
+    S += [P("Section II  Management's assertion (draft)", "h1"),
+          P("<i>Draft for illustration. In a real report, management signs this assertion and the CPA firm opines on "
+            "it.</i>", "small"),
+          P("We have prepared the accompanying description of the Tucker Payment Processing system in accordance with "
+            "the description criteria in DC 200. We confirm, to the best of our knowledge and belief, that the "
+            "description presents the system as designed and implemented, and that the controls stated in it were "
+            "suitably designed and operated effectively to provide reasonable assurance that the service "
+            "commitments and system requirements would be achieved based on the applicable trust services criteria, "
+            "<b>except for the matters described in Section IV as exceptions</b>. The description uses the carve-out "
+            "method for the subservice organizations listed in Section III."), PageBreak()]
+    S += [P("Section III  Description of the system", "h1"), P("Services provided", "h2"),
+          P("A public demonstration of a payments company: a website and demo store, an AI customer-support chatbot "
+            "with read-only access to a verified demo customer's records, an attack simulator and an AI security "
+            "analyst. All customer and card data is fictional."),
+          P("Principal service commitments and system requirements", "h2"),
+          P("Visitors are told they are dealing with AI; no card numbers are collected; the AI can see only the "
+            "verified customer's own records and cannot change anything; chat text is not stored with IP "
+            "addresses; web logs are deleted after two days; the site is protected and monitored continuously."),
+          P("System components", "h2"),
+          grid([th(["Component", "Description"]),
+                [P("Infrastructure"), P("One Ubuntu VM (production) and one (staging) on Google Cloud, Shielded VM, no service account; two firewall layers; Cloudflare edge.", "small")],
+                [P("Software"), P("Apache, a Python application, PostgreSQL with least-privilege roles, the Gemini API.", "small")],
+                [P("People"), P("One owner holding every role: management, development, operations and security.", "small")],
+                [P("Procedures"), P("Pull-request change control with automated tests and code scanning, scripted deployment, daily patching, alerting and a nightly report.", "small")],
+                [P("Data"), P("Fictional customer, card (last four and token), order and transaction data, reset nightly; guardrail event records; short-lived web logs.", "small")]],
+               [1.3 * inch, W - 1.3 * inch]),
+          P("Subservice organizations (carve-out method)", "h2"),
+          grid([th(["Organization", "Services", "Related criteria"])] + [[P(a, "small"), P(b, "small"), P(c, "small")] for a, b, c in sub],
+               [1.4 * inch, W - 2.6 * inch, 1.2 * inch]),
+          P("Complementary user entity controls", "h2")] + [P("&bull; " + c, "body") for c in cuec] + [PageBreak()]
+    S += [P("Section IV  Trust services criteria, controls, tests and results", "h1"),
+          P("For each criterion: the control the system relies on, the test performed and the result. Tests used "
+            "inquiry, inspection, observation and re-performance, as a service auditor would.")]
+    for g, name in SOC_GROUPS.items():
+        S.append(P(f"{g}  {name}", "h2"))
+        rows = [th(["Criterion", "Control", "Test performed", "Result"])]
+        for c in [c for c in C if c[0].split(".")[0] == g]:
+            res = colored(c[4], soc_color(c[4])) + (f"<br/>{c[5]}" if c[5] else "")
+            rows.append([P(f"<b>{c[0]}</b> {c[1]}", "tiny"), P(f"{c[2]}<br/><font color='#5B6673'>Evidence: </font>{ev(c[6])}", "tiny"),
+                         P(c[3], "tiny"), P(res, "tiny")])
+        S.append(grid(rows, [1.75 * inch, 2.2 * inch, 1.35 * inch, W - 5.3 * inch]))
+    S.append(PageBreak())
+    S += [P("Section V  Management's responses to exceptions", "h1"),
+          grid([th(["Criterion", "Exception", "Management's response"])] +
+               [[P(f"<b>{c[0]}</b>", "small"), P(c[5], "small"), P(resp.get(c[0], ""), "small")] for c in exc],
+               [0.8 * inch, 3.0 * inch, W - 3.8 * inch]),
+          P("Appendix A  Method and definitions", "h1"),
+          P("Criteria: AICPA 2017 Trust Services Criteria for Security, Availability and Confidentiality, with "
+            "revised points of focus (2022); description criteria DC 200. Results: <b>No exceptions noted</b> means "
+            "the control was suitably designed and the test found it operating; <b>Exception noted</b> means a "
+            "control is missing or a test found it not operating; <b>Not tested</b> means the criterion is met by a "
+            "carved-out subservice organization, whose own SOC 2 report a user would rely on. This is a first-party "
+            "readiness assessment, not an examination. Data: docs/assessments/soc-2/assessment.json.", "small")]
+    doc.build(S)
+
+
 # ======================================================================= workbooks
 def workbook(path, sheets):
     from openpyxl import Workbook
@@ -660,6 +920,19 @@ def rmf_xlsx(d, path):
          [6, 9, 30, 45, 40, 25, 40, 50, 30, 9, 30])])
 
 
+def pci_xlsx(d, path):
+    workbook(path, [("Requirements", ["Requirement", "Defined requirement", "Result", "Observation", "Evidence"],
+                     [[r[0], r[1], PR[r[2]][0], r[3], "; ".join(r[4])] for r in d["reqs"]], [10, 60, 18, 80, 45]),
+                    ("Remediation", ["Milestone", "Focus", "Requirements", "Target"], [list(m) for m in d["roadmap"]], [14, 30, 70, 10])])
+
+
+def soc_xlsx(d, path):
+    workbook(path, [("Criteria", ["Criterion", "Description", "Control", "Test performed", "Result", "Exception", "Response", "Evidence"],
+                     [[c[0], c[1], c[2], c[3], c[4], c[5], d["responses"].get(c[0], ""), "; ".join(c[6])] for c in d["criteria"]],
+                     [10, 50, 55, 45, 22, 45, 45, 40]),
+                    ("Subservice organizations", ["Organization", "Services", "Related criteria"], [list(x) for x in d["subservice"]], [22, 70, 22])])
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     iso, rmf, i27 = iso_load(), rmf_load(), i27_load()
@@ -667,9 +940,14 @@ def main():
     iso_xlsx(iso, OUT / ISO_XLSX)
     audit_pdf(i27, OUT / I27_PDF, I27_CFG)
     iso_xlsx(i27, OUT / I27_XLSX)
+    pci, soc = pci_load(), soc_load()
+    pci_pdf(pci, OUT / PCI_PDF)
+    pci_xlsx(pci, OUT / PCI_XLSX)
+    soc_pdf(soc, OUT / SOC_PDF)
+    soc_xlsx(soc, OUT / SOC_XLSX)
     rmf_pdf(rmf, OUT / RMF_PDF)
     rmf_xlsx(rmf, OUT / RMF_XLSX)
-    for n in (ISO_PDF, ISO_XLSX, I27_PDF, I27_XLSX, RMF_PDF, RMF_XLSX):
+    for n in (ISO_PDF, ISO_XLSX, I27_PDF, I27_XLSX, PCI_PDF, PCI_XLSX, SOC_PDF, SOC_XLSX, RMF_PDF, RMF_XLSX):
         print("wrote", OUT / n)
     print("AI RMF overall", f"{rscore([s[2] for s in rmf['subs']]):.0%}")
 

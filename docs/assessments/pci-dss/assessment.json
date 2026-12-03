@@ -1,0 +1,601 @@
+{
+ "reqs": [
+  [
+   "1.1",
+   "Processes and mechanisms for installing and maintaining network security controls are defined and understood.",
+   "IP",
+   "Network security rules are documented with their purpose, and the owner is responsible for them.",
+   [
+    "deploy/gcp-firewall.md"
+   ]
+  ],
+  [
+   "1.2",
+   "Network security controls are configured and maintained.",
+   "IP",
+   "Google Cloud firewall rules in version control; changes go through pull requests.",
+   [
+    "deploy/gcp-firewall.md"
+   ]
+  ],
+  [
+   "1.3",
+   "Network access to and from the cardholder data environment is restricted.",
+   "IP",
+   "The database accepts only local connections from the application; no inbound path from the internet.",
+   [
+    "deploy/gcp-firewall.md",
+    "db/roles.sql"
+   ]
+  ],
+  [
+   "1.4",
+   "Network connections between trusted and untrusted networks are controlled.",
+   "IP",
+   "Web traffic accepted only from Cloudflare's published ranges; SSH only through Google IAP; host firewall as a second layer.",
+   [
+    "deploy/gcp-firewall.md",
+    "deploy/apache-cloudflare.conf"
+   ]
+  ],
+  [
+   "1.5",
+   "Risks to the CDE from computing devices that can connect to both untrusted networks and the CDE are mitigated.",
+   "NIP",
+   "The administrator's workstation reaches the CDE through IAP but has no documented security configuration (firewall, encryption, updates).",
+   []
+  ],
+  [
+   "2.1",
+   "Processes and mechanisms for applying secure configurations are defined and understood.",
+   "IP",
+   "Hardening standards for Apache and SSH are documented in the configuration files themselves.",
+   [
+    "deploy/apache-hardening.conf",
+    "deploy/sshd-hardening.conf"
+   ]
+  ],
+  [
+   "2.2",
+   "System components are configured and managed securely.",
+   "IP",
+   "Version hidden, unsafe methods refused, no directory listings, one primary function per server, configuration applied by script.",
+   [
+    "deploy/apache-hardening.conf",
+    "deploy/update.sh"
+   ]
+  ],
+  [
+   "2.3",
+   "Wireless environments are configured and managed securely.",
+   "NA",
+   "No wireless networks connect to the CDE; the environment is entirely in Google Cloud.",
+   []
+  ],
+  [
+   "3.1",
+   "Processes and mechanisms for protecting stored account data are defined and understood.",
+   "IP",
+   "The card security and privacy policy defines how card data is handled.",
+   [
+    "policies/card-security-and-privacy.md"
+   ]
+  ],
+  [
+   "3.2",
+   "Storage of account data is kept to a minimum.",
+   "IP",
+   "No primary account number is collected or stored: cards exist as the last four digits and a token.",
+   [
+    "db/schema.sql",
+    "policies/card-security-and-privacy.md"
+   ]
+  ],
+  [
+   "3.3",
+   "Sensitive authentication data is not stored after authorization.",
+   "IP",
+   "No track data, card verification codes or PINs are ever collected.",
+   [
+    "db/schema.sql"
+   ]
+  ],
+  [
+   "3.4",
+   "Access to displays of full PAN and the ability to copy PAN is restricted.",
+   "IP",
+   "Only the last four digits exist anywhere; the AI's output filter masks anything resembling a full card number.",
+   [
+    "app/guardrails.py"
+   ]
+  ],
+  [
+   "3.5",
+   "Primary account number is secured wherever it is stored.",
+   "NA",
+   "No PAN is stored.",
+   [
+    "db/schema.sql"
+   ]
+  ],
+  [
+   "3.6",
+   "Cryptographic keys used to protect stored account data are secured.",
+   "NA",
+   "No stored account data is encrypted because none is stored.",
+   []
+  ],
+  [
+   "3.7",
+   "Key management processes cover all aspects of the key life cycle.",
+   "NA",
+   "No keys protect stored account data.",
+   []
+  ],
+  [
+   "4.1",
+   "Processes and mechanisms for protecting cardholder data in transmission are defined and documented.",
+   "IP",
+   "Transport security is documented in the web server configuration.",
+   [
+    "deploy/apache-hardening.conf"
+   ]
+  ],
+  [
+   "4.2",
+   "PAN is protected with strong cryptography during transmission.",
+   "IP",
+   "No PAN is transmitted; all traffic uses TLS with HSTS preload, edge to origin.",
+   [
+    "deploy/apache-hardening.conf"
+   ]
+  ],
+  [
+   "5.1",
+   "Processes and mechanisms for protecting systems from malware are defined and understood.",
+   "NIP",
+   "No anti-malware policy or procedure is documented.",
+   []
+  ],
+  [
+   "5.2",
+   "Malware is prevented, or detected and addressed.",
+   "NIP",
+   "No anti-malware solution runs on the Linux server, and the periodic evaluation required for systems not commonly affected by malware (5.2.3) is not documented.",
+   [
+    "deploy/auto-maintenance.sh"
+   ]
+  ],
+  [
+   "5.3",
+   "Anti-malware mechanisms and processes are active, maintained and monitored.",
+   "NIP",
+   "Follows from 5.2: no mechanism to maintain or monitor.",
+   []
+  ],
+  [
+   "5.4",
+   "Anti-phishing mechanisms protect users against phishing attacks.",
+   "IP",
+   "The only user's email and identity are on Google, with its anti-phishing protection and 2-step verification.",
+   [
+    "README.md"
+   ]
+  ],
+  [
+   "6.1",
+   "Processes and mechanisms for developing and maintaining secure systems and software are defined and understood.",
+   "IP",
+   "Secure development process documented: pull requests, tests, code scanning, staging.",
+   [
+    "deploy/README.md",
+    ".github/workflows/tests.yml"
+   ]
+  ],
+  [
+   "6.2",
+   "Bespoke and custom software is developed securely.",
+   "IP",
+   "Code reviewed by automated tools (CodeQL) before release, secure coding practices, parameterized queries, output escaping.",
+   [
+    ".github/workflows/tests.yml",
+    "app/db.py"
+   ]
+  ],
+  [
+   "6.3",
+   "Security vulnerabilities are identified and addressed.",
+   "IP",
+   "Dependabot and CodeQL on every change; operating system security patches installed daily.",
+   [
+    "deploy/auto-maintenance.sh"
+   ]
+  ],
+  [
+   "6.4",
+   "Public-facing web applications are protected against attacks.",
+   "IP",
+   "Cloudflare web protection in front of the site; 100 live attacks test the protections. No payment page exists (6.4.3 not applicable).",
+   [
+    "deploy/apache-cloudflare.conf",
+    "app/cipher/attacks.py"
+   ]
+  ],
+  [
+   "6.5",
+   "Changes to all system components are managed securely.",
+   "CCW",
+   "Change control, testing and separate environments are in place. Roles cannot be separated between pre-production and production (6.5.4) with one person; a compensating control is documented in Appendix B.",
+   [
+    ".github/workflows/tests.yml",
+    "deploy/staging.md"
+   ]
+  ],
+  [
+   "7.1",
+   "Processes and mechanisms for restricting access by business need to know are defined and understood.",
+   "IP",
+   "Access model documented in the database roles and the AI policy.",
+   [
+    "db/roles.sql",
+    "policies/ai-assistant-policy.md"
+   ]
+  ],
+  [
+   "7.2",
+   "Access to system components and data is appropriately defined and assigned.",
+   "IP",
+   "Each function has its own least-privilege database role; the AI sees only the verified customer's records.",
+   [
+    "db/roles.sql",
+    "app/tools.py"
+   ]
+  ],
+  [
+   "7.3",
+   "Access to system components and data is managed via an access control system.",
+   "IP",
+   "Database role permissions and IAP enforce access, default deny.",
+   [
+    "db/roles.sql",
+    "deploy/gcp-firewall.md"
+   ]
+  ],
+  [
+   "8.1",
+   "Processes and mechanisms for identifying users and authenticating access are defined and understood.",
+   "IP",
+   "Identity and authentication approach documented.",
+   [
+    "README.md"
+   ]
+  ],
+  [
+   "8.2",
+   "User identification and accounts are strictly managed throughout the account life cycle.",
+   "IP",
+   "One named administrator account; no shared or generic accounts.",
+   [
+    "README.md"
+   ]
+  ],
+  [
+   "8.3",
+   "Strong authentication for users and administrators is established and managed.",
+   "IP",
+   "Google identity with 2-step verification; SSH keys only.",
+   [
+    "deploy/sshd-hardening.conf"
+   ]
+  ],
+  [
+   "8.4",
+   "Multi-factor authentication is implemented to secure access into the CDE.",
+   "IP",
+   "All administrative access passes Google IAP with 2-step verification.",
+   [
+    "deploy/gcp-firewall.md"
+   ]
+  ],
+  [
+   "8.5",
+   "MFA systems are configured to prevent misuse.",
+   "IP",
+   "Google's 2-step verification cannot be bypassed by the administrator account.",
+   [
+    "README.md"
+   ]
+  ],
+  [
+   "8.6",
+   "Use of application and system accounts and their authentication factors is strictly managed.",
+   "IP",
+   "Service accounts are database roles with no interactive login; secrets only in the server's environment file.",
+   [
+    "db/roles.sql",
+    "app/config.py"
+   ]
+  ],
+  [
+   "9.1",
+   "Processes and mechanisms for restricting physical access are defined and understood.",
+   "IP",
+   "Physical security is Google Cloud's, relied on through its PCI DSS attestation.",
+   [
+    "deploy/README.md"
+   ]
+  ],
+  [
+   "9.2",
+   "Physical access controls manage entry into facilities containing cardholder data.",
+   "IP",
+   "Inherited from Google Cloud data centers.",
+   [
+    "deploy/README.md"
+   ]
+  ],
+  [
+   "9.3",
+   "Physical access for personnel and visitors is authorized and managed.",
+   "IP",
+   "Inherited from Google Cloud data centers.",
+   [
+    "deploy/README.md"
+   ]
+  ],
+  [
+   "9.4",
+   "Media with cardholder data is securely stored, accessed, distributed and destroyed.",
+   "IP",
+   "No removable media; cloud storage media sanitized by Google.",
+   [
+    "deploy/README.md"
+   ]
+  ],
+  [
+   "9.5",
+   "Point-of-interaction devices are protected from tampering and substitution.",
+   "NA",
+   "No card-present terminals.",
+   []
+  ],
+  [
+   "10.1",
+   "Processes and mechanisms for logging and monitoring are defined and documented.",
+   "IP",
+   "Logging and retention are documented in the data retention policy and log rotation configuration.",
+   [
+    "policies/data-retention.md",
+    "deploy/logrotate-apache2"
+   ]
+  ],
+  [
+   "10.2",
+   "Audit logs support detection of anomalies and forensic analysis of events.",
+   "NIP",
+   "Web, authentication and guardrail events are logged, but individual access to card records through the AI's lookup tools is not written to an audit trail with all 10.2.2 fields.",
+   [
+    "app/db.py"
+   ]
+  ],
+  [
+   "10.3",
+   "Audit logs are protected from destruction and unauthorized modification.",
+   "NIP",
+   "Logs are stored on the server they describe, without integrity protection or an off-server copy.",
+   [
+    "deploy/logrotate-apache2"
+   ]
+  ],
+  [
+   "10.4",
+   "Audit logs are reviewed to identify anomalies or suspicious activity.",
+   "IP",
+   "Security events reviewed daily through the nightly report, with real-time alerts.",
+   [
+    "app/report.py",
+    "app/alerts.py"
+   ]
+  ],
+  [
+   "10.5",
+   "Audit log history is retained and available for analysis.",
+   "NIP",
+   "Logs are kept two days; PCI DSS requires 12 months, with three months immediately available.",
+   [
+    "deploy/logrotate-apache2"
+   ]
+  ],
+  [
+   "10.6",
+   "Time synchronization supports consistent time across all systems.",
+   "IP",
+   "Default Google Cloud time synchronization.",
+   [
+    "deploy/README.md"
+   ]
+  ],
+  [
+   "10.7",
+   "Failures of critical security control systems are detected, reported and responded to promptly.",
+   "NIP",
+   "Service failures are visible, but there is no specific detection and alert if logging, the firewall or other security controls stop working.",
+   []
+  ],
+  [
+   "11.1",
+   "Processes and mechanisms for regularly testing security are defined and understood.",
+   "NIP",
+   "No security testing policy or schedule is documented.",
+   []
+  ],
+  [
+   "11.2",
+   "Wireless access points are identified and monitored.",
+   "NA",
+   "The CDE is entirely in Google Cloud with no wireless; documented here as the justification.",
+   []
+  ],
+  [
+   "11.3",
+   "External and internal vulnerabilities are regularly identified, prioritized and addressed.",
+   "NIP",
+   "Independent scans were run once; no quarterly internal scans and no quarterly external scans by an Approved Scanning Vendor.",
+   [
+    "docs/scans/"
+   ]
+  ],
+  [
+   "11.4",
+   "Penetration testing is regularly performed and exploitable weaknesses are corrected.",
+   "NIP",
+   "The scripted attack simulator runs 100 attacks, but no penetration test following a defined methodology by a qualified tester has been performed.",
+   [
+    "app/cipher/attacks.py"
+   ]
+  ],
+  [
+   "11.5",
+   "Network intrusions and unexpected file changes are detected and responded to.",
+   "NIP",
+   "Intrusion attempts are detected at the edge and in the application, but no change-detection mechanism monitors critical files (11.5.2).",
+   [
+    "app/cipher/detect.py"
+   ]
+  ],
+  [
+   "11.6",
+   "Unauthorized changes on payment pages are detected and responded to.",
+   "NA",
+   "No payment page: cards are never entered on the site.",
+   [
+    "site/checkout.html"
+   ]
+  ],
+  [
+   "12.1",
+   "A comprehensive information security policy is known and current.",
+   "NIP",
+   "No top-level information security policy; topic policies only.",
+   [
+    "policies/"
+   ]
+  ],
+  [
+   "12.2",
+   "Acceptable use policies for end-user technologies are defined and implemented.",
+   "NIP",
+   "Acceptable use is defined for AI tools only, not for other end-user technologies.",
+   [
+    "docs/governance/ai-acceptable-use-standard.md"
+   ]
+  ],
+  [
+   "12.3",
+   "Risks to the CDE are formally identified, evaluated and managed.",
+   "NIP",
+   "Risks are assessed in the CSF assessment, but the targeted risk analyses required for flexible-frequency requirements (12.3.1) are not performed.",
+   [
+    "site/assessments/nist-csf-2-assessment-report.pdf"
+   ]
+  ],
+  [
+   "12.4",
+   "PCI DSS compliance is managed.",
+   "IP",
+   "The owner (executive management) is responsible for PCI DSS compliance.",
+   [
+    "docs/standards/pci-dss.md"
+   ]
+  ],
+  [
+   "12.5",
+   "PCI DSS scope is documented and validated.",
+   "IP",
+   "Scope, data flows and system components are documented in this report and the deployment documentation.",
+   [
+    "deploy/README.md"
+   ]
+  ],
+  [
+   "12.6",
+   "Security awareness education is an ongoing activity.",
+   "NIP",
+   "No security awareness program or records.",
+   []
+  ],
+  [
+   "12.7",
+   "Personnel are screened to reduce insider-threat risk.",
+   "NA",
+   "No personnel beyond the owner.",
+   []
+  ],
+  [
+   "12.8",
+   "Risk from third-party service provider relationships is managed.",
+   "NIP",
+   "Service providers are listed, but there are no written acknowledgments of responsibility and their PCI DSS status is not monitored annually.",
+   [
+    "deploy/README.md"
+   ]
+  ],
+  [
+   "12.9",
+   "Third-party service providers support their customers' PCI DSS compliance.",
+   "NA",
+   "Assessed as a merchant, not a service provider.",
+   []
+  ],
+  [
+   "12.10",
+   "Suspected and confirmed security incidents are responded to immediately.",
+   "NIP",
+   "No incident response plan meeting 12.10.1 (roles, communication, card brand notification, recovery) and no annual test.",
+   [
+    "app/cipher/detect.py"
+   ]
+  ]
+ ],
+ "ccw": {
+  "req": "6.5.4 Roles and functions are separated between production and pre-production environments to provide accountability such that only reviewed and approved changes are deployed.",
+  "constraint": "Tucker Payment Processing has one person, who develops, tests and deploys every change. Separating roles is not possible.",
+  "objective": "Prevent unreviewed or unapproved changes from reaching production.",
+  "risk": "A mistaken or malicious change could be deployed by the same person who wrote it.",
+  "controls": "Every change must pass the full automated test suite, CodeQL code scanning, secret scanning and dependency checks in GitHub before it can be merged; changes deploy to a separate staging server first; production is updated only by one scripted command that applies the repository state; the public repository makes every change visible and permanent.",
+  "validation": "Pull request history and CI results reviewed for the assessment period: no change reached main without passing checks.",
+  "maintenance": "CI configuration is in version control; any change to it is itself a reviewed change. To be reassessed when a second person joins."
+ },
+ "roadmap": [
+  [
+   "Milestone 1-2",
+   "Policies and incident response",
+   "12.1, 12.10, 5.1, 11.1",
+   "30 days"
+  ],
+  [
+   "Milestone 3",
+   "Logging and retention",
+   "10.2, 10.3, 10.5, 10.7",
+   "90 days"
+  ],
+  [
+   "Milestone 4",
+   "Vulnerability management and testing",
+   "11.3 (quarterly internal and ASV scans), 11.4 (penetration test), 11.5 (file change detection), 5.2/5.3 (anti-malware or documented evaluation)",
+   "90 days"
+  ],
+  [
+   "Milestone 5",
+   "Risk and third parties",
+   "12.3 (targeted risk analyses), 12.8 (TPSP acknowledgments and annual monitoring)",
+   "90 days"
+  ],
+  [
+   "Milestone 6",
+   "People and endpoints",
+   "12.6 (awareness program), 12.2 (end-user acceptable use), 1.5 (administrator workstation configuration)",
+   "30 days"
+  ]
+ ]
+}
