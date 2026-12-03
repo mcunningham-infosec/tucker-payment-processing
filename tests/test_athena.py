@@ -109,3 +109,12 @@ def test_every_policy_governance_and_standards_page_has_athena_on_the_right():
         assert "assets/chat.js" in text and "assets/athena.css" in text, p.name
     for p in ("index.html", "treats.html", "checkout.html"):
         assert 'data-chat-page="athena"' not in (SITE / p).read_text(encoding="utf-8")
+
+
+def test_athena_replies_are_plain_text():
+    """The chat shows plain text, so Markdown the model adds is removed before the visitor sees it."""
+    llm = FakeLLM([ModelTurn(text="- **AI-004 AI GRC analyst:** answers questions.\n*(AI Use-Case Inventory, AI-004)*",
+                             tokens_in=5, tokens_out=5)])
+    r = handle_message(Session(id="ath7"), "What is AI-004?", llm, None, "athena")
+    assert "*" not in r["reply"] and r["reply"].startswith("- AI-004 AI GRC analyst: answers")
+    assert "never use Markdown" in chat.ATHENA_PROMPT
