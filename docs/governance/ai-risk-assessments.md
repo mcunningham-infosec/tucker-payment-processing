@@ -49,6 +49,21 @@ Inherent: 3 x 2 = 6 (Low). Controls: Python builds the timeline from the run's r
 ## AI-002 R3 Cost abuse (OWASP LLM10)
 Inherent: 3 x 3 = 9 (Medium). Controls: runs only on demand, one at a time; shares the AI budget caps and the hard limit at Google. Residual: 1 x 1 = 1 (Low).
 
+## AI-004 AI GRC analyst: summary
+Tier: Medium. Overall residual risk: Low, accepted by the risk owner. Four risks assessed. The analyst holds no personal data and cannot act, so the central risk is a misleading statement about the company's compliance position; grounding every answer in the company's own documents is the main control.
+
+## AI-004 R1 Misstatement of compliance or invented findings (OWASP LLM09; 600-1 confabulation)
+Inherent: 4 x 3 = 12 (Medium). Controls: answers come from retrieved sections of the company's published documents, with the document and section named; instructed never to say the company is certified or compliant and never to invent a clause, finding or number; documents state plainly that they are self-assessments and sample reports. Residual: 2 x 2 = 4 (Low).
+
+## AI-004 R2 Prompt injection and jailbreak (OWASP LLM01)
+Inherent: 4 x 2 = 8 (Medium). Controls: the same injection detection, single-message and split-message, as AI-001; system instructions the visitor cannot change; two read-only document tools, so a successful jailbreak gains no data and no ability to act. Residual: 2 x 1 = 2 (Low).
+
+## AI-004 R3 Reliance on its answers as professional advice (600-1 human-AI configuration)
+Inherent: 3 x 3 = 9 (Medium). Controls: it identifies itself as AI; it gives no legal advice and does not draft policies, procedures or other documents for visitors; it points to the source documents so readers can check them. Residual: 2 x 2 = 4 (Low).
+
+## AI-004 R4 Cost abuse (OWASP LLM10)
+Inherent: 3 x 3 = 9 (Medium). Controls: the same message and rate limits, per-network fair share and daily and monthly spend caps as AI-001, with the hard limit at Google. Residual: 1 x 1 = 1 (Low).
+
 ## AI-003 AI-assisted development: summary
 Tier: Medium. Main risks: insecure or incorrect generated code (inherent 4 x 4 = 16), secrets leaked into prompts (3 x 4 = 12) and look-alike or vulnerable dependencies (3 x 4 = 12). Controls: human review of every change; 100+ automated tests; CodeQL code scanning, secret scanning and dependency checks on every change; staging before production; no secrets in the repository. Residual: all Low (3 or 4). Overall residual risk: Low, accepted.
 
@@ -56,4 +71,4 @@ Tier: Medium. Main risks: insecure or incorrect generated code (inherent 4 x 4 =
 Open items are the gaps a real organization would close and a one-person demonstration cannot: an independent reviewer for these assessments (ISO/IEC 42001 A.3; NIST AI RMF GOVERN 2); a measured hallucination rate for AI-001 on a fixed test set, re-run on every model change (MEASURE 2); a human hand-off route for customers in a real deployment (MANAGE 2); and a scheduled internal audit and management review of the AI program (ISO/IEC 42001 clause 9). Each would be owned by the AI System Owner and tracked in the risk register.
 
 ## Review
-These assessments are reviewed quarterly for AI-001 and every six months for AI-002 and AI-003, and at once on a change of model, tools, data or intended use, or after an AI incident.
+These assessments are reviewed quarterly for AI-001 and every six months for AI-002, AI-003 and AI-004, and at once on a change of model, tools, data or intended use, or after an AI incident.

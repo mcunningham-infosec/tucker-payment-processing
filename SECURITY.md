@@ -15,7 +15,7 @@ could do with it. You'll get an acknowledgement, and fixes are credited in the c
 
 ## Scope
 
-In scope: the website and its API, the AI guardrails around Tucker and the AI SOC Squirrel (including prompt
+In scope: the website and its API, the AI guardrails around Tucker, Albert (the AI SOC Analyst) and Athena (the AI GRC Analyst) (including prompt
 injection that gets around them), and the code and server configuration in this repository.
 
 Out of scope: denial of service and volume testing, social engineering and third-party services

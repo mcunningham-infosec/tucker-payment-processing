@@ -2,7 +2,7 @@
 runner.py - plays Cipher's attack list against this site and records what happened, step by step.
 
 One run at a time (a lock), a hard time limit, and a request cap. The page polls the run's progress, so
-the three boxes (Cipher's Attack, Tucker's Defense, AI SOC Squirrel) fill in live.
+the three boxes (Cipher's Attack, Tucker's Defense, Albert, AI SOC Analyst) fill in live.
 Runs are kept in memory only, for one hour, and hold no visitor data beyond their own results.
 
 Tucker Payment Processing by Michael Cunningham. (c) 2026. Built with AI-assisted development.
