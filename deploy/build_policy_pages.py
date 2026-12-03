@@ -157,6 +157,13 @@ def index_page(items) -> str:
       <ul class="links policy-list">
 {rows}
       </ul>
+    </section>
+    <section class="card intro">
+      <h2>Behind the policies: the AI governance program</h2>
+      <p>The internal documents that decide which AI the company builds, buys and uses, and how its risks are managed:
+        the AI governance policy, acceptable use standard, approved tools list, AI use-case inventory, intake and
+        risk tiering procedure and AI risk assessments.</p>
+      <p><a class="scan-all" href="governance.html">See the AI governance program</a></p>
     </section>"""
     return page("AI Policies", "The AI and company policies of Tucker Payment Processing (a fictional company).", body, "policies.html")
 
