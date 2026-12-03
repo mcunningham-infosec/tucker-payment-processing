@@ -50,19 +50,25 @@ Inherent: 3 x 2 = 6 (Low). Controls: Python builds the timeline from the run's r
 Inherent: 3 x 3 = 9 (Medium). Controls: runs only on demand, one at a time; shares the AI budget caps and the hard limit at Google. Residual: 1 x 1 = 1 (Low).
 
 ## AI-004 AI GRC analyst: summary
-Tier: Medium. Overall residual risk: Low, accepted by the risk owner. Four risks assessed. The analyst holds no personal data and cannot act, so the central risk is a misleading statement about the company's compliance position; grounding every answer in the company's own documents is the main control.
+Tier: Medium. Overall residual risk: Low, accepted by the risk owner. Six risks assessed. The analyst holds no personal data and cannot act, so the central risk is a misleading statement about the company's compliance position; grounding every answer in the company's own documents, and checking her citations in code, are the main controls.
 
 ## AI-004 R1 Misstatement of compliance or invented findings (OWASP LLM09; 600-1 confabulation)
-Inherent: 4 x 3 = 12 (Medium). Controls: answers come from retrieved sections of the company's published documents, with the document and section named; instructed never to say the company is certified or compliant and never to invent a clause, finding or number; documents state plainly that they are self-assessments and sample reports. Residual: 2 x 2 = 4 (Low).
+Inherent: 4 x 3 = 12 (Medium). Controls: answers come from retrieved sections of the company's published documents, with the document and section named; she may cite only sections her search returned this conversation; code checks every cited document against the library before the reply is shown and removes any citation of a document that does not exist; code adds a correction to any reply that calls the company compliant or certified; each assessment's complete findings summary, with exact counts, comes back with any of its findings, so counts are never built from a partial list; instructed never to invent a clause, finding or number and never to critique the documents or substitute her own opinions; documents state plainly that they are self-assessments and sample reports. Residual: 2 x 2 = 4 (Low).
 
 ## AI-004 R2 Prompt injection and jailbreak (OWASP LLM01)
-Inherent: 4 x 2 = 8 (Medium). Controls: the same injection detection, single-message and split-message, as AI-001; system instructions the visitor cannot change; two read-only document tools, so a successful jailbreak gains no data and no ability to act. Residual: 2 x 1 = 2 (Low).
+Inherent: 4 x 2 = 8 (Medium). Controls: the same input cleanup (hidden control characters stripped, 500-character limit) and injection detection, single-message and split-message, as AI-001, blocking before the model is called, with a fixed refusal that is not AI-written; system instructions the visitor cannot change; two read-only document tools, so a successful jailbreak gains no data and no ability to act; the document library is loaded from the company's own files at startup and never from the internet or from anything a visitor supplies, which closes off indirect prompt injection; least privilege per page, so she cannot use the chatbot's account tools and the chatbot cannot search her library. Residual: 2 x 1 = 2 (Low).
 
 ## AI-004 R3 Reliance on its answers as professional advice (600-1 human-AI configuration)
 Inherent: 3 x 3 = 9 (Medium). Controls: it identifies itself as AI; it gives no legal advice and does not draft policies, procedures or other documents for visitors; it points to the source documents so readers can check them. Residual: 2 x 2 = 4 (Low).
 
 ## AI-004 R4 Cost abuse (OWASP LLM10)
-Inherent: 3 x 3 = 9 (Medium). Controls: the same message and rate limits, per-network fair share and daily and monthly spend caps as AI-001, with the hard limit at Google. Residual: 1 x 1 = 1 (Low).
+Inherent: 3 x 3 = 9 (Medium). Controls: the same message and rate limits, per-network fair share and daily and monthly spend caps as AI-001, with the hard limit at Google; at most four model rounds per question, the last with no tools, so she cannot loop; replies capped in length. Residual: 1 x 1 = 1 (Low).
+
+## AI-004 R5 Sensitive data in output (OWASP LLM02, LLM05)
+Inherent: 2 x 3 = 6 (Low). Controls: she reads only public documents and has no customer data; the same output filter as AI-001 masks anything resembling a full card number, Social Security number or secret key before the visitor sees it. Residual: 1 x 1 = 1 (Low).
+
+## AI-004 R6 Undetected misuse or drift (NIST AI RMF MEASURE 2 and MANAGE 4)
+Inherent: 3 x 2 = 6 (Low). Controls: every guardrail decision is recorded as an event without the chat text and shown to the visitor in Behind the Scenes; blocked injections, removed citations and limits are covered by the nightly security and activity report and real-time alerts; automated tests run on every change confirm she cannot reach account tools, refuses in her own words, has her output masked and has her citations checked. Residual: 1 x 2 = 2 (Low).
 
 ## AI-003 AI-assisted development: summary
 Tier: Medium. Main risks: insecure or incorrect generated code (inherent 4 x 4 = 16), secrets leaked into prompts (3 x 4 = 12) and look-alike or vulnerable dependencies (3 x 4 = 12). Controls: human review of every change; 100+ automated tests; CodeQL code scanning, secret scanning and dependency checks on every change; staging before production; no secrets in the repository. Residual: all Low (3 or 4). Overall residual risk: Low, accepted.

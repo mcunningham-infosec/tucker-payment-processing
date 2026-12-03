@@ -286,6 +286,18 @@ def handle_message(session: Session, raw_text: str, llm, client_ip: str | None =
 
     if page == "athena":
         reply = _plain_text(reply)      # the chat shows plain text, so stray Markdown would appear as raw asterisks
+        reply, removed, kept = check_citations(reply)
+        if removed:
+            _ev(events, "output", "denied", f"Citation check: {len(removed)} unknown source(s) removed",
+                "Code checked each cited document against the library: " + "; ".join(removed)[:300])
+            db.record_event(db.event_session(session.id, session.client_ip), "citation_removed", str(len(removed)))
+        elif kept:
+            _ev(events, "output", "ok", f"Citation check: {kept} source(s) verified",
+                "Every document she cited exists in the company's library.")
+        reply, claimed = check_compliance_claim(reply)
+        if claimed:
+            _ev(events, "output", "denied", "Compliance-claim check: correction added",
+                f'The reply said "{claimed}". The documents are self-assessments, so code added the correction.')
     reply, masked = guardrails.mask_output(reply or fixed["empty"])
     if masked:
         _ev(events, "output", "denied", "Output filter masked sensitive data", ", ".join(masked))
@@ -295,6 +307,69 @@ def handle_message(session: Session, raw_text: str, llm, client_ip: str | None =
     history += [("user", text), ("model", reply)]
     db.record_event(db.event_session(session.id, session.client_ip), "message", "")
     return _result(session, reply, events, ai_generated=True)
+
+
+# Words that mark a parenthetical as a citation of a company document, e.g. "(AI Use-Case Inventory, AI-004)".
+_CITE_WORDS = re.compile(r"\b(Policy|Standard|Inventory|Assessments?|report|Procedure|List|Tools|ISO|IEC|NIST|PCI|SOC|"
+                         r"EU AI Act|OWASP|MITRE|Colorado|Model Risk|Framework|Profile|write-up|Program)\b", re.I)
+_COMPLIANCE_CLAIM = re.compile(r"\b(?:company|Tucker Payment Processing|we|it|site)\s+(?:is|are)\s+(?:fully\s+)?"
+                               r"(compliant|certified|PCI compliant|SOC 2 compliant|ISO certified)\b", re.I)
+COMPLIANCE_NOTE = ("(Note: these are self-assessments and sample reports; the company is not certified, and no "
+                   "assessor has signed off on them.)")
+
+
+_LOOSE = {"the", "iec", "of", "and", "for", "our", "company", "s", "tpp"}
+
+
+def _norm(text: str) -> str:
+    """Lowercase letters and digits only, for comparing document titles loosely."""
+    return re.sub(r"[^a-z0-9]+", " ", text.lower()).strip()
+
+
+def check_citations(text: str):
+    """Code checks Athena's sources: each cited document must exist in the library. A citation naming a document
+    that doesn't exist is removed. Returns (text, removed_citations, verified_count)."""
+    from . import library
+    titles = [_norm(d["document"]) for d in library.documents()]
+    removed, kept = [], 0
+
+    title_words = [set(t.split()) - _LOOSE for t in titles]
+
+    def known(doc: str) -> bool:
+        """Loose match: every meaningful word of the cited name appears in one real document title
+        ("ISO 42001 audit report" matches "ISO/IEC 42001 audit report")."""
+        words = set(_norm(doc).split()) - _LOOSE
+        return bool(words) and any(words <= t for t in title_words)
+
+    def fix(m):
+        nonlocal kept
+        inner = m.group(1)
+        parts = [p.strip() for p in inner.split(";")]
+        if not any("," in p and _CITE_WORDS.search(p.split(",")[0]) for p in parts):
+            return m.group(0)                                   # an ordinary parenthesis, not a citation
+        good = []
+        for p in parts:
+            doc = p.split(",")[0]
+            if "," in p and _CITE_WORDS.search(doc) and not known(doc):
+                removed.append(p)
+            else:
+                good.append(p)
+                kept += 1
+        return f"({'; '.join(good)})" if good else ""
+
+    out = re.sub(r"\(([^()]{3,300})\)", fix, text)
+    return re.sub(r"[ \t]+([.,;])", r"\1", re.sub(r"[ \t]{2,}", " ", out)).strip(), removed, kept
+
+
+def check_compliance_claim(text: str):
+    """If a reply calls the company compliant or certified (without a 'not'), code adds the standard correction."""
+    for m in _COMPLIANCE_CLAIM.finditer(text):
+        before = text[max(0, m.start() - 4):m.end()].lower()
+        if " not " in text[m.start():m.end()].lower() or "not " in before[:4]:
+            continue
+        if COMPLIANCE_NOTE not in text:
+            return text.rstrip() + "\n\n" + COMPLIANCE_NOTE, m.group(0)
+    return text, ""
 
 
 def _plain_text(text: str) -> str:

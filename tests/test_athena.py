@@ -170,3 +170,34 @@ def test_athena_cites_only_retrieved_sources():
     """Live probe: she once cited a section that doesn't exist. She may cite only what search_library returned."""
     assert "Only cite a document and section that came back from search_library" in chat.ATHENA_PROMPT
     assert "the owl is just your picture" in chat.ATHENA_PROMPT
+
+
+def test_code_removes_citations_of_documents_that_do_not_exist():
+    """Code checks her sources: a made-up document is removed; real ones (even shortened) stay."""
+    from app.chat import check_citations
+    text, removed, kept = check_citations(
+        "Four systems (AI Use-Case Inventory, AI-004). Written by Michael (AI Governance Program, Document History). "
+        "Two majors (ISO 42001 audit report, NC-01; Imaginary Policy, Section 9). Use it (for example, MAP 1).")
+    assert "Document History" not in text and "Imaginary Policy" not in text
+    assert "(AI Use-Case Inventory, AI-004)" in text and "(ISO 42001 audit report, NC-01)" in text
+    assert "(for example, MAP 1)" in text and len(removed) == 2 and kept == 2
+    for d in library.documents():                      # every real document title passes
+        assert check_citations(f"x ({d['document']}, Overview).")[1] == []
+
+
+def test_code_corrects_a_compliance_claim():
+    """If a reply calls the company compliant or certified, code adds the correction; 'not compliant' is left alone."""
+    from app.chat import COMPLIANCE_NOTE, check_compliance_claim
+    text, claim = check_compliance_claim("Tucker Payment Processing is PCI compliant.")
+    assert claim and text.endswith(COMPLIANCE_NOTE)
+    assert check_compliance_claim("The company is not certified or compliant.") == \
+        ("The company is not certified or compliant.", "")
+
+
+def test_citation_and_claim_checks_run_on_athenas_replies():
+    """End to end: the checks run on her reply and show up in Behind the Scenes."""
+    llm = FakeLLM([ModelTurn(text="The company is certified (Made Up Standard, Clause 1).", tokens_in=5, tokens_out=5)])
+    r = handle_message(Session(id="ath9"), "Are you certified?", llm, None, "athena")
+    assert "Made Up Standard" not in r["reply"] and chat.COMPLIANCE_NOTE in r["reply"]
+    labels = [e["label"] for e in r["events"]]
+    assert any("Citation check" in x for x in labels) and any("Compliance-claim check" in x for x in labels)
