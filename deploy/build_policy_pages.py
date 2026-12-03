@@ -109,7 +109,7 @@ ATHENA = """  <aside class="athena" aria-label="Ask Athena, the AI GRC Analyst">
         </div>
       </form>
     </section>
-    <details class="bts">
+    <details class="bts" open>
       <summary>Behind the Scenes</summary>
       <p class="bts-intro" id="bts-intro">Every guardrail your question passes through appears here.</p>
       <ol class="steps" id="steps"></ol>

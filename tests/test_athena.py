@@ -118,3 +118,21 @@ def test_athena_replies_are_plain_text():
     r = handle_message(Session(id="ath7"), "What is AI-004?", llm, None, "athena")
     assert "*" not in r["reply"] and r["reply"].startswith("- AI-004 AI GRC analyst: answers")
     assert "never use Markdown" in chat.ATHENA_PROMPT
+
+
+def test_athena_always_answers_after_her_last_search():
+    """If she keeps searching, her last round has no tools, so she must answer instead of 'couldn't complete'."""
+    from app.config import SETTINGS
+    seen = []
+
+    class Counting(FakeLLM):
+        def generate(self, system_prompt, messages, tool_declarations):
+            seen.append((len(tool_declarations), "used all your searches" in system_prompt))
+            return super().generate(system_prompt, messages, tool_declarations)
+
+    n = SETTINGS.max_tool_rounds
+    turns = [ModelTurn(tool_calls=[("search_library", {"query": f"audit {i}"})], tokens_in=5, tokens_out=5) for i in range(n)]
+    turns.append(ModelTurn(text="The audit found two major nonconformities (ISO/IEC 42001 audit report).", tokens_in=5, tokens_out=5))
+    r = handle_message(Session(id="ath8"), "Compare every audit's findings", Counting(turns), None, "athena")
+    assert "two major nonconformities" in r["reply"]
+    assert seen[-1] == (0, True) and all(k == 2 and not last for k, last in seen[:-1])

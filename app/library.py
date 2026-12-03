@@ -27,6 +27,8 @@ _WORD = re.compile(r"[a-z0-9]+(?:\.[0-9]+)*")      # keeps clause numbers like 9
 _STOP = set("a an and are as at be by can do does for from how i if in is it its my of on or our "
             "the their they this to was we what when where which who why will with you your about tell "
             "me please any there".split())
+_SAME = {"find": "finding", "found": "finding", "result": "finding", "issue": "finding", "gap": "finding",
+         "nc": "nonconformity", "nonconformitie": "nonconformity"}   # a few words people use for the same thing
 MAX_SECTION_CHARS = 1400                            # each section handed to the AI is capped (cost and focus)
 
 ASSESSMENT_TITLES = {
@@ -47,7 +49,8 @@ def _tokens(text: str):
     """Lowercase words (and clause numbers) minus common stop-words."""
     words = [w for w in _WORD.findall(text.lower()) if w not in _STOP]
     # Light stemming so "exceptions" finds "exception" and "audits" finds "audit" (but "access" stays put).
-    return [w[:-1] if len(w) > 4 and w.endswith("s") and not w.endswith("ss") else w for w in words]
+    words = [w[:-1] if len(w) > 4 and w.endswith("s") and not w.endswith("ss") else w for w in words]
+    return [_SAME.get(w, w) for w in words]
 
 
 def _markdown_sections(path: Path, kind: str):
@@ -101,6 +104,17 @@ def _assessment_sections(folder: Path):
             if path.parent.name == "soc-2":                            # criteria with exceptions
                 items += [("Criterion", c) for c in data.get("criteria", [])
                           if len(c) > 4 and "no exception" not in str(c[4]).lower()]
+        heads = []
+        for label, item in items:
+            if isinstance(item, dict):
+                heads.append(" ".join(str(item.get(k, "")) for k in ("id", "grade", "risk", "title", "clause") if item.get(k)))
+            elif label in ("Requirement", "Criterion"):          # PCI not in place, SOC 2 exceptions
+                heads.append(f"{item[0]} {str(item[1])[:90]}")
+        if heads:      # one overview section, so "what did the audit find?" lands on the whole list first
+            out.append({"document": title, "kind": "assessment", "section": "Summary of findings",
+                        "text": f"What the {title} found: {len(heads)} findings, exceptions, requirements not in place "
+                                "and opportunities for improvement. "
+                                + "; ".join(heads) + "."})
         for label, item in items:
             if isinstance(item, dict):
                 head = " ".join(str(item.get(k, "")) for k in ("id", "grade", "risk", "title", "clause") if item.get(k))
@@ -129,6 +143,10 @@ SECTIONS = _load()
 _COUNTS = [Counter(_tokens(s["document"] + " " + s["section"] + " " + s["text"])) for s in SECTIONS]
 _DF = Counter(w for c in _COUNTS for w in c)
 _IDF = {w: math.log((1 + len(SECTIONS)) / (1 + df)) + 1 for w, df in _DF.items()}
+_HEADS = [Counter(_tokens(s["document"] + " " + s["section"])) for s in SECTIONS]
+_LENGTHS = [sum(c.values()) for c in _COUNTS]
+_AVG = sum(_LENGTHS) / max(1, len(_LENGTHS))
+_K1, _B = 1.2, 0.75
 
 
 def documents():
@@ -142,14 +160,20 @@ def documents():
 
 
 def search(query: str, top_k: int = 4):
-    """Return up to top_k best-matching sections (document, kind, section, text, score)."""
-    q = _tokens(query)
+    """Return up to top_k best-matching sections (document, kind, section, text, score).
+    Scoring is BM25, the standard keyword-ranking formula: repeated words count with diminishing returns and
+    long sections don't win just by being long. Words in the document title or section heading count again,
+    so "ISO 42001 audit findings" lands on the 42001 audit report, not on every page that mentions an audit."""
+    q = set(_tokens(query))
     scored = []
-    for s, counts in zip(SECTIONS, _COUNTS, strict=True):
-        # Words in the document title or section heading count double: "ISO 42001 internal audit" should
-        # land on the 42001 audit report's clause 9.2, not on every page that mentions an audit.
-        head = Counter(_tokens(s["document"] + " " + s["section"]))
-        score = sum((counts[w] + head[w]) * _IDF.get(w, 0) for w in q)
+    for s, counts, head, length in zip(SECTIONS, _COUNTS, _HEADS, _LENGTHS, strict=True):
+        score = 0.0
+        for w in q:
+            tf = counts[w]
+            if tf:
+                score += _IDF.get(w, 0) * tf * (_K1 + 1) / (tf + _K1 * (1 - _B + _B * length / _AVG))
+            if head[w]:
+                score += _IDF.get(w, 0) * 1.5
         if score > 0:
             scored.append((score, s))
     scored.sort(key=lambda x: -x[0])
