@@ -1,0 +1,1201 @@
+{
+ "clauses": [
+  [
+   "4.1",
+   "Understanding the organization and its context",
+   "C",
+   "External and internal issues are determined: a public demonstration of a payments company, fictional data, cloud hosting, a public code repository and the threat of internet-facing attack.",
+   [
+    "README.md",
+    "site/assessments/nist-csf-2-assessment-report.pdf"
+   ]
+  ],
+  [
+   "4.2",
+   "Needs and expectations of interested parties",
+   "C",
+   "Interested parties and their security requirements are identified: visitors (privacy, honest disclosure), the owner, suppliers (Google Cloud, Cloudflare, GitHub, Resend) and reviewers of the work.",
+   [
+    "docs/standards/iso-27001.md",
+    "policies/data-retention.md"
+   ]
+  ],
+  [
+   "4.3",
+   "Scope of the ISMS",
+   "C",
+   "Scope covers the website, demo store, AI systems, production and staging servers on Google Cloud, Cloudflare edge services, the GitHub repository and CI, and the owner's administrative access. Interfaces with suppliers are identified.",
+   [
+    "deploy/README.md",
+    "deploy/staging.md"
+   ]
+  ],
+  [
+   "4.4",
+   "Information security management system",
+   "C",
+   "The ISMS processes exist and interact: risk assessment through the NIST CSF assessment, controls in code and configuration, change through pull requests, monitoring and improvement.",
+   [
+    "site/assessments/nist-csf-2-assessment-report.pdf",
+    "deploy/update.sh"
+   ]
+  ],
+  [
+   "5.1",
+   "Leadership and commitment",
+   "C",
+   "Top management (the owner) directs the ISMS, provides resources and is accountable for every control; security is built into every change.",
+   [
+    "README.md",
+    "SECURITY.md"
+   ]
+  ],
+  [
+   "5.2",
+   "Policy",
+   "MIN",
+   "Topic policies exist (card security and privacy, data retention, the AI policies), but there is no top-level information security policy approved by top management that sets objectives and commits to meeting requirements and to continual improvement. See NC-03.",
+   [
+    "policies/card-security-and-privacy.md",
+    "docs/governance/ai-governance-policy.md"
+   ]
+  ],
+  [
+   "5.3",
+   "Organizational roles, responsibilities and authorities",
+   "OFI",
+   "Responsibilities are assigned to the owner, who holds every role. See OFI-01 on segregation of duties.",
+   [
+    "SECURITY.md"
+   ]
+  ],
+  [
+   "6.1.1",
+   "Actions to address risks and opportunities: general",
+   "C",
+   "Risks and opportunities were determined through the NIST CSF 2.0 assessment and the AI risk assessments, and actions planned in their roadmaps.",
+   [
+    "site/assessments/nist-csf-2-assessment-report.pdf",
+    "docs/governance/ai-risk-assessments.md"
+   ]
+  ],
+  [
+   "6.1.2",
+   "Information security risk assessment",
+   "OFI",
+   "Risks were identified, analyzed and rated in the CSF assessment (ten findings with risk ratings) and for AI in TPP-AI-06. Information security risk acceptance criteria are not written down outside the AI program. See OFI-06.",
+   [
+    "site/assessments/nist-csf-2-assessment-report.pdf",
+    "docs/governance/ai-risk-assessments.md"
+   ]
+  ],
+  [
+   "6.1.3",
+   "Information security risk treatment",
+   "C",
+   "Treatment options are selected and controls compared with Annex A; the Statement of Applicability in section 4 of this report records applicability, justification and status for all 93 controls. Treatment plans with target dates are in the CSF roadmap.",
+   [
+    "site/assessments/nist-csf-2-assessment-report.pdf"
+   ]
+  ],
+  [
+   "6.2",
+   "Information security objectives and planning to achieve them",
+   "C",
+   "Measurable objectives exist and are monitored: an A+ grade on independent security scans, every change passing tests and code scanning, zero full card numbers in any output, AI spend inside caps.",
+   [
+    "docs/scans/",
+    "app/config.py"
+   ]
+  ],
+  [
+   "6.3",
+   "Planning of changes",
+   "C",
+   "Changes are planned and controlled: pull requests, automated tests, staging first, scripted deploys.",
+   [
+    "deploy/update.sh",
+    "deploy/staging.md"
+   ]
+  ],
+  [
+   "7.1",
+   "Resources",
+   "C",
+   "Resources for the ISMS are provided: production and staging servers, security services and capped budgets.",
+   [
+    "deploy/README.md"
+   ]
+  ],
+  [
+   "7.2",
+   "Competence",
+   "MIN",
+   "The owner's competence (20+ years in information security) is stated, but documented information as evidence of competence and current training is not retained. See NC-07.",
+   [
+    "site/about.html"
+   ]
+  ],
+  [
+   "7.3",
+   "Awareness",
+   "C",
+   "The person doing work under the organization's control wrote and operates the policies and is aware of their contribution and the implications of not conforming.",
+   [
+    "policies/"
+   ]
+  ],
+  [
+   "7.4",
+   "Communication",
+   "C",
+   "Internal and external communication is determined: alerts and the nightly report to the owner, private vulnerability reporting, public disclosure of how security works.",
+   [
+    "SECURITY.md",
+    "app/alerts.py",
+    "app/report.py"
+   ]
+  ],
+  [
+   "7.5",
+   "Documented information",
+   "C",
+   "Documented information is created, identified and controlled in version control with full history; deployed copies are built from the same source and tested for drift.",
+   [
+    "README.md",
+    "tests/test_policy_pages.py"
+   ]
+  ],
+  [
+   "8.1",
+   "Operational planning and control",
+   "C",
+   "Processes are controlled through code and configuration that run identically every time, and outsourced processes (cloud, edge, CI) are identified.",
+   [
+    "deploy/update.sh",
+    "deploy/auto-maintenance.sh"
+   ]
+  ],
+  [
+   "8.2",
+   "Information security risk assessment (operation)",
+   "C",
+   "Risk assessments are performed and retained, and repeated on significant change (each standards write-up and assessment is versioned).",
+   [
+    "site/assessments/nist-csf-2-assessment-report.pdf"
+   ]
+  ],
+  [
+   "8.3",
+   "Information security risk treatment (operation)",
+   "C",
+   "The treatment plan is being implemented: the CSF roadmap items are tracked, and the AI governance program closed the AI-related documentation gaps.",
+   [
+    "site/assessments/nist-csf-2-assessment-report.pdf",
+    "docs/governance/ai-governance-policy.md"
+   ]
+  ],
+  [
+   "9.1",
+   "Monitoring, measurement, analysis and evaluation",
+   "C",
+   "Monitoring operates: the nightly security and activity report, real-time alerts, independent scans and live attack runs, with results evaluated and acted on.",
+   [
+    "app/report.py",
+    "app/alerts.py",
+    "docs/scans/"
+   ]
+  ],
+  [
+   "9.2",
+   "Internal audit",
+   "MAJ",
+   "No internal audit programme exists and no internal audit has been performed by an objective auditor. The self-assessments were written by the person who designed and operates the system. See NC-01.",
+   [
+    "docs/standards/iso-27001.md"
+   ]
+  ],
+  [
+   "9.3",
+   "Management review",
+   "MAJ",
+   "No management review of the ISMS has been held or recorded with the required inputs and outputs. See NC-02.",
+   []
+  ],
+  [
+   "10.1",
+   "Continual improvement",
+   "C",
+   "The ISMS improves in practice: scan findings fixed the same day, attack findings turned into hardening rules with tests.",
+   [
+    "deploy/apache-hardening.conf",
+    "docs/scans/"
+   ]
+  ],
+  [
+   "10.2",
+   "Nonconformity and corrective action",
+   "C",
+   "Nonconformities are reacted to, causes found and corrective action taken and verified, with the pull request history as the corrective action record.",
+   [
+    "tests/",
+    "docs/scans/"
+   ]
+  ]
+ ],
+ "annex": [
+  [
+   "5.1",
+   "Policies for information security",
+   "P",
+   "Topic policies exist; no top-level information security policy (NC-03).",
+   [
+    "policies/"
+   ]
+  ],
+  [
+   "5.2",
+   "Information security roles and responsibilities",
+   "I",
+   "All roles held and documented by the owner.",
+   [
+    "SECURITY.md"
+   ]
+  ],
+  [
+   "5.3",
+   "Segregation of duties",
+   "P",
+   "Not possible with one person; compensated by automated tests, code scanning and staging (OFI-01).",
+   [
+    ".github/workflows/tests.yml",
+    "deploy/staging.md"
+   ]
+  ],
+  [
+   "5.4",
+   "Management responsibilities",
+   "I",
+   "Top management is the owner, who applies every control.",
+   [
+    "README.md"
+   ]
+  ],
+  [
+   "5.5",
+   "Contact with authorities",
+   "P",
+   "Regulators and law enforcement contacts are not documented.",
+   []
+  ],
+  [
+   "5.6",
+   "Contact with special interest groups",
+   "P",
+   "Security advisories are followed through GitHub and vendor channels; no memberships documented.",
+   [
+    ".github/workflows/tests.yml"
+   ]
+  ],
+  [
+   "5.7",
+   "Threat intelligence",
+   "I",
+   "Threats tracked through OWASP, MITRE ATLAS, Dependabot and CodeQL advisories and turned into tests and attack-simulator cases.",
+   [
+    "docs/standards/mitre-atlas.md",
+    "app/cipher/attacks.py"
+   ]
+  ],
+  [
+   "5.8",
+   "Information security in project management",
+   "I",
+   "Security requirements are part of every change: tests and code scanning must pass before merge.",
+   [
+    ".github/workflows/tests.yml"
+   ]
+  ],
+  [
+   "5.9",
+   "Inventory of information and other associated assets",
+   "I",
+   "Servers, services, data stores and AI systems are inventoried with their owner.",
+   [
+    "deploy/README.md",
+    "docs/governance/ai-use-case-inventory.md"
+   ]
+  ],
+  [
+   "5.10",
+   "Acceptable use of information and other associated assets",
+   "P",
+   "Acceptable use is defined for AI tools (TPP-AI-02); no general acceptable use rules for other assets.",
+   [
+    "docs/governance/ai-acceptable-use-standard.md"
+   ]
+  ],
+  [
+   "5.11",
+   "Return of assets",
+   "X",
+   "Excluded: no employees or contractors hold company assets.",
+   []
+  ],
+  [
+   "5.12",
+   "Classification of information",
+   "I",
+   "Four classification levels (Restricted, Confidential, Internal, Public) are defined.",
+   [
+    "docs/governance/ai-acceptable-use-standard.md"
+   ]
+  ],
+  [
+   "5.13",
+   "Labelling of information",
+   "P",
+   "Classification levels are defined but documents and data stores are not labelled.",
+   []
+  ],
+  [
+   "5.14",
+   "Information transfer",
+   "I",
+   "HTTPS everywhere with HSTS preload; alert email through an authenticated provider.",
+   [
+    "deploy/apache-hardening.conf"
+   ]
+  ],
+  [
+   "5.15",
+   "Access control",
+   "I",
+   "Least privilege: separate database roles per function, read-only AI tools, identity-checked lookups.",
+   [
+    "db/roles.sql",
+    "app/tools.py"
+   ]
+  ],
+  [
+   "5.16",
+   "Identity management",
+   "I",
+   "One administrator identity (Google) with 2-step verification; no shared accounts.",
+   [
+    "README.md"
+   ]
+  ],
+  [
+   "5.17",
+   "Authentication information",
+   "I",
+   "Secrets only in the server's environment file, never in code; SSH keys only; secret scanning on every push.",
+   [
+    "app/config.py",
+    "deploy/sshd-hardening.conf"
+   ]
+  ],
+  [
+   "5.18",
+   "Access rights",
+   "P",
+   "Rights are minimal and changed through code, but there is no scheduled access review (OFI-04).",
+   [
+    "db/roles.sql"
+   ]
+  ],
+  [
+   "5.19",
+   "Information security in supplier relationships",
+   "P",
+   "Suppliers are known and get only what they need, but are not formally assessed (OFI-03).",
+   [
+    "deploy/README.md"
+   ]
+  ],
+  [
+   "5.20",
+   "Addressing information security within supplier agreements",
+   "P",
+   "Suppliers' standard terms are accepted without a security review on file (OFI-03).",
+   [
+    "docs/governance/approved-ai-tools.md"
+   ]
+  ],
+  [
+   "5.21",
+   "Managing information security in the ICT supply chain",
+   "P",
+   "Software dependencies are pinned and scanned; no supply chain policy (OFI-03).",
+   [
+    "requirements.txt",
+    ".github/workflows/tests.yml"
+   ]
+  ],
+  [
+   "5.22",
+   "Monitoring, review and change management of supplier services",
+   "P",
+   "Supplier changes noticed through monitoring, not reviewed on a schedule (OFI-03).",
+   [
+    "app/alerts.py"
+   ]
+  ],
+  [
+   "5.23",
+   "Information security for use of cloud services",
+   "I",
+   "Cloud responsibilities are documented in the shared-responsibility appendix of the CSF assessment; hardened VM with no service account.",
+   [
+    "site/assessments/nist-csf-2-assessment-report.pdf",
+    "deploy/gcp-firewall.md"
+   ]
+  ],
+  [
+   "5.24",
+   "Information security incident management planning and preparation",
+   "P",
+   "Detection and containment work, but there is no written incident response plan (NC-04).",
+   [
+    "app/cipher/detect.py"
+   ]
+  ],
+  [
+   "5.25",
+   "Assessment and decision on information security events",
+   "I",
+   "Events are assessed by code rules with thresholds (alert after 15 blocked attacks from one source, block after 100).",
+   [
+    "app/cipher/detect.py"
+   ]
+  ],
+  [
+   "5.26",
+   "Response to information security incidents",
+   "P",
+   "Automated responses exist; documented response procedures do not (NC-04).",
+   [
+    "app/cipher/detect.py"
+   ]
+  ],
+  [
+   "5.27",
+   "Learning from information security incidents",
+   "I",
+   "Each incident or finding leads to a fix and a regression test.",
+   [
+    "tests/test_cipher_soc.py"
+   ]
+  ],
+  [
+   "5.28",
+   "Collection of evidence",
+   "P",
+   "Logs are kept two days without integrity protection, too short to support evidence collection (NC-06).",
+   [
+    "deploy/logrotate-apache2"
+   ]
+  ],
+  [
+   "5.29",
+   "Information security during disruption",
+   "P",
+   "Security controls are code and are restored with the system, but no plan covers disruption (NC-05).",
+   [
+    "deploy/update.sh"
+   ]
+  ],
+  [
+   "5.30",
+   "ICT readiness for business continuity",
+   "P",
+   "The system can be rebuilt from the repository, but there are no recovery objectives or tested recovery (NC-05).",
+   [
+    "deploy/staging-setup.sh"
+   ]
+  ],
+  [
+   "5.31",
+   "Legal, statutory, regulatory and contractual requirements",
+   "I",
+   "Requirements identified and analyzed: PCI DSS, EU AI Act, Colorado AI laws, privacy.",
+   [
+    "docs/standards/pci-dss.md",
+    "docs/standards/eu-ai-act.md"
+   ]
+  ],
+  [
+   "5.32",
+   "Intellectual property rights",
+   "I",
+   "License published; AI acceptable use standard covers third-party IP.",
+   [
+    "LICENSE",
+    "docs/governance/ai-acceptable-use-standard.md"
+   ]
+  ],
+  [
+   "5.33",
+   "Protection of records",
+   "I",
+   "Records are kept in version control with full history.",
+   [
+    "README.md"
+   ]
+  ],
+  [
+   "5.34",
+   "Privacy and protection of PII",
+   "I",
+   "Minimal personal data: chat text not stored with IP addresses, logs deleted after two days, no card numbers collected.",
+   [
+    "policies/data-retention.md"
+   ]
+  ],
+  [
+   "5.35",
+   "Independent review of information security",
+   "P",
+   "Independent external scanners are used, but no independent review of the ISMS (NC-01).",
+   [
+    "docs/scans/"
+   ]
+  ],
+  [
+   "5.36",
+   "Compliance with policies, rules and standards for information security",
+   "I",
+   "Compliance is checked automatically: tests fail if published policies drift or controls regress.",
+   [
+    "tests/"
+   ]
+  ],
+  [
+   "5.37",
+   "Documented operating procedures",
+   "I",
+   "Operating procedures documented and scripted: deploy, staging build, status, maintenance.",
+   [
+    "deploy/README.md",
+    "deploy/status.sh"
+   ]
+  ],
+  [
+   "6.1",
+   "Screening",
+   "X",
+   "Excluded: no employees or contractors.",
+   []
+  ],
+  [
+   "6.2",
+   "Terms and conditions of employment",
+   "X",
+   "Excluded: no employees.",
+   []
+  ],
+  [
+   "6.3",
+   "Information security awareness, education and training",
+   "P",
+   "Training is current but not recorded (NC-07).",
+   [
+    "docs/governance/ai-governance-policy.md"
+   ]
+  ],
+  [
+   "6.4",
+   "Disciplinary process",
+   "X",
+   "Excluded: no employees.",
+   []
+  ],
+  [
+   "6.5",
+   "Responsibilities after termination or change of employment",
+   "X",
+   "Excluded: no employees.",
+   []
+  ],
+  [
+   "6.6",
+   "Confidentiality or non-disclosure agreements",
+   "X",
+   "Excluded: no employees or contractors with access.",
+   []
+  ],
+  [
+   "6.7",
+   "Remote working",
+   "I",
+   "All work is remote; administration only through Google Identity-Aware Proxy with 2-step verification.",
+   [
+    "deploy/gcp-firewall.md"
+   ]
+  ],
+  [
+   "6.8",
+   "Information security event reporting",
+   "I",
+   "Events reach the owner in real time; outside parties can report privately.",
+   [
+    "SECURITY.md",
+    "app/alerts.py"
+   ]
+  ],
+  [
+   "7.1",
+   "Physical security perimeters",
+   "H",
+   "Inherited from Google Cloud data centers, accepted on Google's ISO/IEC 27001 certification and SOC 2 report.",
+   [
+    "deploy/README.md"
+   ]
+  ],
+  [
+   "7.2",
+   "Physical entry",
+   "H",
+   "Inherited from Google Cloud data centers, accepted on Google's ISO/IEC 27001 certification and SOC 2 report.",
+   [
+    "deploy/README.md"
+   ]
+  ],
+  [
+   "7.3",
+   "Securing offices, rooms and facilities",
+   "H",
+   "Inherited from Google Cloud data centers, accepted on Google's ISO/IEC 27001 certification and SOC 2 report. The company has no office.",
+   [
+    "deploy/README.md"
+   ]
+  ],
+  [
+   "7.4",
+   "Physical security monitoring",
+   "H",
+   "Inherited from Google Cloud data centers, accepted on Google's ISO/IEC 27001 certification and SOC 2 report.",
+   [
+    "deploy/README.md"
+   ]
+  ],
+  [
+   "7.5",
+   "Protecting against physical and environmental threats",
+   "H",
+   "Inherited from Google Cloud data centers, accepted on Google's ISO/IEC 27001 certification and SOC 2 report.",
+   [
+    "deploy/README.md"
+   ]
+  ],
+  [
+   "7.6",
+   "Working in secure areas",
+   "H",
+   "Inherited from Google Cloud data centers, accepted on Google's ISO/IEC 27001 certification and SOC 2 report.",
+   [
+    "deploy/README.md"
+   ]
+  ],
+  [
+   "7.7",
+   "Clear desk and clear screen",
+   "P",
+   "Applies to the administrator's workstation; no workstation standard documented (OFI-02).",
+   []
+  ],
+  [
+   "7.8",
+   "Equipment siting and protection",
+   "H",
+   "Inherited from Google Cloud data centers, accepted on Google's ISO/IEC 27001 certification and SOC 2 report.",
+   [
+    "deploy/README.md"
+   ]
+  ],
+  [
+   "7.9",
+   "Security of assets off-premises",
+   "P",
+   "The administrator's workstation is off-premises by nature; no standard documented (OFI-02).",
+   []
+  ],
+  [
+   "7.10",
+   "Storage media",
+   "H",
+   "Server storage media inherited from Google Cloud (encrypted at rest, sanitized by Google). Removable media is not used.",
+   [
+    "deploy/README.md"
+   ]
+  ],
+  [
+   "7.11",
+   "Supporting utilities",
+   "H",
+   "Inherited from Google Cloud data centers, accepted on Google's ISO/IEC 27001 certification and SOC 2 report.",
+   [
+    "deploy/README.md"
+   ]
+  ],
+  [
+   "7.12",
+   "Cabling security",
+   "H",
+   "Inherited from Google Cloud data centers, accepted on Google's ISO/IEC 27001 certification and SOC 2 report.",
+   [
+    "deploy/README.md"
+   ]
+  ],
+  [
+   "7.13",
+   "Equipment maintenance",
+   "H",
+   "Inherited from Google Cloud data centers, accepted on Google's ISO/IEC 27001 certification and SOC 2 report.",
+   [
+    "deploy/README.md"
+   ]
+  ],
+  [
+   "7.14",
+   "Secure disposal or re-use of equipment",
+   "H",
+   "Inherited from Google Cloud data centers, accepted on Google's ISO/IEC 27001 certification and SOC 2 report.",
+   [
+    "deploy/README.md"
+   ]
+  ],
+  [
+   "8.1",
+   "User endpoint devices",
+   "P",
+   "The administrator's workstation is not covered by a documented endpoint standard (OFI-02).",
+   []
+  ],
+  [
+   "8.2",
+   "Privileged access rights",
+   "I",
+   "Privileged access only through IAP with 2-step verification; no service account on the VM. One identity for admin and everyday use (OFI-04).",
+   [
+    "deploy/gcp-firewall.md",
+    "README.md"
+   ]
+  ],
+  [
+   "8.3",
+   "Information access restriction",
+   "I",
+   "Database roles and application code restrict each function and the AI to the data it needs.",
+   [
+    "db/roles.sql",
+    "app/tools.py"
+   ]
+  ],
+  [
+   "8.4",
+   "Access to source code",
+   "I",
+   "Source is public by design; write access limited to the owner, with secret scanning.",
+   [
+    "README.md"
+   ]
+  ],
+  [
+   "8.5",
+   "Secure authentication",
+   "I",
+   "Admin: Google identity with 2-step verification through IAP; SSH keys only with modern cryptography.",
+   [
+    "deploy/sshd-hardening.conf"
+   ]
+  ],
+  [
+   "8.6",
+   "Capacity management",
+   "I",
+   "Capacity monitored; rate limits and AI spend caps protect shared resources.",
+   [
+    "deploy/ops-agent-config.yaml",
+    "app/limits.py"
+   ]
+  ],
+  [
+   "8.7",
+   "Protection against malware",
+   "P",
+   "Automatic security updates, minimal packages and edge protection; no file integrity monitoring or allow-listing (OFI-05).",
+   [
+    "deploy/auto-maintenance.sh"
+   ]
+  ],
+  [
+   "8.8",
+   "Management of technical vulnerabilities",
+   "I",
+   "Daily automatic OS updates, Dependabot and CodeQL on every change, independent external scans.",
+   [
+    "deploy/auto-maintenance.sh",
+    "docs/scans/"
+   ]
+  ],
+  [
+   "8.9",
+   "Configuration management",
+   "I",
+   "All configuration in version control and applied by script; hardening baselines for Apache and SSH.",
+   [
+    "deploy/apache-hardening.conf",
+    "deploy/update.sh"
+   ]
+  ],
+  [
+   "8.10",
+   "Information deletion",
+   "I",
+   "Logs deleted after two days; demo data reset nightly.",
+   [
+    "deploy/logrotate-apache2",
+    "db/nightly_reset.sql"
+   ]
+  ],
+  [
+   "8.11",
+   "Data masking",
+   "I",
+   "Cards shown as last four digits; output filter masks card numbers, SSNs and secrets.",
+   [
+    "app/guardrails.py"
+   ]
+  ],
+  [
+   "8.12",
+   "Data leakage prevention",
+   "I",
+   "Output filtering, no card collection and scoped tools prevent leakage through the AI.",
+   [
+    "app/guardrails.py",
+    "app/tools.py"
+   ]
+  ],
+  [
+   "8.13",
+   "Information backup",
+   "P",
+   "The site rebuilds from the repository, but the database is not backed up and the decision is not recorded as accepted risk (NC-05).",
+   [
+    "deploy/staging-setup.sh"
+   ]
+  ],
+  [
+   "8.14",
+   "Redundancy of information processing facilities",
+   "P",
+   "Single VM by design for a demonstration; residual risk not formally accepted (NC-05).",
+   [
+    "deploy/README.md"
+   ]
+  ],
+  [
+   "8.15",
+   "Logging",
+   "P",
+   "Events logged, but web logs kept two days, on the server, without integrity protection (NC-06).",
+   [
+    "deploy/logrotate-apache2",
+    "app/db.py"
+   ]
+  ],
+  [
+   "8.16",
+   "Monitoring activities",
+   "I",
+   "Continuous monitoring with real-time alerts and a nightly report.",
+   [
+    "app/alerts.py",
+    "app/report.py"
+   ]
+  ],
+  [
+   "8.17",
+   "Clock synchronization",
+   "I",
+   "Default Google Cloud time synchronization of the Ubuntu image.",
+   [
+    "deploy/README.md"
+   ]
+  ],
+  [
+   "8.18",
+   "Use of privileged utility programs",
+   "I",
+   "Privileged commands run only by the owner through IAP; services run as unprivileged, sandboxed users.",
+   [
+    "deploy/tucker.service"
+   ]
+  ],
+  [
+   "8.19",
+   "Installation of software on operational systems",
+   "I",
+   "Software installed only by script from pinned requirements.",
+   [
+    "deploy/update.sh",
+    "requirements.txt"
+   ]
+  ],
+  [
+   "8.20",
+   "Networks security",
+   "I",
+   "Two firewall layers (Google Cloud and host), web traffic only through Cloudflare, no public SSH.",
+   [
+    "deploy/gcp-firewall.md",
+    "deploy/apache-cloudflare.conf"
+   ]
+  ],
+  [
+   "8.21",
+   "Security of network services",
+   "I",
+   "Cloudflare TLS and web protection; strict security headers and CSP.",
+   [
+    "deploy/apache-hardening.conf",
+    "deploy/dns.md"
+   ]
+  ],
+  [
+   "8.22",
+   "Segregation of networks",
+   "I",
+   "Production and staging on separate VMs; staging behind a Google login.",
+   [
+    "deploy/staging.md"
+   ]
+  ],
+  [
+   "8.23",
+   "Web filtering",
+   "X",
+   "Excluded: no corporate network or staff web browsing to filter.",
+   []
+  ],
+  [
+   "8.24",
+   "Use of cryptography",
+   "I",
+   "TLS with HSTS preload, encrypted storage inherited from Google Cloud, modern SSH cryptography.",
+   [
+    "deploy/apache-hardening.conf",
+    "deploy/sshd-hardening.conf"
+   ]
+  ],
+  [
+   "8.25",
+   "Secure development life cycle",
+   "I",
+   "Every change through pull request, tests, CodeQL, secret scanning and staging.",
+   [
+    ".github/workflows/tests.yml"
+   ]
+  ],
+  [
+   "8.26",
+   "Application security requirements",
+   "I",
+   "Security requirements written as policy and enforced in code: authorization in code, input and output guardrails.",
+   [
+    "policies/ai-assistant-policy.md",
+    "app/guardrails.py"
+   ]
+  ],
+  [
+   "8.27",
+   "Secure system architecture and engineering principles",
+   "I",
+   "Least privilege, defense in depth and fail-safe defaults documented and applied.",
+   [
+    "README.md"
+   ]
+  ],
+  [
+   "8.28",
+   "Secure coding",
+   "I",
+   "Code scanning and tests on every change; parameterized queries; escaped output.",
+   [
+    ".github/workflows/tests.yml",
+    "app/db.py"
+   ]
+  ],
+  [
+   "8.29",
+   "Security testing in development and acceptance",
+   "I",
+   "100+ automated tests and 100 live attacks; no independent penetration test yet (see 5.35).",
+   [
+    "tests/",
+    "app/cipher/attacks.py"
+   ]
+  ],
+  [
+   "8.30",
+   "Outsourced development",
+   "I",
+   "AI-assisted development is governed as AI-003: human review and the same tests and scans.",
+   [
+    "docs/governance/ai-use-case-inventory.md"
+   ]
+  ],
+  [
+   "8.31",
+   "Separation of development, test and production environments",
+   "I",
+   "Separate staging VM; production changes only through the scripted deploy.",
+   [
+    "deploy/staging.md"
+   ]
+  ],
+  [
+   "8.32",
+   "Change management",
+   "I",
+   "Changes through pull requests with required tests; segregation of duties gap noted in 5.3.",
+   [
+    ".github/workflows/tests.yml",
+    "deploy/update.sh"
+   ]
+  ],
+  [
+   "8.33",
+   "Test information",
+   "I",
+   "Only fictional data is used anywhere.",
+   [
+    "db/make_seed.py"
+   ]
+  ],
+  [
+   "8.34",
+   "Protection of information systems during audit testing",
+   "I",
+   "Scans and heavy testing run against staging; production attack runs are rate-limited, one at a time.",
+   [
+    "deploy/staging-cipher-run.py",
+    "app/cipher/runner.py"
+   ]
+  ]
+ ],
+ "ncs": [
+  {
+   "id": "NC-01",
+   "grade": "Major",
+   "clause": "9.2 Internal audit (and A.5.35)",
+   "requirement": "The organization shall conduct internal audits at planned intervals, with auditors selected to ensure objectivity and impartiality.",
+   "evidence": "No internal audit programme is documented and no internal audit has been performed. All assessments of the ISMS were prepared by the person who designed and operates it.",
+   "cause": "One-person company.",
+   "correction": "Document an internal audit programme covering all clauses and applicable Annex A controls over three years.",
+   "corrective": "Engage an independent internal auditor to audit the ISMS before a certification audit; combine with the AIMS internal audit.",
+   "due": "90 days"
+  },
+  {
+   "id": "NC-02",
+   "grade": "Major",
+   "clause": "9.3 Management review",
+   "requirement": "Top management shall review the ISMS at planned intervals, considering the required inputs, and retain documented information of the results.",
+   "evidence": "No management review has been held or recorded.",
+   "cause": "Owner and top management are the same person.",
+   "correction": "Hold and minute a first management review covering every 9.3.2 input, including this report.",
+   "corrective": "Schedule yearly reviews and after any major nonconformity or incident, with a standing agenda; combine with the AIMS review.",
+   "due": "60 days"
+  },
+  {
+   "id": "NC-03",
+   "grade": "Minor",
+   "clause": "5.2 Policy (and A.5.1)",
+   "requirement": "Top management shall establish an information security policy that is appropriate, provides a framework for objectives, and includes commitments to satisfy requirements and to continual improvement.",
+   "evidence": "Topic-specific policies exist, but no top-level information security policy with these elements is approved and published.",
+   "cause": "Policies were written topic by topic as the site was built.",
+   "correction": "Write and approve a top-level information security policy and link the topic policies under it.",
+   "corrective": "Review the policy yearly in management review.",
+   "due": "30 days"
+  },
+  {
+   "id": "NC-04",
+   "grade": "Minor",
+   "clause": "A.5.24 and A.5.26 Incident management",
+   "requirement": "The organization shall plan and prepare for managing incidents by defining processes, roles and responsibilities, and respond in accordance with documented procedures.",
+   "evidence": "Automated detection and containment operate, but there is no written incident response plan, no tested procedure and no supplier notification steps. Same gap as NIST CSF finding F-02.",
+   "cause": "Incidents have been handled in real time by the builder.",
+   "correction": "Write an incident response plan covering severity, roles, containment, evidence, notification and recovery.",
+   "corrective": "Exercise it in a yearly tabletop and after major changes.",
+   "due": "30 days"
+  },
+  {
+   "id": "NC-05",
+   "grade": "Minor",
+   "clause": "A.8.13, A.5.30 and 6.1.3 Backup and continuity",
+   "requirement": "Backup copies shall be maintained and regularly tested in line with the backup policy; ICT readiness shall be planned and tested; risks not treated shall be accepted by the risk owner.",
+   "evidence": "The system can be rebuilt from the repository and demo data resets nightly, but the database (including store orders) is not backed up, there are no recovery objectives, and the decision is not recorded as accepted risk. Same gap as CSF finding F-03.",
+   "cause": "Data is fictional, so backup was not prioritized.",
+   "correction": "Either back up the database daily with a tested restore, or record a dated risk acceptance with justification.",
+   "corrective": "Set recovery time and recovery point objectives and test recovery yearly.",
+   "due": "90 days"
+  },
+  {
+   "id": "NC-06",
+   "grade": "Minor",
+   "clause": "A.8.15 Logging (and A.5.28)",
+   "requirement": "Logs that record activities, exceptions, faults and other relevant events shall be produced, stored, protected and analyzed.",
+   "evidence": "Web server logs are kept two days, on the server, without integrity protection; only alert lines leave the server. Same gap as CSF finding F-04.",
+   "cause": "Short retention chosen for visitor privacy.",
+   "correction": "Ship security-relevant events (without personal data) to protected off-server storage.",
+   "corrective": "Define a retention period per log type that balances privacy and investigation needs, and record it in the data retention policy.",
+   "due": "90 days"
+  },
+  {
+   "id": "NC-07",
+   "grade": "Minor",
+   "clause": "7.2 Competence (and A.6.3)",
+   "requirement": "The organization shall retain appropriate documented information as evidence of competence.",
+   "evidence": "No records of training or competence are retained. Same gap as CSF finding F-10.",
+   "cause": "One person; training kept informally.",
+   "correction": "Record current training and certifications.",
+   "corrective": "Keep a training record and review it in management review.",
+   "due": "30 days"
+  }
+ ],
+ "ofis": [
+  [
+   "OFI-01",
+   "5.3, A.5.3",
+   "Add a second reviewer for changes to production (a peer or contracted reviewer) and enable branch protection, so no change reaches production on one person's approval alone."
+  ],
+  [
+   "OFI-02",
+   "A.7.7, A.7.9, A.8.1",
+   "Document a short standard for the administrator's workstation: full-disk encryption, screen lock, updates and endpoint protection."
+  ],
+  [
+   "OFI-03",
+   "A.5.19 to A.5.22",
+   "Assess each supplier (Google Cloud, Cloudflare, GitHub, Resend) against a short security questionnaire using their published attestations, and review yearly."
+  ],
+  [
+   "OFI-04",
+   "A.5.18, A.8.2",
+   "Run a quarterly access review and use a separate identity for administration."
+  ],
+  [
+   "OFI-05",
+   "A.8.7",
+   "Add file integrity monitoring on the server so unauthorized changes are detected, not only overwritten by the next deploy."
+  ],
+  [
+   "OFI-06",
+   "6.1.2",
+   "Write information security risk acceptance criteria and keep one risk register for security and AI risks."
+  ]
+ ]
+}
