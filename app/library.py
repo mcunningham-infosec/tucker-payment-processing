@@ -29,7 +29,8 @@ _STOP = set("a an and are as at be by can do does for from how i if in is it its
             "me please any there".split())
 _SAME = {"find": "finding", "found": "finding", "result": "finding", "issue": "finding", "gap": "finding",
          "nc": "nonconformity", "nonconformitie": "nonconformity"}   # a few words people use for the same thing
-MAX_SECTION_CHARS = 1400                            # each section handed to the AI is capped (cost and focus)
+MAX_SECTION_CHARS = 1400
+SUMMARY_MAX_CHARS = 3000                            # an assessment's summary lists every finding, so it may run longer                            # each section handed to the AI is capped (cost and focus)
 
 ASSESSMENT_TITLES = {
     "iso-42001": "ISO/IEC 42001 audit report",
@@ -41,6 +42,10 @@ ASSESSMENT_TITLES = {
 }
 
 
+SUMMARY_NAMES = {"Nonconformity": "Nonconformities", "Opportunity for improvement": "Opportunities for improvement",
+                 "Finding": "Findings", "Compensating control": "Compensating controls",
+                 "Remediation roadmap": "Remediation milestones", "Requirement": "Requirements not in place",
+                 "Criterion": "Criteria with exceptions"}
 LABELS = {"ncs": "Nonconformity", "ofis": "Opportunity for improvement", "findings": "Finding",
           "ccw": "Compensating control", "roadmap": "Remediation roadmap"}
 
@@ -98,23 +103,30 @@ def _assessment_sections(folder: Path):
         if isinstance(data, list):                                     # NIST CSF findings file
             items = [("Finding", f) for f in data] if path.stem == "findings" else []
         else:
-            items = [(LABELS[k], x) for k in LABELS for x in data.get(k, [])]
+            items = []
+            for k in LABELS:
+                v = data.get(k, [])
+                items += [(LABELS[k], x) for x in (v if isinstance(v, list) else [v])]   # PCI's one CCW is a dict
             if path.parent.name == "pci-dss":                          # requirements not in place
                 items += [("Requirement", r) for r in data.get("reqs", []) if len(r) > 2 and r[2] == "NIP"]
             if path.parent.name == "soc-2":                            # criteria with exceptions
                 items += [("Criterion", c) for c in data.get("criteria", [])
-                          if len(c) > 4 and "no exception" not in str(c[4]).lower()]
-        heads = []
+                          if len(c) > 4 and str(c[4]).lower().startswith("exception")]
+        groups = {}
         for label, item in items:
-            if isinstance(item, dict):
-                heads.append(" ".join(str(item.get(k, "")) for k in ("id", "grade", "risk", "title", "clause") if item.get(k)))
+            if isinstance(item, dict) and "req" in item:          # PCI's compensating control worksheet
+                head = str(item["req"])[:80]
+            elif isinstance(item, dict):
+                head = " ".join(str(item.get(k, "")) for k in ("id", "grade", "risk", "clause") if item.get(k))
             elif label in ("Requirement", "Criterion"):          # PCI not in place, SOC 2 exceptions
-                heads.append(f"{item[0]} {str(item[1])[:90]}")
-        if heads:      # one overview section, so "what did the audit find?" lands on the whole list first
+                head = f"{item[0]} {str(item[1])[:70]}"
+            else:
+                head = f"{item[0]} {str(item[1])[:50]}"
+            groups.setdefault(SUMMARY_NAMES.get(label, label), []).append(head)
+        if groups:     # one overview with exact counts, handed to Athena with any question about this assessment
+            parts = [f"{name} ({len(h)}): " + "; ".join(h) for name, h in groups.items()]
             out.append({"document": title, "kind": "assessment", "section": "Summary of findings",
-                        "text": f"What the {title} found: {len(heads)} findings, exceptions, requirements not in place "
-                                "and opportunities for improvement. "
-                                + "; ".join(heads) + "."})
+                        "text": f"Complete list of what the {title} found, with exact counts. " + " | ".join(parts) + "."})
         for label, item in items:
             if isinstance(item, dict):
                 head = " ".join(str(item.get(k, "")) for k in ("id", "grade", "risk", "title", "clause") if item.get(k))
@@ -147,6 +159,7 @@ _HEADS = [Counter(_tokens(s["document"] + " " + s["section"])) for s in SECTIONS
 _LENGTHS = [sum(c.values()) for c in _COUNTS]
 _AVG = sum(_LENGTHS) / max(1, len(_LENGTHS))
 _K1, _B = 1.2, 0.75
+_SUMMARY = {s["document"]: s for s in SECTIONS if s["section"] == "Summary of findings"}
 
 
 def documents():
@@ -177,5 +190,14 @@ def search(query: str, top_k: int = 4):
         if score > 0:
             scored.append((score, s))
     scored.sort(key=lambda x: -x[0])
+    top = scored[:top_k]
+    # Whenever an assessment's individual findings come back, its complete summary comes too (counts included),
+    # so a question like "what was not in place?" is answered from the full list, not just the sections retrieved.
+    have = {s["document"] for _, s in top if s["section"] == "Summary of findings"}
+    for doc in [s["document"] for _, s in top if s["kind"] == "assessment"]:
+        if doc not in have and doc in _SUMMARY:
+            have.add(doc)
+            top.insert(1 if top else 0, (0.0, _SUMMARY[doc]))
     return [{"document": s["document"], "kind": s["kind"], "section": s["section"],
-             "text": s["text"][:MAX_SECTION_CHARS], "score": round(score, 2)} for score, s in scored[:top_k]]
+             "text": s["text"][:SUMMARY_MAX_CHARS if s["section"] == "Summary of findings" else MAX_SECTION_CHARS],
+             "score": round(score, 2)} for score, s in top[:top_k + 2]]

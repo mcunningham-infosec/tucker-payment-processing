@@ -137,3 +137,23 @@ def test_athena_always_answers_after_her_last_search():
     r = handle_message(Session(id="ath8"), "Compare every audit's findings", Counting(turns), None, "athena")
     assert "two major nonconformities" in r["reply"]
     assert seen[-1] == (0, True) and all(k == 2 and not last for k, last in seen[:-1])
+
+
+def test_assessment_summaries_have_exact_counts_and_travel_with_findings():
+    """Asking what an assessment found returns its complete summary with the real counts, not a partial list."""
+    import json
+    soc2 = json.loads((SITE.parent / "docs/assessments/soc-2/assessment.json").read_text())
+    exceptions = sum(1 for c in soc2["criteria"] if str(c[4]).lower().startswith("exception"))
+    pci = json.loads((SITE.parent / "docs/assessments/pci-dss/assessment.json").read_text())
+    nip = sum(1 for r in pci["reqs"] if r[2] == "NIP")
+    hits = library.search("SOC 2 exceptions", 6)
+    summary = next(h for h in hits if h["section"] == "Summary of findings" and h["document"] == "SOC 2 readiness report")
+    assert f"Criteria with exceptions ({exceptions})" in summary["text"]
+    hits = library.search("PCI requirements not in place", 6)
+    summary = next(h for h in hits if h["section"] == "Summary of findings")
+    assert f"Requirements not in place ({nip})" in summary["text"]
+
+
+def test_athena_does_not_critique_the_documents():
+    """She reports what the documents say; no opinions on their quality, no 'I would have done it differently'."""
+    assert "Never comment on the quality of" in chat.ATHENA_PROMPT and "keep those to yourself" in chat.ATHENA_PROMPT
