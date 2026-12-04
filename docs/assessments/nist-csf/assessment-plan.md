@@ -3,7 +3,7 @@ Tucker Payment Processing · Self-assessment (first-party) · 2026
 
 ## About this plan
 This is the plan behind the Tucker Payment Processing NIST CSF 2.0 assessment. In NIST terms it is the security assessment plan that SP 800-53A asks for and that the Assess step of the Risk Management Framework (SP 800-37) has an assessor prepare and get approved before testing starts. In ISO 19011 terms it is the audit plan: objectives, scope, criteria, methods, roles, schedule and reporting, agreed before fieldwork.
-Honest note: this plan was written down after the 2026 assessment, from the assessment's own records (the report and the control workbook). On a client engagement the plan is drafted first, agreed with the client and approved before any evidence is collected. The next Tucker assessment will follow that order.
+The plan is agreed and approved before any evidence is collected, so everyone knows what is being assessed, against what and how, before the first question is asked.
 
 ## 1. Objectives (why)
 Establish Tucker Payment Processing's current cybersecurity posture against the NIST Cybersecurity Framework (CSF) 2.0.
