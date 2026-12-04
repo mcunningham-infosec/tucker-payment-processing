@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>NIST CSF 2.0 Assessment Plan - Tucker Payment Processing</title>
+<style>
+:root{--blue:#1f5fbf;--blue-dk:#174a96;--orange:#ff8a1f;--orange-dk:#d96a00;--green:#2e8b57;--red:#c0392b;--cream:#fff7ec;--ink:#2b2b2b;--muted:#555;--line:#e7dcc9}
+@page{size:Letter;margin:0.6in 0.65in}
+*{box-sizing:border-box}
+body{margin:0;font:11pt/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:#fff}
+.cover{background:var(--blue);color:#fff;padding:28px 30px;border-radius:14px;margin-bottom:18px}
+.cover .k{font-size:9.5pt;letter-spacing:.12em;font-weight:700;color:#ffd7ad}
+.cover h1{font-size:26pt;line-height:1.1;margin:6px 0 6px}
+.cover p{margin:0;color:#fff;font-size:11pt}
+h2{color:var(--blue);font-size:15pt;margin:20px 0 6px;break-after:avoid}
+h2 .n{display:inline-block;background:var(--orange);color:#fff;border-radius:6px;padding:0 8px;margin-right:8px;font-size:12pt}
+p{margin:4px 0 8px}
+ul{margin:4px 0 8px 18px;padding:0}li{margin:2px 0}
+.box{background:var(--cream);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:8px 0}
+.fig{margin:10px 0 12px;break-inside:avoid}
+.fig svg{width:100%;height:auto;display:block}
+.cap{font-size:9pt;color:var(--muted);margin-top:4px}
+table{width:100%;border-collapse:collapse;font-size:10pt;margin:6px 0 10px;break-inside:avoid}
+th{background:var(--blue);color:#fff;text-align:left;padding:6px 8px}
+td{padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+.sec{break-inside:avoid-page}
+.foot{font-size:8.5pt;color:var(--muted);margin-top:18px;border-top:1px solid var(--line);padding-top:6px}
+.pb{break-before:page}
+</style></head><body>
+
+<div class="cover">
+<div class="k">TUCKER PAYMENT PROCESSING · SELF-ASSESSMENT (FIRST-PARTY) · 2026</div>
+<h1>NIST CSF 2.0 Assessment Plan</h1>
+<p>What was assessed, against what, how and by whom: the plan behind the NIST CSF 2.0 assessment report and its 370-control workbook.</p>
+</div>
+
+<div class="box"><b>What this document is.</b> In NIST terms it is the security assessment plan that SP 800-53A asks for, and that the Assess step of the Risk Management Framework (SP 800-37) has an assessor prepare and get approved before testing starts. In ISO 19011 terms it is the audit plan. Either way, it is agreed before any evidence is collected, so everyone knows what is being assessed, against what and how before the first question is asked.</div>
+
+<div class="fig">
+<svg viewBox="0 0 900 190" xmlns="http://www.w3.org/2000/svg" font-family="system-ui,Segoe UI,Roboto,sans-serif">
+<rect x="0" y="0" width="290" height="190" rx="14" fill="#1f5fbf"/>
+<rect x="305" y="0" width="290" height="190" rx="14" fill="#2e8b57"/>
+<rect x="610" y="0" width="290" height="190" rx="14" fill="#ff8a1f"/>
+<g fill="#fff" text-anchor="middle">
+<text x="145" y="44" font-size="30" font-weight="800">WHY</text><text x="145" y="74" font-size="17" font-weight="700">Objectives</text>
+<text x="145" y="112" font-size="14">Current posture against CSF 2.0,</text><text x="145" y="132" font-size="14">a target profile, tested controls,</text><text x="145" y="152" font-size="14">findings and a roadmap</text>
+<text x="450" y="44" font-size="30" font-weight="800">WHAT</text><text x="450" y="74" font-size="17" font-weight="700">Scope</text>
+<text x="450" y="112" font-size="14">The live TPP system and its</text><text x="450" y="132" font-size="14">providers · 370 controls</text><text x="450" y="152" font-size="14">(287 Moderate + 83 High-only)</text>
+<text x="755" y="44" font-size="30" font-weight="800">AGAINST WHAT</text><text x="755" y="74" font-size="17" font-weight="700">Criteria</text>
+<text x="755" y="112" font-size="14">CSF 2.0 · SP 800-53 Rev. 5</text><text x="755" y="132" font-size="14">800-53B baselines · FIPS 199</text><text x="755" y="152" font-size="14">TPP's own published policies</text>
+</g></svg>
+<div class="cap">Every assessment starts by agreeing these three. The conclusions at the end answer the objectives.</div>
+</div>
+
+<div class="sec"><h2><span class="n">1</span>Objectives (why)</h2>
+<ul><li>Establish Tucker Payment Processing's current cybersecurity posture against the NIST Cybersecurity Framework (CSF) 2.0.</li>
+<li>Set a target profile for each CSF function and measure the gap to it.</li>
+<li>Test the underlying controls against NIST SP 800-53 Revision 5, so the CSF profile rests on tested evidence rather than opinion.</li>
+<li>Produce findings with recommendations and a prioritized remediation roadmap that management responds to.</li></ul></div>
+
+<div class="sec"><h2><span class="n">2</span>Scope (what)</h2>
+<div class="fig">
+<svg viewBox="0 0 900 300" xmlns="http://www.w3.org/2000/svg" font-family="system-ui,Segoe UI,Roboto,sans-serif">
+<rect x="2" y="2" width="596" height="296" rx="16" fill="#fff7ec" stroke="#1f5fbf" stroke-width="3" stroke-dasharray="10 6"/>
+<text x="22" y="32" font-size="15" font-weight="800" fill="#1f5fbf">IN SCOPE: TESTED BY TPP</text>
+<g font-size="14" font-weight="700" fill="#fff" text-anchor="middle">
+<rect x="22" y="48" width="270" height="52" rx="10" fill="#1f5fbf"/><text x="157" y="80">Website and demo store</text>
+<rect x="308" y="48" width="270" height="52" rx="10" fill="#1f5fbf"/><text x="443" y="80">AI chatbot (Gemini)</text>
+<rect x="22" y="110" width="270" height="52" rx="10" fill="#1f5fbf"/><text x="157" y="142">Attack simulator and AI SOC</text>
+<rect x="308" y="110" width="270" height="52" rx="10" fill="#1f5fbf"/><text x="443" y="142">Ubuntu VM: app and database</text>
+<rect x="22" y="172" width="270" height="52" rx="10" fill="#1f5fbf"/><text x="157" y="204">Staging environment</text>
+<rect x="308" y="172" width="270" height="52" rx="10" fill="#1f5fbf"/><text x="443" y="204">GitHub CI and code scans</text>
+</g>
+<text x="22" y="256" font-size="13.5" fill="#2b2b2b">Data: all customer and card data is fictional and reset nightly.</text>
+<text x="22" y="276" font-size="13.5" fill="#2b2b2b">Real visitor data in scope: IP addresses and chat content.</text>
+<rect x="630" y="2" width="268" height="296" rx="16" fill="#ff8a1f"/>
+<g fill="#fff"><text x="650" y="32" font-size="15" font-weight="800">INHERITED FROM PROVIDERS</text>
+<text x="650" y="62" font-size="14">Accepted on their public</text><text x="650" y="82" font-size="14">attestations, not tested:</text>
+<text x="650" y="116" font-size="15" font-weight="700">• Google Cloud</text><text x="664" y="136" font-size="13">(FedRAMP High)</text>
+<text x="650" y="166" font-size="15" font-weight="700">• Cloudflare</text>
+<text x="650" y="194" font-size="15" font-weight="700">• GitHub</text>
+<text x="650" y="222" font-size="15" font-weight="700">• Resend</text>
+<text x="650" y="262" font-size="13">50 inherited · 41 shared</text><text x="650" y="282" font-size="13">209 TPP-owned</text></g>
+</svg>
+<div class="cap">The boundary: what TPP tests itself and what it relies on its providers for.</div></div>
+<ul><li><b>Period:</b> point in time, 2026.</li>
+<li><b>Controls:</b> the 287 controls of the SP 800-53B Moderate baseline (the required set), plus the 83 High-only controls to show the distance to a High posture. 370 in total.</li>
+<li><b>Handled differently:</b> provider controls are accepted on the providers' attestations. Organization-level program management (PM) controls sit outside the system baselines; CSF subcategories that map only to them take their category's average and are marked as derived.</li></ul></div>
+
+<div class="sec"><h2><span class="n">3</span>Criteria (against what)</h2>
+<ul><li>NIST CSF 2.0 (CSWP 29): six functions, 22 categories, current and target profiles, tiers.</li>
+<li>NIST SP 800-53 Revision 5 controls and the SP 800-53B Moderate and High baselines.</li>
+<li>FIPS 199 for security categorization.</li>
+<li>NIST's CSF 2.0 to SP 800-53 Rev. 5.1.1 informative references, used to roll control results up to CSF subcategories.</li>
+<li>Tucker's own published policies (security, AI assistant, card handling, data retention), where a control asks for a policy.</li></ul></div>
+
+<div class="sec"><h2><span class="n">4</span>Categorization and baseline (before any testing)</h2>
+<table><tr><th>FIPS 199 objective</th><th>Impact</th><th>Why</th></tr>
+<tr><td>Confidentiality</td><td><b>Moderate</b></td><td>Built and run as a payments company's system would be; real visitor data (IP addresses, chat content) is present.</td></tr>
+<tr><td>Integrity</td><td><b>Moderate</b></td><td>Tampering with the AI's guardrails, the published policies or the site would mislead visitors.</td></tr>
+<tr><td>Availability</td><td><b>Low</b></td><td>A demonstration system: an outage is inconvenient, not harmful.</td></tr>
+<tr><td><b>Overall</b></td><td><b>Moderate</b></td><td>High-water mark. Moderate baseline selected (PL-10) and tailored control by control (PL-11); every not-applicable control has its reason recorded.</td></tr></table></div>
+
+<div class="sec"><h2><span class="n">5</span>Roles and independence</h2>
+<p><b>Assessor and system owner:</b> Michael Cunningham.</p>
+<p><b>Independence:</b> this is a first-party self-assessment. The assessor also designed and operates the system, so it is not independent. The report states that limitation and raises it as finding F-05, with a recommendation for an independent peer review and penetration test. On a client engagement the assessment team has no part in building or running what it assesses.</p></div>
+
+<div class="sec pb"><h2><span class="n">6</span>Methods (how evidence is gathered)</h2>
+<div class="fig">
+<svg viewBox="0 0 900 250" xmlns="http://www.w3.org/2000/svg" font-family="system-ui,Segoe UI,Roboto,sans-serif">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#2b2b2b"/></marker></defs>
+<g fill="#fff" text-anchor="middle">
+<rect x="0" y="0" width="250" height="70" rx="12" fill="#1f5fbf"/><text x="125" y="30" font-size="20" font-weight="800">EXAMINE</text><text x="125" y="54" font-size="13">config, code, policies, logs</text>
+<rect x="0" y="90" width="250" height="70" rx="12" fill="#2e8b57"/><text x="125" y="120" font-size="20" font-weight="800">INTERVIEW</text><text x="125" y="144" font-size="13">the system owner</text>
+<rect x="0" y="180" width="250" height="70" rx="12" fill="#ff8a1f"/><text x="125" y="210" font-size="20" font-weight="800">TEST</text><text x="125" y="234" font-size="13">test suite, attack runs, scans</text>
+<rect x="360" y="80" width="200" height="90" rx="12" fill="#174a96"/><text x="460" y="118" font-size="20" font-weight="800">EVIDENCE</text><text x="460" y="142" font-size="13">checkable, recorded</text>
+<rect x="670" y="80" width="230" height="90" rx="12" fill="#2b2b2b"/><text x="785" y="118" font-size="20" font-weight="800">ONE RESULT</text><text x="785" y="142" font-size="13">per control</text>
+</g>
+<g stroke="#2b2b2b" stroke-width="3" fill="none" marker-end="url(#a)">
+<path d="M252 35 C310 35 310 110 356 118"/><path d="M252 125 L356 125"/><path d="M252 215 C310 215 310 140 356 132"/><path d="M562 125 L666 125"/></g>
+</svg>
+<div class="cap">The three SP 800-53A methods. ISO 19011 calls the same three document review, interviews and observation.</div></div>
+<ul><li><b>Examine:</b> configuration files, code, policies, scan reports and logs, in the repository and on the live system.</li>
+<li><b>Interview:</b> the system owner, on how each control actually operates.</li>
+<li><b>Test:</b> the automated test suite, live attack runs against the AI chatbot and independent external scans.</li></ul>
+<p><b>Evidence rule:</b> a control is rated only on evidence that can be checked. What the owner says is a lead, confirmed by examining or testing.</p></div>
+
+<div class="sec"><h2><span class="n">7</span>Sampling</h2>
+<p>Most controls in this system are technical settings: a firewall rule, a database role, a header, a guardrail. Each is examined or tested directly, so there is nothing to sample; one setting is the whole population. Controls that produce records over time (change approvals, alert reviews, scan results) were judged on the records available for the period. No statistical sampling was used.</p>
+<p>On a client engagement, record-based controls are sampled by how often the control runs. A common rule of thumb:</p>
+<table><tr><th>Control runs</th><th>Annually</th><th>Quarterly</th><th>Monthly</th><th>Weekly</th><th>Daily</th><th>Many times a day</th></tr>
+<tr><td><b>Sample</b></td><td>1</td><td>2</td><td>2 to 5</td><td>5 to 15</td><td>20 to 40</td><td>25 to 60</td></tr></table>
+<p>The sampling basis is written down, and an exception expands the sample before it becomes a finding.</p></div>
+
+<div class="sec"><h2><span class="n">8</span>Rating and scoring</h2>
+<div class="fig">
+<svg viewBox="0 0 900 150" xmlns="http://www.w3.org/2000/svg" font-family="system-ui,Segoe UI,Roboto,sans-serif">
+<g fill="#fff" text-anchor="middle" font-weight="700">
+<rect x="0" y="0" width="172" height="80" rx="10" fill="#2e8b57"/><text x="86" y="34" font-size="15">Satisfied</text><text x="86" y="60" font-size="22">100%</text>
+<rect x="182" y="0" width="172" height="80" rx="10" fill="#3a9d6a"/><text x="268" y="34" font-size="15">Inherited</text><text x="268" y="60" font-size="22">100%</text>
+<rect x="364" y="0" width="172" height="80" rx="10" fill="#ff8a1f"/><text x="450" y="34" font-size="15">Partially satisfied</text><text x="450" y="60" font-size="22">50%</text>
+<rect x="546" y="0" width="172" height="80" rx="10" fill="#c0392b"/><text x="632" y="34" font-size="15">Other than satisfied</text><text x="632" y="60" font-size="22">0%</text>
+<rect x="728" y="0" width="172" height="80" rx="10" fill="#6b6b6b"/><text x="814" y="34" font-size="15">Not applicable</text><text x="814" y="60" font-size="18">excluded</text>
+<rect x="0" y="94" width="296" height="56" rx="10" fill="#c0392b"/><text x="148" y="117" font-size="15">Tier 1 Partial</text><text x="148" y="139" font-size="13" font-weight="400">below 60%</text>
+<rect x="302" y="94" width="296" height="56" rx="10" fill="#ff8a1f"/><text x="450" y="117" font-size="15">Tier 2 Risk Informed</text><text x="450" y="139" font-size="13" font-weight="400">60 to 84%</text>
+<rect x="604" y="94" width="296" height="56" rx="10" fill="#2e8b57"/><text x="752" y="117" font-size="15">Tier 3 Repeatable (target)</text><text x="752" y="139" font-size="13" font-weight="400">85% and above</text>
+</g></svg>
+<div class="cap">Top: how each control scores. Bottom: how a function's score maps to a CSF tier.</div></div>
+<ul><li>Result terms follow SP 800-53A. Category results: Achieved (85% and above), Largely achieved (65 to 84%), Partially achieved (35 to 64%), Not achieved (below 35%).</li>
+<li>Findings are rated High, Moderate or Low risk, and each is written as condition, criteria, cause, effect and recommendation, with a management response.</li></ul></div>
+
+<div class="sec pb"><h2><span class="n">9</span>Engagement steps</h2>
+<div class="fig">
+<svg viewBox="0 0 900 230" xmlns="http://www.w3.org/2000/svg" font-family="system-ui,Segoe UI,Roboto,sans-serif">
+<defs><marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#2b2b2b"/></marker></defs>
+<g text-anchor="middle" fill="#fff" font-weight="700" font-size="14">
+<rect x="0" y="0" width="160" height="90" rx="10" fill="#1f5fbf"/><text x="80" y="36" font-size="22">1</text><text x="80" y="62">Plan and scope</text>
+<rect x="185" y="0" width="160" height="90" rx="10" fill="#1f5fbf"/><text x="265" y="36" font-size="22">2</text><text x="265" y="62">Categorize</text>
+<rect x="370" y="0" width="160" height="90" rx="10" fill="#2e8b57"/><text x="450" y="36" font-size="22">3</text><text x="450" y="62">Collect evidence</text>
+<rect x="555" y="0" width="160" height="90" rx="10" fill="#2e8b57"/><text x="635" y="36" font-size="22">4</text><text x="635" y="62">Interview</text>
+<rect x="740" y="0" width="160" height="90" rx="10" fill="#2e8b57"/><text x="820" y="36" font-size="22">5</text><text x="820" y="62">Test</text>
+<rect x="740" y="140" width="160" height="90" rx="10" fill="#ff8a1f"/><text x="820" y="176" font-size="22">6</text><text x="820" y="202">Analyze and rate</text>
+<rect x="555" y="140" width="160" height="90" rx="10" fill="#ff8a1f"/><text x="635" y="176" font-size="22">7</text><text x="635" y="202">Write findings</text>
+<rect x="370" y="140" width="160" height="90" rx="10" fill="#ff8a1f"/><text x="450" y="176" font-size="22">8</text><text x="450" y="194">Management</text><text x="450" y="212">response</text>
+<rect x="185" y="140" width="160" height="90" rx="10" fill="#174a96"/><text x="265" y="176" font-size="22">9</text><text x="265" y="202">Readout</text>
+<rect x="0" y="140" width="160" height="90" rx="10" fill="#174a96"/><text x="80" y="176" font-size="22">10</text><text x="80" y="202">Follow up</text>
+</g>
+<g stroke="#2b2b2b" stroke-width="3" fill="none" marker-end="url(#b)">
+<path d="M162 45H181"/><path d="M347 45H366"/><path d="M532 45H551"/><path d="M717 45H736"/><path d="M820 92V136"/>
+<path d="M738 185H719"/><path d="M553 185H534"/><path d="M368 185H349"/><path d="M183 185H164"/></g>
+</svg>
+<div class="cap">Blue: plan. Green: fieldwork. Orange: results. Navy: reporting and follow-up.</div></div>
+<ol style="margin-left:18px"><li><b>Plan and scope:</b> objectives, scope, criteria, methods and roles (this plan).</li>
+<li><b>Categorize:</b> FIPS 199, then baseline selection and tailoring.</li>
+<li><b>Collect evidence:</b> examine documents, configuration and logs.</li>
+<li><b>Interview:</b> the system owner.</li>
+<li><b>Test:</b> test suite, attack runs, external scans.</li>
+<li><b>Analyze and rate:</b> rate each control, roll up to CSF subcategories, categories and functions.</li>
+<li><b>Write findings:</b> each with its criteria and evidence.</li>
+<li><b>Management response:</b> agree or disagree, with an owner and a date.</li>
+<li><b>Readout:</b> report, control workbook and roadmap issued.</li>
+<li><b>Follow up:</b> findings tracked to closure through the roadmap; closures verified by testing again.</li></ol></div>
+
+<div class="sec"><h2><span class="n">10</span>Risks to the assessment and how they are handled</h2>
+<table><tr><th>Risk</th><th>How it is handled</th></tr>
+<tr><td>Not independent</td><td>Stated up front in the report and raised as finding F-05.</td></tr>
+<tr><td>Testing a live system</td><td>Attack runs are capped by the site's own limits; a separate staging environment exists for anything that could disrupt the live site.</td></tr>
+<tr><td>Reliance on providers</td><td>Inherited controls rest on the providers' published attestations (for Google Cloud, including its FedRAMP High authorization).</td></tr>
+<tr><td>Point in time</td><td>Results describe the system as assessed in 2026; the nightly security report, real-time alerts and scanning on every change cover the time between assessments.</td></tr></table></div>
+
+<div class="sec"><h2><span class="n">11</span>Confidentiality</h2>
+<p>The system is a public demonstration and the report is published by design. On a client engagement, evidence, working papers and the report are confidential to the client and shared only with the people the client names.</p></div>
+
+<div class="sec"><h2><span class="n">12</span>Deliverables</h2>
+<ul><li>The NIST CSF 2.0 assessment report (21 pages): scope, categorization, results, current and target profile, findings and roadmap.</li>
+<li>The control workbook: all 370 controls with result, test method, evidence and CSF mapping.</li>
+<li>The quick CSF profile on the website.</li></ul></div>
+
+<div class="sec"><h2>How this plan maps to an ISO 19011 audit plan</h2>
+<table><tr><th>ISO 19011 audit plan element</th><th>Where it is here</th></tr>
+<tr><td>Objectives, scope and criteria</td><td>Sections 1 to 3</td></tr>
+<tr><td>Audit methods and sampling</td><td>Sections 6 and 7</td></tr>
+<tr><td>Roles, responsibilities and team competence</td><td>Section 5</td></tr>
+<tr><td>Schedule and activities</td><td>Section 9</td></tr>
+<tr><td>Risks to the audit</td><td>Section 10</td></tr>
+<tr><td>Confidentiality</td><td>Section 11</td></tr>
+<tr><td>Reporting and follow-up</td><td>Sections 9 and 12</td></tr></table></div>
+
+<div class="foot">Tucker Payment Processing is fictional; the systems assessed are real and live at tuckerpaymentprocessing.com. Self-assessment of a demonstration system, not an independent audit or attestation. © 2026 Michael Cunningham, Root Cause Associates.</div>
+</body></html>
