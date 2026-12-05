@@ -390,3 +390,21 @@ separation: the web app's login is refused on every write) and found what the fi
 - Smaller: tool-only requests (sqlmap etc.) count in the evidence file; a fuller location fills in a missing one;
   the access-log pattern can't backtrack on odd lines; the collector is capped at 30% of a CPU (an e2-micro sustains
   about a quarter of one) and has tighter sandboxing (kernel logs, IPC, system-call filter, 30-second stop).
+
+## Review round 3 (Dec 5): the pre-production check
+
+The third agent confirmed every round-2 fix (including the system-call filter against the collector's real code paths,
+and a first install on a database built from production's schema) and said NO-GO until four things were fixed:
+
+- **The blocker: approvals failed behind Apache.** The same-origin check compared the browser's Origin with the Host
+  the app sees, which behind Apache's proxy is 127.0.0.1:8000, never the site's name. The tests passed because the test
+  client sends a matching Host. The check now accepts only the site's own HTTPS origins. Proven through a real Apache
+  with the repo's proxy config: 403 before, 200 after; other origins and plain http are still refused.
+- **Red vs Blue under a delay** showed a run as finished, with Albert's verdict, while most of it was still held back,
+  and the "last run" line ignored the delay. Both fixed; the badge now says how late it's shown when there is a delay.
+- **Bulk approve could block more than was confirmed** (arm for 2, tick a third, click). Changing the selection now
+  disarms the confirm, and the page won't refresh or start a second batch while one is running.
+- Smaller: the Red vs Blue dialog keeps keyboard focus inside it and freezes the page behind it, polls slowly when the
+  tab is hidden, and caches the "last run" lookup for 30 seconds; long titles wrap.
+
+Production runs in real time (no delay), the owner's call.

@@ -97,11 +97,18 @@ def owner(request: Request) -> str:
     return email
 
 
+SITE_ORIGINS = ("https://tuckerpaymentprocessing.com", "https://www.tuckerpaymentprocessing.com",
+                "https://staging.tuckerpaymentprocessing.com")
+
+
 def _same_origin(request: Request):
-    """Changes must come from this site's own page, over HTTPS (the public site and staging are HTTPS only)."""
+    """Changes must come from this site's own page, over HTTPS. Apache proxies to the app on 127.0.0.1, so the Host
+    the app sees isn't the site's name: the Origin is checked against the site's own addresses (SOC_SITE_ORIGINS
+    adds more), or against the Host when a request reaches the app directly (tests)."""
     origin = request.headers.get("origin", "")
+    extra = tuple(o.strip() for o in os.environ.get("SOC_SITE_ORIGINS", "").split(",") if o.strip())
     host = request.headers.get("host", "")
-    if not origin or not host or origin != f"https://{host}":
+    if not origin or not (origin in SITE_ORIGINS + extra or (host and origin == f"https://{host}")):
         raise HTTPException(403, "Cross-site request refused.")
 
 

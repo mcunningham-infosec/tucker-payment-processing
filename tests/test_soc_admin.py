@@ -231,3 +231,17 @@ def test_a_timed_out_block_that_cloudflare_did_create_is_adopted(tmp_path, monke
     c.now = time.time()
     c.responses(cf=cf)
     assert admin.execute("SELECT status, cf_rule_id FROM ops.soc_actions").fetchone() == ("active", "rule-9")
+
+
+def test_decisions_work_behind_apache_but_not_cross_site(tmp_path, monkeypatch):
+    """Apache proxies to the app on 127.0.0.1:8000, so the app's Host is never the site's name. The site's own
+    Origin must still be accepted, and anyone else's refused."""
+    _proposal(tmp_path, monkeypatch)
+    monkeypatch.setattr(admin, "owner", lambda request: OWNER)
+    from app.main import app
+    client = TestClient(app, base_url="http://127.0.0.1:8000")
+    aid = client.get("/api/soc/admin/actions").json()["proposed"][0]["id"]
+    for bad in ("https://evil.example", "http://tuckerpaymentprocessing.com", "https://tuckerpaymentprocessing.com.evil.example"):
+        assert client.post(f"/api/soc/admin/actions/{aid}/approve", json={}, headers={"Origin": bad}).status_code == 403
+    r = client.post(f"/api/soc/admin/actions/{aid}/approve", json={}, headers={"Origin": "https://tuckerpaymentprocessing.com"})
+    assert r.status_code == 200 and r.json()["status"] == "approved"

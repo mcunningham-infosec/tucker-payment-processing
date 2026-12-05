@@ -338,3 +338,6 @@
 }
 @media (prefers-reduced-motion: reduce) { .match-badge.onair, .tile.flash, .ticker li.new { animation:none; } }
 .match-top .bar-btn { white-space:nowrap; flex:none; }
+
+body.noscroll { overflow:hidden; }
+.ticker li, .tile { overflow-wrap:anywhere; }
