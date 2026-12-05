@@ -1136,7 +1136,8 @@ class Collector:
                             # (when it happened) to the first event that removed the source.
                             # (A lag over 15 minutes means the collector was catching up on a backlog, e.g. after a
                             # restart: not a detection time, so it's left out.)
-                            "ttd": (lambda lag: round(lag, 1) if 0 <= lag <= 900 else None)(first.get("seen", first["ts"]) - first["ts"]),
+                            "ttd": (lambda lag: round(lag, 1) if lag is not None and 0 <= lag <= 900 else None)(
+                                first["seen"] - first["ts"] if first.get("seen") is not None else None),
                             "seen": first.get("seen", first["ts"]),
                             "tt_eradicate": next((round(e["ts"] - first["ts"]) for e in ch if e.get("stage") == "eradicate"), None),
                             "_events": ch})
