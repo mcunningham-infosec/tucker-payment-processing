@@ -84,8 +84,8 @@ Evidence: `app/limits.py`, `deploy/auto-maintenance.sh`.
 ## Detect (DE)
 ### DE.CM: Continuous monitoring
 **Status: Met**
-Code rules watch attack traffic around the clock, and real-time alerts reach the owner through Google Cloud Monitoring.
-Evidence: `app/cipher/detect.py`, `app/alerts.py`, `deploy/alert-policy.json`.
+Code rules watch attack traffic around the clock, and real-time alerts reach the owner through Google Cloud Monitoring. The SOC for AI (soc.html) follows every log in real time (the AI's guardrails and outputs, web, firewall, database, system and Cloudflare), matches each line against a library of 184 named attacks, groups them into incidents that Albert, the AI SOC Analyst, triages, and proposes blocks only a human can approve. An on-server integrity check compares the site and the app's code with the deployed commit every 5 minutes and raises a confirmed difference as a critical SOC alert (alert-only for now).
+Evidence: `app/cipher/detect.py`, `app/alerts.py`, `deploy/alert-policy.json`, `app/soc/`, `deploy/integrity-check.py`.
 
 ### DE.AE: Adverse event analysis
 **Status: Met**

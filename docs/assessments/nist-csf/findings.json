@@ -46,7 +46,7 @@
   "cause":"Reliance on the hardened, scripted build and the narrow attack surface.",
   "effect":"A compromise that changed files on the server could persist unnoticed until the next deploy.",
   "recommendation":"Install AIDE (or Wazuh) with a daily check that alerts through the existing Cloud Monitoring path, and hash-pin Python dependencies.",
-  "response":"Agreed.","timing":"90 days"},
+  "response":"Agreed. Partly remediated since the assessment: an on-server integrity check now compares the web root and the app's code with the deployed commit every 5 minutes and raises a confirmed difference as a critical alert in the SOC for AI (alert-only, deploy/integrity-check.py). Still open: operating-system files, an execution allow-list and hash-pinned dependencies.","timing":"90 days"},
  {"id":"F-07","title":"No supply chain risk management program","risk":"Low",
   "controls":["sr-1","sr-6","sa-9","ra-3.1"],"csf":["GV.SC-01","GV.SC-06","GV.SC-07"],
   "condition":"Every supplier (Google, Cloudflare, GitHub, Resend) is known and receives only what it needs, but suppliers are not formally assessed and there is no SCRM policy.",

@@ -15,10 +15,11 @@ Designed and built by **Michael Cunningham** of [Root Cause Associates](https://
 | **Home** | Chat with **Tucker**, the AI support agent (Google Gemini). A live *Behind the Scenes* panel shows every guardrail as it fires. |
 | **Tucker's Treats** | A demo store. Prices, card and address come from the database, never the browser; Tucker can answer questions about your order. |
 | **Cipher's Lair** | Press one button and **Cipher** (a scripted attacker) runs 100 real attacks against the site, mapped to the OWASP Top 10 for web apps and for LLMs: 50 by hand, then 50 at scanner speed. Tucker's defenses respond, and **Albert, the AI SOC Analyst** (a bounded Gemini agent) watches the real server logs and writes an incident report you can download as a PDF. |
+| **SOC for AI** | A live security operations center for the site, with its AI at the center: every log (the AI's guardrails and outputs, web, firewall, database, system and Cloudflare) matched in real time against a library of 184 named attacks mapped to OWASP, MITRE ATT&CK and ATLAS. Incidents are triaged by **Albert**, who works from what the SOC found, never raw log lines, under his own input and output guardrails, and can only propose a Cloudflare block for the owner to approve. Includes a world map, an ATT&CK/ATLAS matrix, an incident kill-chain drill-down and a Red vs Blue view of real Cipher runs. |
 | **About Us** | How it is built, the AI policies, the technology and the site's security scorecard. |
-| **AI Policies** | The company's policies, which Tucker answers from (retrieval-augmented generation), and a write-up for each standard the site is built to. |
+| **AI Policies** and **Standards** | The company's policies, which Tucker answers from (retrieval-augmented generation), a write-up for each standard the site is built to, and **Athena, the AI GRC Analyst**, who answers questions from them and names her source. |
 
-A guided tour (Tucker, then Cipher) walks first-time visitors through all of it.
+A guided tour (Tucker, then Cipher, then Albert in the SOC) walks first-time visitors through all of it.
 
 ## Architecture
 ```mermaid
@@ -28,7 +29,8 @@ flowchart LR
   AP -->|/api/*| API[FastAPI app<br>guardrails in Python]
   API --> PG[(PostgreSQL<br>least-privilege roles)]
   API --> G[Google Gemini<br>paid tier]
-  AP --> LOG[Server logs] --> SOC[Albert, AI SOC Analyst]
+  AP --> LOG[Every log: AI, web, firewall,<br>database, system, Cloudflare] --> SOC[SOC for AI<br>attack library, incidents]
+  SOC --> AL[Albert, AI SOC Analyst<br>proposes; owner approves]
   ADMIN[Owner] -->|Identity-Aware Proxy + 2FA| VM[GCP VM]
 ```
 
@@ -54,6 +56,7 @@ A requirement-by-requirement write-up, with links to the code and tests that pro
 - Least privilege everywhere: each database login can do one job (the store's login can call one function and nothing else).
 - Strict Content-Security-Policy, no inline scripts, no third-party scripts, fonts or trackers, one strictly necessary cookie.
 - TLS 1.2+, HSTS, DNSSEC and CAA. Scored A+ by SSL Labs, Mozilla Observatory and SecurityHeaders, and the server's network scans (Qualys and OpenVAS, run on the identical staging copy) found no actionable vulnerabilities ([scorecard](https://tuckerpaymentprocessing.com/about.html#scans), raw results in `docs/scans/`).
+- Two tamper checks: an hourly one from outside (below) and one on the server every 5 minutes that compares the site and the app's code with the deployed commit and raises a confirmed difference in the SOC for AI (alert-only for now).
 - Secrets live only on the server, never in this repository. CodeQL, secret scanning and Dependabot (vulnerability and malware alerts, automatic security fix pull requests) check every change. See [SECURITY.md](SECURITY.md) to report an issue.
 
 ## Repository map
@@ -61,12 +64,14 @@ A requirement-by-requirement write-up, with links to the code and tests that pro
 |---|---|
 | `app/` | The Python (FastAPI) application: `chat.py` (one chat turn through every guardrail), `guardrails.py`, `tools.py`, `session.py`, `limits.py`, `spend.py`, `policies.py` (RAG), `llm.py` (Gemini adapter plus a fake model for tests), `store.py`, `db.py` (parameterized queries only), `report.py` (owner's nightly report), `alerts.py` |
 | `app/cipher/` | Cipher's attacks (`attacks.py`), the run engine (`runner.py`), attack detection (`detect.py`), Albert, the AI SOC Analyst (`soc.py`) and its API |
+| `app/soc/` | The SOC for AI: the collector (`collect.py`), the attack library (`library.py`), Albert's guardrails (`albert_guard.py`), response approvals (`actions.py`, `admin.py`), network classification (`netclass.py`) and the public feed (`api.py`, `match.py`); build story in [docs/soc-for-ai/build-log.md](docs/soc-for-ai/build-log.md) |
 | `site/` | The public pages, styles and scripts (no build step, no frameworks); links to other sites and all PDFs open in a new tab |
 | `db/` | Schema, least-privilege roles, fictional seed data and the nightly reset |
 | `policies/` | The AI and company policies Tucker answers from |
 | `deploy/` | Server setup and hardening; see [deploy/README.md](deploy/README.md) |
 | `docs/standards/` | The standards write-ups (source of the site's standards pages and PDFs) |
 | `ops/live_watch.py` | Hourly outside-in tamper check: every live file compared byte for byte with GitHub |
+| `deploy/integrity-check.py` | On-server tamper check every 5 minutes (alert-only): site and app code vs the deployed commit |
 | `docs/scans/` | Dated third-party scan results behind the scorecard PDFs |
 | `tests/` | Automated tests proving the guardrails work (run on every push by GitHub Actions, `.github/workflows/tests.yml`) |
 

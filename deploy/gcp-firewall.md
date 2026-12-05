@@ -10,6 +10,7 @@ Anyone who tries the server's IP directly gets no answer at all.
 | `allow-web` | TCP 80, 443 (web) | Cloudflare's IPv4 ranges only |
 | `allow-ssh-iap-only` | TCP 22 (admin) | Google's Identity-Aware Proxy, `35.235.240.0/20`, only (no public SSH) |
 | `default-allow-icmp` | ping | **Disabled** (Nov 24, 2026): the server doesn't answer pings, so scanners can't confirm it's there |
+| `deny-all-ingress-logged` | nothing (denies everything else, priority 65535, logging on, metadata excluded) | everywhere: every dropped connection is logged, and the SOC for AI reads those logs to spot port scans of the server's address |
 
 To turn ping back on briefly for troubleshooting: `gcloud compute firewall-rules update default-allow-icmp --no-disabled`
 (and `--disabled` to switch it off again).

@@ -54,13 +54,13 @@ There is no office and no paper. The server runs in Google Cloud's data centers,
 
 ### Requirement 10: Log and monitor all access
 **Status: Partly met**
-Monitoring is real: a nightly security report covers every visitor, guardrail event and attack, and real-time alerts reach the owner through Google Cloud Monitoring. But PCI requires keeping audit logs for at least 12 months, with three months immediately available. This demo deliberately keeps web logs for only two days because they hold visitors' IP addresses and there are no real cards to protect. A real deployment would send logs to a protected central store and keep them for the full year.
-Evidence: `app/report.py`, `app/alerts.py`, `deploy/ops-agent-config.yaml`, `deploy/logrotate-apache2`.
+Monitoring is real: a nightly security report covers every visitor, guardrail event and attack, and real-time alerts reach the owner through Google Cloud Monitoring. The SOC for AI reviews every log automatically as it is written (requirement 10.4.1.1 asks for automated log review). But PCI requires keeping audit logs for at least 12 months, with three months immediately available. This demo deliberately keeps web logs for only two days because they hold visitors' IP addresses and there are no real cards to protect. A real deployment would send logs to a protected central store and keep them for the full year.
+Evidence: `app/report.py`, `app/alerts.py`, `app/soc/`, `deploy/ops-agent-config.yaml`, `deploy/logrotate-apache2`.
 
 ### Requirement 11: Test security of systems and networks regularly
 **Status: Partly met**
-Testing is frequent: the attack simulator runs 100 real attacks against the live site, and five independent public scanners have checked it. PCI requires more formal testing: quarterly external scans by an Approved Scanning Vendor (ASV), internal vulnerability scans, an annual penetration test by a qualified independent tester, and detection of unauthorized changes to payment pages (requirement 11.6.1). A real company would contract for those.
-Evidence: `app/cipher/attacks.py`, `docs/scans/`.
+Testing is frequent: the attack simulator runs 100 real attacks against the live site, and five independent public scanners have checked it. PCI requires more formal testing: quarterly external scans by an Approved Scanning Vendor (ASV), internal vulnerability scans, an annual penetration test by a qualified independent tester, and detection of unauthorized changes to payment pages (requirement 11.6.1). A real company would contract for those. Change detection on critical files (11.5.2) has started: An on-server integrity check compares the site and the app's code with the deployed commit every 5 minutes and raises a confirmed difference as a critical SOC alert (alert-only for now).
+Evidence: `app/cipher/attacks.py`, `docs/scans/`, `deploy/integrity-check.py`.
 
 ### Requirement 12: Support information security with policies and programs
 **Status: Partly met**

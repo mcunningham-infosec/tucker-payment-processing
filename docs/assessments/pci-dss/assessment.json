@@ -582,7 +582,7 @@
   [
    "Milestone 4",
    "Vulnerability management and testing",
-   "11.3 (quarterly internal and ASV scans), 11.4 (penetration test), 11.5 (file change detection), 5.2/5.3 (anti-malware or documented evaluation)",
+   "11.3 (quarterly internal and ASV scans), 11.4 (penetration test), 11.5 (file change detection: started, an on-server integrity check now compares the web root and the app's code with the deployed commit every 5 minutes and raises a confirmed difference as a critical alert in the SOC for AI (alert-only, deploy/integrity-check.py); system files still to cover), 5.2/5.3 (anti-malware or documented evaluation)",
    "90 days"
   ],
   [
