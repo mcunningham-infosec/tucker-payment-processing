@@ -1,0 +1,60 @@
+<!doctype html>
+<!--
+  SOC for AI - owner's admin: review Albert's block proposals with their full evidence, approve or deny, lift blocks.
+  Locked twice: Cloudflare Access (Google login with 2FA, owner only) in front of this page and /api/soc/admin/*, and
+  the API checks Cloudflare's signed login token on every request (app/soc/admin.py). Not linked from the public site.
+  Tucker Payment Processing by Michael Cunningham. (c) 2026. Built with AI-assisted development.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="icon" href="favicon.ico" sizes="any">
+  <title>SOC Admin - Tucker Payment Processing</title>
+  <link rel="stylesheet" href="assets/site.css?v=20261127e">
+  <link rel="stylesheet" href="assets/chat.css?v=20261127e">
+  <link rel="stylesheet" href="assets/soc.css?v=20261205n">
+  <link rel="stylesheet" href="assets/soc-admin.css?v=20261205n">
+</head>
+<body class="soc-page">
+  <header class="top">
+    <a class="home" href="./"><span class="logo">Tucker <span>Payment</span> Processing</span></a>
+    <div class="tag">SOC for AI &middot; owner's console</div>
+    <nav class="tabs" aria-label="Site">
+      <a href="soc.html">SOC for AI</a>
+      <a href="soc-admin.html" aria-current="page">Response approvals</a>
+    </nav>
+  </header>
+  <div class="soc-zone">
+  <main class="soc" id="admin">
+    <section class="bar">
+      <div class="bar-title">
+        <h2>Response <span>approvals</span></h2>
+        <p>Albert proposes. You decide. The collector carries it out at Cloudflare. Every decision shows in the SOC feed.</p>
+      </div>
+      <div class="bar-status"><span id="who" class="asof">Checking your sign-in&hellip;</span><span id="msg" class="asof err" role="alert" hidden></span></div>
+    </section>
+    <section class="card" aria-labelledby="p-h">
+      <div class="card-h"><h3 id="p-h">Waiting for your decision <span id="p-count"></span></h3><span class="hint">most urgent first; click a row for all the evidence behind it</span></div>
+      <div id="bulk" class="bulk" hidden>
+        <span id="bulk-count">Select requests to decide several at once</span>
+        <input id="bulk-note" type="text" maxlength="300" placeholder="Note for the selected (optional)">
+        <button type="button" id="bulk-approve" class="btn approve" disabled>Approve selected</button>
+        <button type="button" id="bulk-deny" class="btn deny" disabled>Deny selected</button>
+      </div>
+      <div id="proposed"></div>
+    </section>
+    <section class="card" aria-labelledby="a-h">
+      <div class="card-h"><h3 id="a-h">Active blocks</h3><span class="hint">at Cloudflare's edge; each expires on its own</span></div>
+      <div id="active"></div>
+    </section>
+    <section class="card" aria-labelledby="h-h">
+      <div class="card-h"><h3 id="h-h">History</h3><span class="hint">last 50 decisions (kept 30 days)</span></div>
+      <div id="history"></div>
+    </section>
+  </main>
+  </div>
+  <script src="assets/soc-admin.js?v=20261205n" defer></script>
+</body>
+</html>

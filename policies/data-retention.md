@@ -4,6 +4,9 @@ Tucker Payment Processing (fictional) - Policy TPP-PRV-03
 ## Website visit logs
 The web server keeps a standard visit log (time, IP address, rough location, pages viewed) for at most two days, for the owner's daily security summary, then deletes it automatically. Visit logs are never sold or shared.
 
+## Security monitoring (SOC for AI)
+The site's security monitoring reads the same visit log, the AI guardrail events and the server's own system logs to spot attacks, and shows what it finds on the public SOC for AI page. On that page an IP address shows only its first two parts (for example 73.12.*.*) and a location only its region and country. The monitoring keeps its findings for 24 hours. To group one visitor's activity it uses a coded version of the address that changes every day, so no one can be followed from one day to the next. It never reads chat text.
+
 ## Chat conversations
 The text of chats with Tucker is not stored with visitor IP addresses. Guardrail events (for example, "prompt injection blocked") are recorded without the chat text so we can report how the guardrails perform.
 

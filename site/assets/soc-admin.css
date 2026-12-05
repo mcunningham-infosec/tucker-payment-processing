@@ -1,0 +1,64 @@
+/* SOC for AI owner's console (soc-admin.html): proposals with their evidence, decisions, active blocks.
+ * Tucker Payment Processing by Michael Cunningham. (c) 2026. Built with AI-assisted development. */
+.asof.err { color:var(--eradicate); font-weight:700; }
+.act { background:var(--s-card2); border:1px solid var(--s-line); border-left:4px solid var(--contain); border-radius:12px; padding:14px 16px; margin-bottom:14px; }
+.act.active { border-left-color:var(--eradicate); } .act.history { border-left-color:var(--s-line); }
+details.act { padding:0; }
+.act-line { display:flex; gap:10px; align-items:center; flex-wrap:wrap; padding:10px 14px; cursor:pointer; list-style:none; font-size:.9rem; }
+.act-line::-webkit-details-marker { display:none; }
+.act-line::before { content:"\25B8"; color:#fff; transition:transform .2s; }
+details[open] > .act-line::before { transform:rotate(90deg); }
+.act-line .pick { width:18px; height:18px; accent-color:var(--contain); }
+.act-ip { font-family:var(--mono); } .act-net, .act-loc, .act-n, .act-age { font-size:.82rem; }
+.act-net { max-width:260px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.act-warn { color:var(--recover); font-weight:700; font-size:.8rem; }
+.act-line .act-st { margin-left:auto; }
+.act-body { padding:0 16px 14px; }
+.act-rec { margin:4px 0 6px; padding:6px 10px; border-left:2px solid var(--l-ai); background:rgba(199,125,255,.08); font-size:.9rem; }
+.bulk { display:flex; gap:8px; flex-wrap:wrap; align-items:center; padding:8px 10px; margin-bottom:10px; border:1px dashed var(--s-line); border-radius:10px; }
+.bulk[hidden] { display:none; }
+.bulk input { flex:1; min-width:200px; background:#071127; color:#fff; border:1px solid var(--s-line); border-radius:8px; padding:7px 10px; font:inherit; }
+#bulk-count { font:700 .82rem var(--mono); }
+.act-h { display:flex; gap:10px; align-items:center; flex-wrap:wrap; font-size:1.02rem; }
+.act-id { font:700 .8rem var(--mono); padding:1px 7px; border:1px solid var(--s-line); border-radius:6px; }
+.act-st { margin-left:auto; font:800 .72rem var(--mono); text-transform:uppercase; padding:2px 8px; border-radius:6px; border:1px solid currentColor; }
+.act-st.proposed { color:var(--contain); } .act-st.active, .act-st.approved { color:var(--eradicate); }
+.act-st.denied, .act-st.removed, .act-st.expired { color:var(--recover); } .act-st.failed { color:var(--sev-high); }
+.act-sub { margin:4px 0; font-size:.85rem; }
+.act-err { color:var(--sev-high); font-weight:700; }
+.evidence { margin-top:10px; border-top:1px dashed var(--s-line); padding-top:10px; }
+.ev-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+@media (max-width:800px) { .ev-grid { grid-template-columns:1fr; } }
+.ev-for, .ev-against { padding:10px 12px; border-radius:10px; background:#071127; }
+.ev-for { border:1px solid rgba(255,82,82,.5); } .ev-against { border:1px solid rgba(66,165,255,.5); }
+.ev-for h4 { color:var(--eradicate) !important; } .ev-against h4 { color:var(--recover) !important; }
+.ev-sec { margin-top:12px; }
+.ev-list { margin:4px 0; padding-left:1.2em; font-size:.88rem; } .ev-list li { margin:3px 0; }
+.ev-kv { display:grid; grid-template-columns:max-content 1fr; gap:4px 14px; margin:0; font-size:.88rem; }
+.ev-kv dt { font-weight:700; } .ev-kv dd { margin:0; font-family:var(--mono); word-break:break-all; }
+.ev-links { display:flex; gap:14px; flex-wrap:wrap; margin:0; }
+.ev-table { width:100%; border-collapse:collapse; font-size:.8rem; }
+.ev-table th, .ev-table td { text-align:left; padding:5px 7px; border-bottom:1px solid var(--s-line); vertical-align:top; }
+.ev-albert p { margin:4px 0; font-size:.88rem; } .ev-albert .thought { font-style:italic; border-left:2px solid var(--l-ai); padding-left:8px; }
+.evidence details { margin-top:10px; } .evidence summary { cursor:pointer; font-weight:700; }
+.ev-raw { max-height:320px; overflow:auto; background:#02060e; border:1px solid var(--s-line); border-radius:8px; padding:8px; font:.74rem/1.45 var(--mono); white-space:pre-wrap; word-break:break-all; }
+.ev-raw span { display:block; }
+.act-bar { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
+.act-bar input { flex:1; min-width:220px; background:#071127; color:#fff; border:1px solid var(--s-line); border-radius:8px; padding:8px 10px; font:inherit; }
+.btn { border:0; border-radius:999px; padding:9px 18px; font-weight:800; cursor:pointer; font-family:inherit; }
+.btn.approve { background:var(--eradicate); color:#fff; } .btn.deny { background:#1d3358; color:#fff; } .btn.lift { background:var(--recover); color:#05101f; }
+.btn:disabled { background:#2a3550; color:#fff; cursor:not-allowed; }
+.btn.armed { outline:2px solid #fff; outline-offset:2px; animation:arm 1s ease-in-out infinite; }
+@keyframes arm { 50% { box-shadow:0 0 16px rgba(255,82,82,.8); } }
+.bulk input::placeholder, .act-bar input::placeholder { color:#fff; font-style:italic; opacity:1; }
+/* Phone: one column of facts, and wide tables scroll sideways inside their box instead of being cut off. */
+.ev-table { display:block; overflow-x:auto; max-width:100%; }
+@media (max-width:640px) {
+  .ev-kv { grid-template-columns:1fr; gap:2px; } .ev-kv dt { margin-top:6px; } .ev-kv dd { word-break:normal; overflow-wrap:anywhere; }
+  .act-line { gap:6px; font-size:.84rem; } .act-net { max-width:160px; }
+  .act-bar input, .bulk input { min-width:0; flex-basis:100%; }
+  /* Tables become one stacked card per row. */
+  .ev-table thead, .ev-table tr:first-child:has(th) { display:none; }
+  .ev-table tbody, .ev-table tr { display:block; } .ev-table tr { padding:6px 0; border-bottom:1px solid var(--s-line); }
+  .ev-table td { display:block; border:0; padding:2px 4px; } .ev-table td:first-child { font-weight:700; }
+}
