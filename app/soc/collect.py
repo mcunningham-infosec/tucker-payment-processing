@@ -184,6 +184,22 @@ def scrub_private(text: str, names=()) -> str:
     return _EMAIL.sub("<email>", t)
 
 
+_ISO3 = {}
+
+
+def _iso2(country: str) -> str:
+    """Google's firewall logs give ISO 3166 alpha-3 codes ("gbr"); the map and flags use alpha-2 ("GB")."""
+    if not _ISO3:
+        try:
+            _ISO3.update(json.loads((Path(__file__).parent / "iso3.json").read_text()))
+        except (OSError, ValueError):
+            _ISO3["?"] = ""
+    c = (country or "").strip().lower()
+    if len(c) == 2 and c.isalpha():
+        return c.upper()
+    return _ISO3.get(c, {"united states": "US"}.get(c, ""))
+
+
 def plural(n: int, word: str, many: str = "") -> str:
     """'1 event', '3 events' (many: an irregular plural)."""
     return f"{n} {word if n == 1 else (many or word + 's')}"
@@ -1072,7 +1088,7 @@ class Collector:
                 ip, dport, sport = str(c.get("src_ip", "")), int(c.get("dest_port") or 0), int(c.get("src_port") or 0)
                 proto = protos.get(int(c.get("protocol") or 0), str(c.get("protocol", "")))
                 loc = jp.get("remote_location") or {}
-                cc = {"united states": "US"}.get(str(loc.get("country", "")).lower(), "")
+                cc = _iso2(str(loc.get("country", "")))
             except (ValueError, TypeError):
                 continue
             if not _is_ip(ip):

@@ -549,3 +549,9 @@ def test_auth008_ignores_routine_sudo_sessions():
         L.match("auth", "pam_unix(sudo:session): session opened for user root(uid=0) by x(uid=1001)").id != "AUTH-008"
     assert L.match("auth", "pam_unix(su:auth): authentication failure; logname= uid=1001").id == "AUTH-008"
     assert L.match("auth", "FAILED SU (to root) bob on pts/0").id == "AUTH-008"
+
+
+def test_google_three_letter_country_codes_become_two_letter():
+    from app.soc import collect
+    assert collect._iso2("gbr") == "GB" and collect._iso2("usa") == "US" and collect._iso2("pol") == "PL"
+    assert collect._iso2("Germany") == "" and collect._iso2("de") == "DE"
