@@ -23,7 +23,7 @@
   <meta property="og:url" content="https://tuckerpaymentprocessing.com/soc.html">
   <link rel="stylesheet" href="assets/site.css?v=20261127e">
   <link rel="stylesheet" href="assets/chat.css?v=20261127e">
-  <link rel="stylesheet" href="assets/soc.css?v=20261205p">
+  <link rel="stylesheet" href="assets/soc.css?v=20261205r">
 </head>
 <body class="soc-page">
   <!-- Intro: how data flows into the SOC for AI. Drawn by assets/soc.js; skipped with the button or Esc. -->
@@ -70,6 +70,22 @@
     </div>
   </div>
 
+  <div id="drawer" class="drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title" hidden>
+    <div class="drawer-inner">
+      <div class="drawer-top"><span class="drawer-kicker">Incident drill-down</span><button type="button" id="drawer-close" class="bar-btn">Close &times;</button></div>
+      <h2 id="drawer-title"></h2>
+      <p id="drawer-meta" class="drawer-meta"></p>
+      <div id="drawer-lc" class="lc"></div>
+      <h3>Kill chain, step by step <span class="hint">one lane per MITRE tactic &middot; dot color = lifecycle stage &middot; red ring = got through</span></h3>
+      <div class="swim-wrap"><svg id="swim" class="swim" viewBox="0 0 900 100" role="img" aria-label="Kill-chain swimlane of this incident's events over time"></svg></div>
+      <p id="drawer-time" class="timing"></p>
+      <h3>What happened to each step</h3><div id="drawer-out" class="chips"></div>
+      <h3>Techniques and mappings</h3><div id="drawer-maps" class="chips"></div>
+      <h3>Albert's triage</h3><div id="drawer-note" class="note"></div>
+      <h3>Response</h3><div id="drawer-resp" class="resp"></div>
+    </div>
+  </div>
+
   <header class="top">
     <a class="home" href="./"><span class="logo">Tucker <span>Payment</span> Processing</span></a>
     <div class="tag">An AI Governance, Technology and Security Demonstration</div>
@@ -103,12 +119,14 @@
     </section>
 
     <section class="kpis" id="kpis" aria-label="Last 24 hours"></section>
+    <p id="saved-note" class="saved-note"></p>
 
     <div class="grid two">
       <section class="card map-card" aria-labelledby="map-h">
         <div class="card-h"><h3 id="map-h">Where it comes from</h3><span class="hint">last 24 hours &middot; <span class="k-att">&#9679; attacks</span> <span class="k-vis">&#9679; visitors</span></span></div>
         <svg id="map" class="map" viewBox="0 0 1000 470" role="img" aria-label="World map of attack and visitor sources"></svg>
         <p class="map-note">TPP marks where the site runs: Google Cloud, South Carolina (us-east1), behind Cloudflare. Arcs show each new attack or visitor as it arrives.</p>
+        <div id="nets" class="nets" aria-label="Attack sources by network type"></div>
         <h4>Top countries</h4>
         <div id="top-cc" class="bars cc-bars"></div>
       </section>
@@ -172,6 +190,18 @@
       <button type="button" class="bar-btn more-btn" id="inc-more" hidden>Show all incidents</button>
     </section>
 
+    <section class="card" aria-labelledby="flow-h">
+      <div class="card-h"><h3 id="flow-h">The last hour, as a flow</h3><span class="hint">which log saw it &rarr; what kind of attack &rarr; what happened to it &middot; band width = attacks</span></div>
+      <p id="flow-note" class="flow-note"></p>
+      <div class="flow1h-wrap"><svg id="flow1h" class="flow1h" viewBox="0 0 900 320" role="img" aria-label="Attacks in the last hour flowing from log source to attack type to outcome"></svg></div>
+    </section>
+
+    <section class="card" aria-labelledby="mx-h">
+      <div class="card-h"><h3 id="mx-h">MITRE ATT&amp;CK and ATLAS matrix</h3><span class="hint">tactics in kill-chain order &middot; <span class="k-atlas">ATLAS</span> = AI-specific &middot; click a technique to filter the event stream</span></div>
+      <p id="mfilter-note" class="mfilter-note" aria-live="polite"></p>
+      <div id="mitre-matrix" class="matrix" role="group" aria-label="MITRE ATT&amp;CK and ATLAS matrix"></div>
+    </section>
+
     <div class="grid three">
       <section class="card" aria-labelledby="tl-h">
         <div class="card-h"><h3 id="tl-h">Last 24 hours</h3><span class="hint">events per 15 minutes</span></div>
@@ -183,7 +213,7 @@
         <div id="top-tech" class="bars"></div>
       </section>
       <section class="card" aria-labelledby="mitre-h">
-        <div class="card-h"><h3 id="mitre-h">MITRE ATT&amp;CK and ATLAS</h3><span class="hint">techniques mapped from the library</span></div>
+        <div class="card-h"><h3 id="mitre-h">Top MITRE techniques</h3><span class="hint">ATT&amp;CK and ATLAS, all layers</span></div>
         <div id="top-mitre" class="bars"></div>
       </section>
     </div>
@@ -200,14 +230,14 @@
         <li><strong>Collect.</strong> A collector follows every log as it is written: the AI's guardrail and output-check events, Apache's access and error logs, the host firewall and fail2ban, PostgreSQL, SSH and sudo, and the system journal. It runs as the app's own unprivileged user with read-only access to those logs, and this page picks up new lines every two seconds.</li>
         <li><strong>Match.</strong> Each line is checked against the attack library for its log type. Each signature names the technique and maps it to OWASP and MITRE ATT&amp;CK or ATLAS. Code does the matching.</li>
         <li><strong>Correlate.</strong> Code groups one source's events into incidents and applies behaviour rules (directory brute force, floods, several techniques from one source).</li>
-        <li><strong>Triage.</strong> For serious incidents Albert, the AI SOC Analyst, writes a short assessment from labels and counts only. He never sees a log line, an IP address or chat text, and anything he proposes (like a Cloudflare block) needs a human's approval.</li>
-        <li><strong>Publish.</strong> One setting delays everything on this page by a fixed time (<span id="how-delay">currently none: real time</span>), enforced by both the collector and the API. A delay stops an attacker using the page as live feedback.</li>
+        <li><strong>Triage.</strong> Albert, the AI SOC Analyst, triages each serious incident: what the attacker was after, how far they got and what a human should do next. The SOC reads every log line; Albert works from what it found in them (the techniques, counts, outcomes, kill-chain steps and the library's explanation of each attack), not the raw lines. That's deliberate. Raw log lines are written by attackers (their URLs, user agents and form fields), and feeding them straight to an AI is how you prompt-inject the analyst. So the SOC guards its own AI like it guards Tucker and Athena: checks on what goes in, checks on what comes out, and no power to act. Anything he proposes, like a Cloudflare block, needs a human's approval.</li>
+        <li><strong>Publish.</strong> This page is live: the server's own logs show up within a second or two, and Cloudflare's edge and DNS events as soon as Cloudflare releases them (usually under a minute).</li>
       </ol>
       <p><strong>Privacy:</strong> visitor IPs are cut to their first two parts and locations to region and country; map dots use Cloudflare's coordinates rounded to whole degrees (about 100 km), never a town or street. Chat text is never read; AI events are verdicts and labels only. The SOC keeps 24 hours of events; the web logs themselves are kept two days. Details in the <a href="policy-data-retention.html">Data Retention Policy</a>.</p>
     </section>
   </main>
   </div>
   <footer>Tucker Payment Processing is a fictional company created as a technology demonstration. It does not process real payments. All data is fictional; the attacks and visitors on this page are real. <span class="copyright">&copy; 2026 Michael Cunningham, <a href="https://rootcauseassociates.com" target="_blank" rel="noopener noreferrer">Root Cause Associates</a>. All rights reserved. <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">License</a></span></footer>
-  <script src="assets/soc.js?v=20261205q" defer></script>
+  <script src="assets/soc.js?v=20261205r" defer></script>
 </body>
 </html>

@@ -43,6 +43,7 @@ from zoneinfo import ZoneInfo
 
 from . import actions
 from . import library as L
+from . import netclass
 
 ET = ZoneInfo("America/New_York")
 STATE_DIR = Path(os.environ.get("SOC_STATE_DIR", "/var/lib/tucker-soc"))     # private state (disk), saved every minute
@@ -76,7 +77,7 @@ LOCAL = {"127.0.0.1", "::1"}          # Cipher's own red-team traffic comes from
 _Q = r'(?:[^"\\]|\\.)*'
 LINE = re.compile(r'^(?P<ip>\S+) \S+ \S+ \[(?P<t>[^\]]+)\] "(?P<m>[A-Z]+) (?P<path>(?:[^\s"\\]|\\.)+)(?: ' + _Q + r')?" (?P<st>\d{3}) \S+ '
                   r'"(?P<ref>' + _Q + r')" "(?P<ua>' + _Q + r')"(?: cf="(?P<cc>[^|"]*)\|(?P<reg>[^|"]*)\|(?P<city>[^|"\\]*(?:\\.[^|"\\]*)*)'
-                  r'(?:\|(?P<lat>-?[\d.]*)\|(?P<lon>-?[\d.]*))?")?')
+                  r'(?:\|(?P<lat>-?[\d.]*)\|(?P<lon>-?[\d.]*)(?:\|(?P<asn>\d*))?)?")?')
 PAGE = re.compile(r"^/(?:$|[\w-]+\.html$)")
 GOOD_BOTS = re.compile(r"googlebot|bingbot|duckduckbot|applebot|yandexbot|baiduspider|linkedinbot|slackbot|twitterbot|"
                        r"facebookexternalhit|discordbot|gptbot|claudebot|perplexitybot|ccbot|amazonbot|petalbot|semrushbot|"
@@ -328,11 +329,14 @@ class Collector:
 
     # ------------------------------------------------------------ events
     def emit(self, ts: float, layer: str, source: str, sig: dict, detail: str = "", ip: str = "", geo: str = "",
-             cc: str = "", outcome: str = "", src: str = "", internal: bool = False, kind: str = "attack", ll: list | None = None):
+             cc: str = "", outcome: str = "", src: str = "", internal: bool = False, kind: str = "attack", ll: list | None = None,
+             net: dict | None = None):
         # The time is rounded DOWN: an event is never stamped later than it happened.
         e = {"ts": int(ts * 1000) / 1000, "layer": layer, "source": source, **L.entry(sig), "detail": detail, "kind": kind,
              "ip": ("internal" if internal else mask_ip(ip)) if ip else "", "geo": geo, "cc": (cc or "")[:2].upper(),
              "outcome": outcome, "src": src or (self.who(ip) if ip else ""), "seen": int(self.now * 10) / 10}
+        if net:
+            e["net"], e["org"] = net["net"], net.get("org", "")     # cloud / Tor / ISP: the network, never the person
         if ll:
             e["ll"] = ll                                       # rounded coordinates for the map (whole degrees)
         if kind == "attack" and e["severity"] == "info":       # an informational line is an event, never an attack
@@ -464,6 +468,7 @@ class Collector:
                 continue
             geo, cc = where(m["cc"] or "", m["reg"] or "", m["city"] or ""), m["cc"] or ""
             ll = latlon(m["lat"], m["lon"])
+            net = netclass.classify(m["asn"], cc)
             src = self.who(ip)
             raw_line = safe(raw, 400)                    # for the owner's evidence file only (full IP); never published
             # Flood fast path: a source already past FLOOD_FAST hits this minute is counted, logged and kept in its
@@ -529,7 +534,7 @@ class Collector:
                     det += f" | +{folded} more like this from the same source in the last minute"
                 if tool is not None and sig is not tool:
                     det += f" | tool: {tool.name.lower()}"
-                self.emit(ts, layer, "Apache web server", sig, det, ip, geo, cc, outcome, src, ll=ll)
+                self.emit(ts, layer, "Apache web server", sig, det, ip, geo, cc, outcome, src, ll=ll, net=net)
                 continue
             if PAGE.match(path.split("?")[0]) and status < 400 and method == "GET":
                 page = path.split("?")[0]
@@ -538,11 +543,11 @@ class Collector:
                     if self.once(f"crawl|{src}", 3600):
                         self.emit(ts, "network", "Cloudflare edge", {"id": "NET-010", "name": "Search / preview crawler",
                                   "severity": "info", "why": "A known, well-behaved crawler indexing the site."},
-                                  f"{bot} crawled {PAGE_NAMES.get(page, safe(page, 40))}", ip, geo, cc, "allowed", src, kind="visitor", ll=ll)
+                                  f"{bot} crawled {PAGE_NAMES.get(page, safe(page, 40))}", ip, geo, cc, "allowed", src, kind="visitor", ll=ll, net=net)
                 elif not BOT_UA.search(ua) and self.once(f"view|{src}|{page}", 1800):
                     self.emit(ts, "network", "Cloudflare edge", {"id": "NET-011", "name": "Visitor",
                               "severity": "info", "why": "A real person (a browser that loads the page's styles and scripts) viewing the site."},
-                              f"{device(ua)} viewed {PAGE_NAMES.get(page, safe(page, 40))}", ip, geo, cc, "allowed", src, kind="visitor", ll=ll)
+                              f"{device(ua)} viewed {PAGE_NAMES.get(page, safe(page, 40))}", ip, geo, cc, "allowed", src, kind="visitor", ll=ll, net=net)
         self._cur = None
         self._behaviour(recent)
 
@@ -864,7 +869,7 @@ class Collector:
     # Zone > Analytics > Read for this zone only (CF_API_TOKEN, CF_ZONE_ID in /etc/tucker/tucker.env).
     CF_QUERY = """query($zone: String!, $since: Time!) { viewer { zones(filter: {zoneTag: $zone}) {
       firewallEventsAdaptive(filter: {datetime_gt: $since}, limit: 500, orderBy: [datetime_ASC]) {
-        datetime action source ruleId rayName clientIP clientCountryName clientRequestHTTPMethodName
+        datetime action source ruleId rayName clientIP clientCountryName clientAsn clientRequestHTTPMethodName
         clientRequestPath clientRequestQuery userAgent } } } }"""
 
     def cloudflare(self, rows=None):
@@ -923,7 +928,8 @@ class Collector:
             if go and self.surge_ok(ts):
                 if folded:
                     det += f" | +{folded} more like this in the last minute"
-                self.emit(ts, "network", "Cloudflare edge", sig, det, ip, cc, cc, "blocked" if held else outcome)
+                self.emit(ts, "network", "Cloudflare edge", sig, det, ip, cc, cc, "blocked" if held else outcome,
+                          net=netclass.classify(r.get("clientAsn"), cc))
             actions.remember(self.state, self.who(ip), ip, ts,
                              safe(f"{when} cloudflare {action} source={source} {ip} {cc} \"{r.get('clientRequestHTTPMethodName', '')} "
                                   f"{path}\" ua=\"{r.get('userAgent', '')}\" ray={r.get('rayName', '')}", 400),
@@ -1222,6 +1228,12 @@ class Collector:
                                 first["seen"] - first["ts"] if first.get("seen") is not None else None),
                             "seen": first.get("seen", first["ts"]),
                             "tt_eradicate": next((round(e["ts"] - first["ts"]) for e in ch if e.get("stage") == "eradicate"), None),
+                            # The network it came from (cloud, Tor or ISP), by most of its events.
+                            "net": (lambda c: c.most_common(1)[0][0] if c else None)(Counter((e.get("net"), e.get("org", "")) for e in ch if e.get("net"))),
+                            # The drill-down's kill-chain swimlane: when each step happened, labels only.
+                            "chain": [{"t": e["ts"], "name": e["name"], "tactic": e["tactic"] or "Other", "outcome": e["outcome"],
+                                       "layer": e["layer"], "stage": e.get("stage", "identify"), "severity": e["severity"], "sig": e["sig"]}
+                                      for e in (ch if len(ch) <= 60 else ch[:20] + ch[-40:])],
                             "_events": ch})
         # Recover: the service was reset, patched or restarted after the incident ended.
         # Only a recovery that touches what the incident touched counts: the same source lifted or unbanned, or the
@@ -1551,7 +1563,51 @@ Plain English, calm, no hype, no exclamation marks."""
 
 
 AI_INJECTION_SIGS = {"AI-001", "AI-002", "AI-003", "AI-004", "AI-005", "AI-006", "AI-007", "AI-008", "AI-009", "AI-012"}
-AGGREGATES = ("ai_kpi", "incidents", "timeline", "countries", "points", "countries_noll", "top_techniques", "top_owasp", "top_mitre", "ai_techniques", "ai_owasp",
+# Analyst time saved: an ASSUMPTION, shown on the page as one. Minutes a person would spend looking at one attack event
+# by hand, and triaging and writing up one incident; the SOC's code and Albert did that work instead.
+MANUAL_MIN_EVENT = float(os.environ.get("SOC_MANUAL_MIN_EVENT", "1"))
+MANUAL_MIN_INCIDENT = float(os.environ.get("SOC_MANUAL_MIN_INCIDENT", "15"))
+FAMILY = {"AI": "AI guardrails", "AIX": "AI threat hunting", "APP": "Web app attacks", "WEB": "Web app attacks", "NET": "Network",
+          "EDGE": "Edge (WAF, bots)", "AUTH": "Logins and SSH", "SYS": "System", "DB": "Database", "ALB": "Albert's guardrails",
+          "ADM": "Admin actions", "ACC": "Logins and SSH"}
+GOT_THROUGH = {"reached the app", "server error"}
+
+
+def flow_1h(attacks: list, now: float) -> dict:
+    """The last hour as a flow: which log saw it -> what kind of attack -> what happened to it."""
+    links = Counter()
+    for e in attacks:
+        if now - e["ts"] > 3600:
+            continue
+        fam = FAMILY.get(e["sig"].split("-")[0], "Other")
+        out = "Got through" if e["outcome"] in GOT_THROUGH else "Stopped" if e["outcome"] in CONTAINED or e["outcome"] in (
+            "challenged", "detected") else "Logged"
+        links[(e["source"], fam, out)] += 1
+    return {"total": sum(links.values()), "links": [[a, b, c, n] for (a, b, c), n in links.most_common(60)]}
+
+
+def nets_by_source(attacks: list) -> dict:
+    """How many attack sources came from cloud, Tor or ISP networks (each source once, by its most common network)."""
+    per = defaultdict(Counter)
+    for e in attacks:
+        if e.get("net") and e["src"]:
+            per[e["src"]][e["net"]] += 1
+    return dict(Counter(c.most_common(1)[0][0] for c in per.values()))
+
+
+def mitre_matrix(attacks: list) -> list:
+    """ATT&CK and ATLAS as a matrix: one column per tactic (in kill-chain order), its techniques and how often each was seen."""
+    cols = defaultdict(Counter)
+    for e in attacks:
+        for m in e["mitre"]:
+            cols[e["tactic"] or "Other"][m] += 1
+    order = [t for t in TACTIC_ORDER if t in cols] + (["Other"] if "Other" in cols else [])
+    return [{"tactic": t, "total": sum(cols[t].values()),
+             "techniques": [{"id": m.split(" ")[0], "name": m.split(" ", 1)[1] if " " in m else m, "count": n,
+                             "atlas": m.startswith("AML.")} for m, n in cols[t].most_common(8)]} for t in order]
+
+
+AGGREGATES = ("ai_kpi", "mitre_matrix", "flow", "saved", "nets", "incidents", "timeline", "countries", "points", "countries_noll", "top_techniques", "top_owasp", "top_mitre", "ai_techniques", "ai_owasp",
               "by_severity", "by_layer", "by_stage")
 
 
@@ -1615,6 +1671,12 @@ def build_feed(public: list, incs: list, notes: dict, now: float, health: dict) 
                                      if notes.get(i["id"], {}).get("at") else None)}
                       for i in incs],
         "ai_kpi": ai_kpi,
+        "mitre_matrix": mitre_matrix(attacks),
+        "flow": flow_1h(attacks, now),
+        "saved": {"minutes": round(len(attacks) * MANUAL_MIN_EVENT + len(incs) * MANUAL_MIN_INCIDENT),
+                  "per_event": MANUAL_MIN_EVENT, "per_incident": MANUAL_MIN_INCIDENT, "events": len(attacks), "incidents": len(incs)},
+        # Attack sources by network type (each source counted once, by its most common network).
+        "nets": nets_by_source(attacks),
         "sources": health,
     }
 
