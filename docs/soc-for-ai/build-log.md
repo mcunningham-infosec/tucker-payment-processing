@@ -431,3 +431,62 @@ What the test found, and what changed:
   of it could run (JSON with nosniff, rendered as text), but both are fixed: bad requests get a fixed message, and the
   SOC's JSON writes < > & as < > &. The one Level 2 cookie note is Cloudflare's own CF_AppSession cookie.
 - Map dots now come from Cloudflare's coordinates rounded to whole degrees (the US dot had been sitting in Alaska).
+
+## Review round 4 (Dec 5): watching production during the live test
+
+The fourth agent watched the public page for the whole live test (41 full and 82 incremental snapshots, desktop and
+phone screenshots). Real time held under real scanner load: the server's own events published in a median 0.5 seconds,
+55 incremental polls matched the full feed with nothing missing, and every incident kept its ID through a deploy.
+What it found, and what changed:
+
+- **The owner's own account name was on the public page.** Google's OS Login names accounts after the email address,
+  and systemd and PAM repeat that name, its numeric user ID and its home folder in routine sudo and SSH lines. The
+  collector now learns account names only from lines a successful login writes (an attacker can't plant one), masks
+  them and anything in OS Login's name format as `<admin>`, masks large user IDs, `user@….service`, `/run/user/…`,
+  `/home/…` and any email address, and scrubs lines it saved before the fix when it starts. Checked on the live feed
+  after the deploy: none left.
+- Apache's error log wasn't folded or capped like the access log (a scanner can trip hundreds a minute), and two
+  identical lines in the same millisecond merged into one event. Both fixed.
+- Albert's number check could be dodged by spelling a number out ("nineteen"). Spelled-out numbers are now read and
+  checked against his facts like digits.
+- Incidents are named by what most of their events were: one AI probe inside a 300-event web scan no longer makes an
+  "AI attack". The Recover stage lights only for a recovery that touches the incident (its source lifted or unbanned,
+  or the chat's demo data reset), not a routine restart.
+- The su-failure signature fired on routine sudo sessions; it now matches only real su authentication failures, and
+  the SSH-failure signature only sshd's.
+- Google's firewall logs give three-letter country codes, so those drops had no flag or map dot; they're converted.
+- Smaller: proper names and red failures in the source-health list, and a background tab catches up the moment it's
+  shown again.
+
+## Round 1's additions, finished (Dec 5)
+
+Round 1 suggested eleven additions. Six shipped with the earlier rounds (Red vs Blue, the AI scorecard, time to detect
+and triage per incident, the OWASP LLM heat map, the coverage badge, wallboard mode). Michael dropped two ("Ask
+Albert" and a weekly executive report). The other five:
+
+- **Network chips.** Each source is tagged cloud or hosting, Tor, or "ISP or business" from its network number (ASN),
+  which Cloudflare passes in an `X-Visitor-ASN` header (a transform rule sets it from `ip.src.asnum` on every request,
+  overwriting anything a visitor sends; Cloudflare refuses rules on `cf-` names) and in its own security events. Only
+  well-known cloud and hosting networks are named; nothing is guessed as residential.
+- **MITRE ATT&CK and ATLAS matrix.** One column per tactic in kill-chain order, ATLAS (AI-specific) techniques marked;
+  a click filters the event stream.
+- **The last hour as a flow.** Log source → kind of attack → what happened to it, band width by count.
+- **Analyst time saved.** Shown as an estimate, with its assumption on the page: 1 minute per attack event and 15 per
+  incident that a person would otherwise spend (both settings).
+- **Incident drill-down.** A side panel with a kill-chain swimlane (one lane per tactic, each event a dot colored by
+  its lifecycle stage, a red ring if it got through), outcomes, mappings, Albert's reasoning and the response status.
+
+## Cloudflare's bot detection and the CSP (Dec 5)
+
+Bot Fight Mode and Cloudflare's free managed ruleset were already on. Bot Fight Mode leaves verified crawlers
+(Googlebot, Bingbot) alone, but it injects one inline script into every page for its JavaScript detection, and the
+site's Content Security Policy (`script-src 'self'`) was blocking it on every page. Apache now adds a fresh nonce to
+the CSP on every response (a hash of the request's unique ID and a server-only secret that update.sh creates and the
+repo never holds), and Cloudflare copies it onto its script. The site's own pages still have no inline scripts. The
+hourly tamper check, which compares every live file to GitHub after removing Cloudflare's script, learned the new form.
+
+## Documentation (Dec 5)
+
+The About page gained a "SOC for AI" section and Albert's limits were updated for his SOC role. The guided tour now
+stops at the SOC between Cipher's Lair and About Us, with Albert as the guide. The page's "How this works" says plainly
+why Albert works from what the SOC found rather than raw log lines: those lines are written by attackers.
