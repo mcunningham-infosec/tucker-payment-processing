@@ -370,3 +370,23 @@ simulation, so it stays behind its own button and says so up top. It reads the r
 categories, the defense that answered, held or got through, the detection rules that fired, the proof the block held
 and Albert's closing headline. It never shows the visitor who started the run, their location, Cipher's payloads or
 the raw evidence, and the universal delay applies to it too.
+
+## Review round 2 (Dec 5)
+
+A fresh review agent checked every round-1 fix with its own reproduction scripts (all held, including privilege
+separation: the web app's login is refused on every write) and found what the fixes broke:
+
+- **With a delay set, open pages stopped streaming.** Albert's log was published live while everything else waited, and
+  the cursor held back for it. Albert's log, action statuses and the "catching up" status now wait out the delay too,
+  which also closes small real-time leaks the delay is meant to prevent.
+- **A hung AI call held up a restart** (Python waited for the thread). Albert now runs in a daemon thread, never two at
+  once, and every Gemini call has a hard timeout. Stop with a hung call: 67 s → 2 s.
+- **The approvals page's 15-second refresh could undo a decision in progress** (an armed confirm, a typed note, an open
+  section). It now skips the refresh while anything is in progress and keeps inner sections open; bulk decisions try
+  every request and say exactly which didn't go through.
+- Memory headroom: source caps lowered to 5,000 (a 20,000-source botnet reached 118 MB of the 150 MB cap).
+- The "unchanged aggregates" fingerprint no longer counts the time-shifting timeline: an idle open page now polls
+  about 0.5 KB instead of re-downloading totals.
+- Smaller: tool-only requests (sqlmap etc.) count in the evidence file; a fuller location fills in a missing one;
+  the access-log pattern can't backtrack on odd lines; the collector is capped at 30% of a CPU (an e2-micro sustains
+  about a quarter of one) and has tighter sandboxing (kernel logs, IPC, system-call filter, 30-second stop).

@@ -74,7 +74,7 @@ LOCAL = {"127.0.0.1", "::1"}          # Cipher's own red-team traffic comes from
 # Apache escapes a quote inside a field as \" ; the (?:[^"\\]|\\.)* parts read past those, so a quote in a user agent
 # can't cut the line short (and hide the location or the end of a Shellshock payload).
 _Q = r'(?:[^"\\]|\\.)*'
-LINE = re.compile(r'^(?P<ip>\S+) \S+ \S+ \[(?P<t>[^\]]+)\] "(?P<m>[A-Z]+) (?P<path>\S+)' + _Q + r'" (?P<st>\d{3}) \S+ '
+LINE = re.compile(r'^(?P<ip>\S+) \S+ \S+ \[(?P<t>[^\]]+)\] "(?P<m>[A-Z]+) (?P<path>(?:[^\s"\\]|\\.)+)(?: ' + _Q + r')?" (?P<st>\d{3}) \S+ '
                   r'"(?P<ref>' + _Q + r')" "(?P<ua>' + _Q + r')"(?: cf="(?P<cc>[^|"]*)\|(?P<reg>[^|"]*)\|(?P<city>' + _Q + r')")?')
 PAGE = re.compile(r"^/(?:$|[\w-]+\.html$)")
 GOOD_BOTS = re.compile(r"googlebot|bingbot|duckduckbot|applebot|yandexbot|baiduspider|linkedinbot|slackbot|twitterbot|"
@@ -279,7 +279,7 @@ class Collector:
     def alog(self, kind: str, text: str, ai: bool = False, inc: str = ""):
         """Albert's activity log: what he picked up, looked at, thought, concluded and proposed. `ai` marks lines the
         model wrote; everything else is the SOC engine (code) narrating what it did for him."""
-        self.state["albert_log"].append({"ts": round(self.now, 1), "kind": kind, "text": safe(text, 400), "ai": ai, "inc": inc})
+        self.state["albert_log"].append({"ts": int(self.now * 10) / 10, "kind": kind, "text": safe(text, 400), "ai": ai, "inc": inc})
         self.state["albert_log"] = [x for x in self.state["albert_log"] if self.now - x["ts"] <= KEEP][-300:]
 
     def fold(self, key: str, ts: float, burst: int = FOLD_BURST, window: float = FOLD_WINDOW):
@@ -418,6 +418,8 @@ class Collector:
                 sig = tool
                 if not self.once(f"tool|{src}", 600):         # the tool's name on every request is one finding, not hundreds
                     self._hit(recent, src, ts, status)
+                    actions.remember(self.state, src, ip, ts, raw_line, status, ua, attack=True,
+                                     where=(safe(m["city"] or "", 40), safe(m["reg"] or "", 40), safe(m["cc"] or "", 4)))
                     continue
             self._hit(recent, src, ts, status, L.entry(sig)["id"] if sig is not None else None)
             page = path.split("?")[0]
@@ -487,8 +489,8 @@ class Collector:
                     continue
                 r["b"] = {x: v for x, v in r["b"].items() if self.now - int(x) * 10 <= 310}
                 r["t"] = {x: t for x, t in r["t"].items() if self.now - t <= 1800}
-            if len(recent) > 20000:                                 # a botnet: keep the 20,000 most recent sources
-                for src, _ in sorted(recent.items(), key=lambda kv: kv[1]["last"])[: len(recent) - 20000]:
+            if len(recent) > 5000:                                  # a botnet: keep the 5,000 most recent sources
+                for src, _ in sorted(recent.items(), key=lambda kv: kv[1]["last"])[: len(recent) - 5000]:
                     del recent[src]
         for src in self._touched:
             r = recent.get(src)
@@ -792,7 +794,7 @@ class Collector:
                 zones = (data.get("data") or {}).get("viewer", {}).get("zones") or [{}]
                 rows = zones[0].get("firewallEventsAdaptive") or []
                 self._cf_full = len(rows) >= 500
-                self.health["cloudflare"] = ("catching up (a busy minute at the edge)" if self._cf_full
+                self.health["cloudflare"] = ("catching up (a busy minute at the edge)" if self._cf_full and not DELAY
                                              else "ok (about 1 minute behind: Cloudflare's own delay)")
             except Exception as e:      # noqa: BLE001 - the edge feed is optional; the rest keeps going
                 self.health["cloudflare"] = f"unavailable ({type(e).__name__})"
@@ -1202,21 +1204,22 @@ class Collector:
 
     def _ask_albert_bounded(self, inc: dict, llm=None) -> dict | None:
         """Albert, with a hard time limit: a slow or hung model call is abandoned so log collection never waits on him."""
-        import concurrent.futures as cf
-        pool = cf.ThreadPoolExecutor(max_workers=1)
-        out = []                                             # the call's guardrail results, applied here, in this thread
-        fut = pool.submit(self._ask_albert, inc, llm, out)
-        try:
-            note = fut.result(timeout=ALBERT_TIMEOUT)
+        import threading
+        prev = getattr(self, "_albert_thread", None)
+        if prev is not None and prev.is_alive():             # the last call still hasn't come back: don't stack another
+            self.alog("fallback", "The previous AI call is still hung; no new call until it returns.", inc=inc["id"])
+            return None
+        out, box = [], {}                                    # the call's guardrail results, applied here, in this thread
+        t = threading.Thread(target=lambda: box.setdefault("note", self._ask_albert(inc, llm, out)), daemon=True)
+        self._albert_thread = t                              # a daemon: a hung call never holds up a stop or restart
+        t.start()
+        t.join(ALBERT_TIMEOUT)
+        if not t.is_alive():
             for kind, detail in list(out):
                 self._albert_event(kind, detail, inc)
-            return note
-        except cf.TimeoutError:
-            out.append(None)                                 # tells the late thread its answer is thrown away
-            self.alog("fallback", f"The AI took longer than {ALBERT_TIMEOUT} seconds; abandoned so the SOC keeps collecting.", inc=inc["id"])
-            return None
-        finally:
-            pool.shutdown(wait=False)
+            return box.get("note")
+        self.alog("fallback", f"The AI took longer than {ALBERT_TIMEOUT:g} seconds; abandoned so the SOC keeps collecting.", inc=inc["id"])
+        return None
 
     def _ask_albert(self, inc: dict, llm=None, out: list | None = None) -> dict | None:
         """One bounded AI call. Runs in a worker thread, so it never touches the collector's state: its guardrail
@@ -1318,7 +1321,7 @@ class Collector:
         # number N", so an event that arrives late (Cloudflare's edge and DNS feeds are about a minute behind) or is
         # released by the delay still reaches a page that's already open. Numbers are milliseconds-based, so they keep
         # rising across restarts.
-        alog_pub = self.state["albert_log"][-120:]
+        alog_pub = [x for x in self.state["albert_log"] if x["ts"] <= cutoff][-120:]   # his log waits out the delay too
         self._stamp(public)
         for lines in logs.values():
             self._stamp(lines)
@@ -1326,10 +1329,13 @@ class Collector:
         feed = build_feed(public, incs, self.state["notes"], self.now, self.health)
         feed["logs"] = logs
         feed["albert_log"] = alog_pub
-        feed["actions"] = [a for a in getattr(self, "_public_actions", []) if not DELAY or a["created"] <= cutoff]
+        feed["actions"] = [a if not DELAY or not a["decided"] or a["decided"] <= cutoff else {**a, "status": "proposed", "decided": None}
+                           for a in getattr(self, "_public_actions", []) if not DELAY or a["created"] <= cutoff]
         feed["seq"] = self.state.get("seq", 0)
         # A fingerprint of the heavy 24-hour aggregates: an open page that already has them gets only what's new.
-        feed["agg_rev"] = hashlib.sha1(json.dumps([feed.get(k) for k in AGGREGATES], sort_keys=True, default=str)
+        # (The timeline shifts as time passes, so it counts by its 15-minute bucket, not its values.)
+        feed["agg_rev"] = hashlib.sha1(json.dumps([feed.get(k) for k in AGGREGATES if k != "timeline"] + [int(self.now // 900)],
+                                                  sort_keys=True, default=str)
                                        .encode()).hexdigest()[:12]
         if save_state:
             self._save("state.json", self.state, 0o600)
@@ -1428,6 +1434,10 @@ def stream():
         except Exception as e:      # noqa: BLE001 - keep the SOC running; systemd restarts it if it truly dies
             print(f"SOC collector pass failed: {type(e).__name__}: {e}", flush=True)
         if getattr(c, "_stop", False):
+            try:
+                c._save("state.json", c.state, 0o600)         # even if that last pass failed
+            except OSError:
+                pass
             return
         time.sleep(POLL)
 
