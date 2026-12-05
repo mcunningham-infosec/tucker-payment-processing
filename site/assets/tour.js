@@ -3,8 +3,8 @@
  *
  * A small Tucker with a speech bubble walks the visitor through the three things to try (in Cipher's Lair, Cipher
  * takes over as guide). Nothing is forced: Next just moves on, whether or not the visitor tries anything.
- *   1. the AI chat on the home page, 2. the treat store and its AI chat, 3. Cipher's Lair,
- * and finishes on About Us, section by section, ending with an invitation to connect with Michael.
+ *   1. the AI chat on the home page, 2. the treat store and its AI chat, 3. Cipher's Lair, 4. the SOC for AI (Albert
+ * guides there), and finishes on About Us, section by section, ending with an invitation to connect with Michael.
  * Each "Next" highlights the next thing on the page; when the next stop is on another page, Next goes there
  * (the step travels in the address, e.g. treats.html?tour=5, so it works even if browser storage is blocked).
  *
@@ -18,13 +18,13 @@
 
   // Which page we're on: "home", "treats" or "cipher" (from the file name; "/" is the home page).
   var file = (location.pathname.split("/").pop() || "index.html").toLowerCase();
-  var PAGE = { "index.html": "home", "treats.html": "treats", "cipher.html": "cipher", "about.html": "about" }[file] || "";
+  var PAGE = { "index.html": "home", "treats.html": "treats", "cipher.html": "cipher", "soc.html": "soc", "about.html": "about" }[file] || "";
 
   // The tour. page = where the step happens; spot = what to highlight (a CSS selector, or none);
   // go = for the last step on a page, where Next takes the visitor.
   var STEPS = [
     { page: "home", spot: null,
-      say: "Woof! I'm Tucker. Let me show you around: my chat, my treat store and Cipher's Lair. It takes about a minute, and you can close me any time." },
+      say: "Woof! I'm Tucker. Let me show you around: my chat, my treat store, Cipher's Lair and the SOC. It takes about two minutes, and you can close me any time." },
     { page: "home", spot: "#real-tech",
       say: "First, the important part: this is a real, live technology demonstration. The company and its customers are pretend, but nothing about the technology is fake: real AI, a real hardened server, real security controls and real attacks." },
     { page: "home", spot: ".chat-card",
@@ -49,15 +49,30 @@
       say: "When you're ready, press this and I'll start my attack (one per day). If someone else is attacking, you'll get a place in line and I'll start the moment it's your turn. Watch all three boxes. It takes about 2½ minutes." },
     { page: "cipher", spot: ".lair-box.soc", who: "cipher",
       say: "That's Albert, our AI SOC Analyst, a bounded Gemini security analyst. A detection rule wakes him, he writes your security report live, and code checks every fact he states." },
-    { page: "cipher", spot: null, who: "cipher", go: "about.html", label: "Show me how it's built",
-      say: "That's my Lair! Unleash me whenever you're ready. When you're done here, Tucker will walk you through how this whole site is built." },
+    { page: "cipher", spot: null, who: "cipher", go: "soc.html", label: "Show me the SOC",
+      say: "That's my Lair! Unleash me whenever you're ready. Next, Albert will show you his SOC, where every attack on this site shows up live, mine included." },
+
+    { page: "soc", spot: ".bar", who: "albert",
+      say: "Hi, I'm Albert, the AI SOC Analyst. This is the SOC for AI: a live security operations center watching this site's AI chatbots and everything around them. Every attacker and visitor here is real." },
+    { page: "soc", spot: ".map-card", who: "albert",
+      say: "Each dot is a real attacker or visitor, placed from Cloudflare's coordinates rounded to about 100 km. The chips under the map show whether they came from cloud servers, Tor or ordinary internet providers." },
+    { page: "soc", spot: ".ai-card", who: "albert",
+      say: "This is what makes it a SOC for AI: the AI's own guardrail and output verdicts, scored and mapped to the OWASP Top 10 for LLMs. Click a box to filter." },
+    { page: "soc", spot: ".albert-card", who: "albert",
+      say: "And this is me at work. I triage the serious incidents from what the SOC found in the logs, never the raw lines attackers wrote, so nobody can prompt-inject me. Anything I propose, like a block, needs a human's approval." },
+    { page: "soc", spot: "#incidents", who: "albert",
+      say: "Incidents group one attacker's events. Open a drill-down to see the kill chain step by step: what they tried, in what order, and what stopped them." },
+    { page: "soc", spot: null, who: "albert", go: "about.html", label: "Show me how it's built",
+      say: "That's my SOC. Watch it as long as you like. Tucker will walk you through how this whole site is built." },
 
     { page: "about", spot: "#about-intro",
       say: "Welcome back, it's Tucker! This is the About Us page: how everything you just saw actually works." },
     { page: "about", spot: "#flow-chat", beside: true,
       say: "Here's how our AIs work, starting with me. Every chat message passes seven checkpoints in order, and I sit in the middle: code checks what goes in, decides whose data I may see, and masks what comes out." },
     { page: "about", spot: "#flow-soc", beside: true,
-      say: "And here's Albert, our AI SOC Analyst, who investigates Cipher's attacks. Code-run rules wake him, he only sees this attack's evidence, he can only propose actions from a fixed menu, and Python checks every number he states. Same pattern every time: code on both sides, the AI in the middle, never in charge." },
+      say: "And here's Albert, our AI SOC Analyst, in Cipher's Lair and on the SOC for AI. Code-run rules wake him, he only sees evidence the SOC has made safe, he can only propose actions, and Python checks every number he states. Same pattern every time: code on both sides, the AI in the middle, never in charge." },
+    { page: "about", spot: "#about-socai",
+      say: "And the SOC for AI, step by step: every log collected, matched against a library of named attacks, grouped into incidents, triaged by Albert and decided by a human." },
     { page: "about", spot: "#about-bounds",
       say: "Each AI here is bounded: what it can do, and what it can never do. Code enforces the limits, not the AI." },
     { page: "about", spot: "#about-policies",
@@ -79,7 +94,8 @@
   // Who is talking in the bubble. Tucker guides, except in Cipher's Lair, where Cipher takes over.
   var GUIDES = {
     tucker: { pic: "assets/tucker_avatar_256.png", name: "Tucker" },
-    cipher: { pic: "assets/cipher_avatar_256.png", name: "Cipher, a black cat" }
+    cipher: { pic: "assets/cipher_avatar_256.png", name: "Cipher, a black cat" },
+    albert: { pic: "assets/squirrel_avatar_256.png", name: "Albert, a squirrel wearing a headset" }
   };
 
   var OFFERED = "tucker-tour-offered";
@@ -155,6 +171,7 @@
     if (picEl.getAttribute("src") !== g.pic) { picEl.src = g.pic; }
     picEl.alt = g.name;
     bubble.classList.toggle("tour-cipher", who === "cipher");
+    bubble.classList.toggle("tour-albert", who === "albert");
   }
 
   // The first tour step that happens on the given page.

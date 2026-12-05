@@ -23,7 +23,8 @@
   <meta property="og:url" content="https://tuckerpaymentprocessing.com/soc.html">
   <link rel="stylesheet" href="assets/site.css?v=20261127e">
   <link rel="stylesheet" href="assets/chat.css?v=20261127e">
-  <link rel="stylesheet" href="assets/soc.css?v=20261205r">
+  <link rel="stylesheet" href="assets/soc.css?v=20261205s">
+  <link rel="stylesheet" href="assets/tour.css?v=20261205a">
 </head>
 <body class="soc-page">
   <!-- Intro: how data flows into the SOC for AI. Drawn by assets/soc.js; skipped with the button or Esc. -->
@@ -227,7 +228,7 @@
     <section class="card how" aria-labelledby="how-h">
       <h3 id="how-h">How this works</h3>
       <ol>
-        <li><strong>Collect.</strong> A collector follows every log as it is written: the AI's guardrail and output-check events, Apache's access and error logs, the host firewall and fail2ban, PostgreSQL, SSH and sudo, and the system journal. It runs as the app's own unprivileged user with read-only access to those logs, and this page picks up new lines every two seconds.</li>
+        <li><strong>Collect.</strong> A collector follows every log as it is written: the AI's guardrail and output-check events, Apache's access and error logs, the host firewall and fail2ban, Google Cloud's network firewall, PostgreSQL, SSH and sudo, the system journal, and Cloudflare's edge, DNS and sign-in logs. It runs as the app's own unprivileged user with read-only access to those logs, and this page picks up new lines every two seconds.</li>
         <li><strong>Match.</strong> Each line is checked against the attack library for its log type. Each signature names the technique and maps it to OWASP and MITRE ATT&amp;CK or ATLAS. Code does the matching.</li>
         <li><strong>Correlate.</strong> Code groups one source's events into incidents and applies behaviour rules (directory brute force, floods, several techniques from one source).</li>
         <li><strong>Triage.</strong> Albert, the AI SOC Analyst, triages each serious incident: what the attacker was after, how far they got and what a human should do next. The SOC reads every log line; Albert works from what it found in them (the techniques, counts, outcomes, kill-chain steps and the library's explanation of each attack), not the raw lines. That's deliberate. Raw log lines are written by attackers (their URLs, user agents and form fields), and feeding them straight to an AI is how you prompt-inject the analyst. So the SOC guards its own AI like it guards Tucker and Athena: checks on what goes in, checks on what comes out, and no power to act. Anything he proposes, like a Cloudflare block, needs a human's approval.</li>
@@ -238,6 +239,7 @@
   </main>
   </div>
   <footer>Tucker Payment Processing is a fictional company created as a technology demonstration. It does not process real payments. All data is fictional; the attacks and visitors on this page are real. <span class="copyright">&copy; 2026 Michael Cunningham, <a href="https://rootcauseassociates.com" target="_blank" rel="noopener noreferrer">Root Cause Associates</a>. All rights reserved. <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">License</a></span></footer>
-  <script src="assets/soc.js?v=20261205r" defer></script>
+  <script src="assets/soc.js?v=20261205s" defer></script>
+  <script src="assets/tour.js?v=20261205a" defer></script>
 </body>
 </html>

@@ -33,6 +33,11 @@
 .tour.tour-cipher .tour-next { background:#d9472b; border-color:#d9472b; }
 .tour.tour-cipher .tour-next:hover, .tour.tour-cipher .tour-next:focus-visible { background:#b33a22; border-color:#b33a22; }
 .tour.tour-cipher .tour-back { color:#d9472b; border-color:#d9472b; }
+.tour.tour-albert { border-color:#2de2e6; }
+.tour.tour-albert .tour-pic { border-color:#2de2e6; background:#0b1730; }
+.tour.tour-albert .tour-next { background:#0b6e75; border-color:#0b6e75; }
+.tour.tour-albert .tour-next:hover, .tour.tour-albert .tour-next:focus-visible { background:#08545a; border-color:#08545a; }
+.tour.tour-albert .tour-back { color:#0b6e75; border-color:#0b6e75; }
 
 /* What the guide is pointing at: an orange glow that gently pulses. */
 .tour-spot { outline:3px solid #ff8a1f !important; outline-offset:4px; border-radius:12px;

@@ -166,6 +166,7 @@
     var seen = false;
     try { seen = sessionStorage.getItem("soc_intro_seen") === "1"; } catch (e) { /* storage blocked: show it */ }
     if (seen && !force) return;
+    if (!force && /[?&]tour=/.test(location.search)) return;     // arriving on the guided tour: Albert introduces the page instead
     drawFlow();
     box.hidden = false;
     box.classList.remove("out");
