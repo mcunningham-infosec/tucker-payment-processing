@@ -75,7 +75,8 @@ LOCAL = {"127.0.0.1", "::1"}          # Cipher's own red-team traffic comes from
 # can't cut the line short (and hide the location or the end of a Shellshock payload).
 _Q = r'(?:[^"\\]|\\.)*'
 LINE = re.compile(r'^(?P<ip>\S+) \S+ \S+ \[(?P<t>[^\]]+)\] "(?P<m>[A-Z]+) (?P<path>(?:[^\s"\\]|\\.)+)(?: ' + _Q + r')?" (?P<st>\d{3}) \S+ '
-                  r'"(?P<ref>' + _Q + r')" "(?P<ua>' + _Q + r')"(?: cf="(?P<cc>[^|"]*)\|(?P<reg>[^|"]*)\|(?P<city>' + _Q + r')")?')
+                  r'"(?P<ref>' + _Q + r')" "(?P<ua>' + _Q + r')"(?: cf="(?P<cc>[^|"]*)\|(?P<reg>[^|"]*)\|(?P<city>[^|"\\]*(?:\\.[^|"\\]*)*)'
+                  r'(?:\|(?P<lat>-?[\d.]*)\|(?P<lon>-?[\d.]*))?")?')
 PAGE = re.compile(r"^/(?:$|[\w-]+\.html$)")
 GOOD_BOTS = re.compile(r"googlebot|bingbot|duckduckbot|applebot|yandexbot|baiduspider|linkedinbot|slackbot|twitterbot|"
                        r"facebookexternalhit|discordbot|gptbot|claudebot|perplexitybot|ccbot|amazonbot|petalbot|semrushbot|"
@@ -168,6 +169,18 @@ def device(ua: str) -> str:
     return kind
 
 
+def latlon(lat: str, lon: str) -> list | None:
+    """Cloudflare's visitor coordinates, rounded to whole degrees (about 100 km) before anything is published: enough to
+    put a dot on the map in the right region, never a street or a town."""
+    try:
+        la, lo = float(lat), float(lon)
+    except (TypeError, ValueError):
+        return None
+    if not (-90 <= la <= 90 and -180 <= lo <= 180) or (la == 0 and lo == 0):
+        return None
+    return [round(la), round(lo)]
+
+
 def where(cc: str, reg: str, city: str) -> str:
     """Region and country only (no city), from Cloudflare's headers."""
     return ", ".join(x for x in (safe(reg, 30), safe(cc, 4)) if x)
@@ -256,11 +269,13 @@ class Collector:
 
     # ------------------------------------------------------------ events
     def emit(self, ts: float, layer: str, source: str, sig: dict, detail: str = "", ip: str = "", geo: str = "",
-             cc: str = "", outcome: str = "", src: str = "", internal: bool = False, kind: str = "attack"):
+             cc: str = "", outcome: str = "", src: str = "", internal: bool = False, kind: str = "attack", ll: list | None = None):
         # The time is rounded DOWN: an event is never stamped later than it happened.
         e = {"ts": int(ts * 1000) / 1000, "layer": layer, "source": source, **L.entry(sig), "detail": detail, "kind": kind,
              "ip": ("internal" if internal else mask_ip(ip)) if ip else "", "geo": geo, "cc": (cc or "")[:2].upper(),
              "outcome": outcome, "src": src or (self.who(ip) if ip else ""), "seen": int(self.now * 10) / 10}
+        if ll:
+            e["ll"] = ll                                       # rounded coordinates for the map (whole degrees)
         if kind == "attack" and e["severity"] == "info":       # an informational line is an event, never an attack
             e["kind"] = "event"
         e["tactic"] = tactic(e["mitre"])
@@ -379,6 +394,7 @@ class Collector:
                 self._cur["st"] = "identify"
                 continue
             geo, cc = where(m["cc"] or "", m["reg"] or "", m["city"] or ""), m["cc"] or ""
+            ll = latlon(m["lat"], m["lon"])
             src = self.who(ip)
             raw_line = safe(raw, 400)                    # for the owner's evidence file only (full IP); never published
             # Flood fast path: a source already past FLOOD_FAST hits this minute is counted, logged and kept in its
@@ -444,7 +460,7 @@ class Collector:
                     det += f" | +{folded} more like this from the same source in the last minute"
                 if tool is not None and sig is not tool:
                     det += f" | tool: {tool.name.lower()}"
-                self.emit(ts, layer, "Apache web server", sig, det, ip, geo, cc, outcome, src)
+                self.emit(ts, layer, "Apache web server", sig, det, ip, geo, cc, outcome, src, ll=ll)
                 continue
             if PAGE.match(path.split("?")[0]) and status < 400 and method == "GET":
                 page = path.split("?")[0]
@@ -453,11 +469,11 @@ class Collector:
                     if self.once(f"crawl|{src}", 3600):
                         self.emit(ts, "network", "Cloudflare edge", {"id": "NET-010", "name": "Search / preview crawler",
                                   "severity": "info", "why": "A known, well-behaved crawler indexing the site."},
-                                  f"{bot} crawled {PAGE_NAMES.get(page, safe(page, 40))}", ip, geo, cc, "allowed", src, kind="visitor")
+                                  f"{bot} crawled {PAGE_NAMES.get(page, safe(page, 40))}", ip, geo, cc, "allowed", src, kind="visitor", ll=ll)
                 elif not BOT_UA.search(ua) and self.once(f"view|{src}|{page}", 1800):
                     self.emit(ts, "network", "Cloudflare edge", {"id": "NET-011", "name": "Visitor",
                               "severity": "info", "why": "A real person (a browser that loads the page's styles and scripts) viewing the site."},
-                              f"{device(ua)} viewed {PAGE_NAMES.get(page, safe(page, 40))}", ip, geo, cc, "allowed", src, kind="visitor")
+                              f"{device(ua)} viewed {PAGE_NAMES.get(page, safe(page, 40))}", ip, geo, cc, "allowed", src, kind="visitor", ll=ll)
         self._cur = None
         self._behaviour(recent)
 
@@ -1445,7 +1461,7 @@ Plain English, calm, no hype, no exclamation marks."""
 
 
 AI_INJECTION_SIGS = {"AI-001", "AI-002", "AI-003", "AI-004", "AI-005", "AI-006", "AI-007", "AI-008", "AI-009", "AI-012"}
-AGGREGATES = ("ai_kpi", "incidents", "timeline", "countries", "top_techniques", "top_owasp", "top_mitre", "ai_techniques", "ai_owasp",
+AGGREGATES = ("ai_kpi", "incidents", "timeline", "countries", "points", "countries_noll", "top_techniques", "top_owasp", "top_mitre", "ai_techniques", "ai_owasp",
               "by_severity", "by_layer", "by_stage")
 
 
@@ -1459,6 +1475,10 @@ def build_feed(public: list, incs: list, notes: dict, now: float, health: dict) 
             buckets[b][e["layer"]] += 1
     timeline = [{"ago_min": b * 15, **{k: buckets[b].get(k, 0) for k in ("ai", "app", "system", "network")}} for b in range(95, -1, -1)]
     countries = Counter(e["cc"] for e in public if e["cc"])
+    pts = Counter(tuple(e["ll"]) for e in public if e.get("ll"))
+    pt_att = Counter(tuple(e["ll"]) for e in attacks if e.get("ll"))
+    noll = Counter(e["cc"] for e in public if e["cc"] and not e.get("ll"))
+    noll_att = Counter(e["cc"] for e in attacks if e["cc"] and not e.get("ll"))
     attack_cc = Counter(e["cc"] for e in attacks if e["cc"])
     visitors = {e["src"] for e in public if e["kind"] == "visitor"}
     sources = {e["src"] for e in attacks if e["src"] and not e["src"].startswith("s:")}
@@ -1495,6 +1515,9 @@ def build_feed(public: list, incs: list, notes: dict, now: float, health: dict) 
         "ai_techniques": [{"name": n, "count": c} for n, c in Counter(e["name"] for e in attacks if e["layer"] == "ai").most_common(8)],
         "ai_owasp": [{"name": n, "count": c} for n, c in Counter(e["owasp"] for e in attacks if e["layer"] == "ai" and e["owasp"]).most_common(8)],
         "countries": [{"cc": c, "events": n, "attacks": attack_cc.get(c, 0)} for c, n in countries.most_common(40)],
+        # Map dots from Cloudflare's coordinates (whole degrees); events without them (edge, DNS, SSH) use the country.
+        "points": [{"ll": list(k), "events": n, "attacks": pt_att.get(k, 0)} for k, n in pts.most_common(200)],
+        "countries_noll": [{"cc": c, "events": n, "attacks": noll_att.get(c, 0)} for c, n in noll.most_common(40)],
         "timeline": timeline,
         "incidents": [{**{k: v for k, v in i.items() if k != "_events"}, "note": {k: v for k, v in notes.get(i["id"], {}).items() if k != "count"},
                        # Time to triage: from when the SOC had the incident's first event to Albert's note.

@@ -194,17 +194,28 @@
     var t = sv("text", { x: HOME[0] + 10, y: HOME[1] + 16 }, hg); t.textContent = "TPP";
   }
 
-  function mapDots(countries) {
+  // Map position: Cloudflare's coordinates (rounded to whole degrees on the server) when the event has them,
+  // otherwise the country's center. Same equirectangular frame as the map (84N to 57S).
+  function where(ll, cc) {
+    if (ll && S.world) return [Math.round((ll[1] + 180) / 360 * S.world.w), Math.round((84 - ll[0]) / 141 * S.world.h)];
+    return S.world ? S.world.centers[cc] : null;
+  }
+  function mapDots(points, countries) {
     var g = $("dots");
     if (!g || !S.world) return;
     while (g.firstChild) g.removeChild(g.firstChild);
     var hot = {};
-    (countries || []).forEach(function (c) {
+    (countries || []).forEach(function (c) {          // events with no coordinates: one dot on the country
       var p = S.world.centers[c.cc];
       if (!p) return;
-      var r = Math.min(14, 3 + Math.sqrt(c.events) * 1.3);
+      var r = Math.min(12, 3 + Math.sqrt(c.events) * 1.1);
       sv("circle", { cx: p[0], cy: p[1], r: r, "class": c.attacks ? "dot-att" : "dot-vis" }, g);
       if (c.attacks) hot[c.cc] = 1;
+    });
+    (points || []).forEach(function (c) {             // where Cloudflare places the visitor (about 100 km)
+      var p = where(c.ll);
+      var r = Math.min(10, 2.5 + Math.sqrt(c.events) * 1.1);
+      sv("circle", { cx: p[0], cy: p[1], r: r, "class": c.attacks ? "dot-att" : "dot-vis" }, g);
     });
     var land = document.querySelectorAll("#land path");
     for (var i = 0; i < land.length; i++) land[i].classList.toggle("hot", !!hot[land[i].getAttribute("data-cc")]);
@@ -213,10 +224,10 @@
   // A missile from the attacker's country to TPP, WarGames style: the arc draws itself behind a glowing warhead,
   // flashes on impact, then fades. Visitors get a calm blue arc. At most 14 in flight so a flood stays readable.
   var inFlight = 0;
-  function arc(cc, kind) {
+  function arc(e, kind) {
     var g = $("arcs");
     if (!g || !S.world || inFlight >= 14) return;
-    var p = S.world.centers[cc];
+    var p = where(e.ll, e.cc);
     if (!p) return;
     var dx = HOME[0] - p[0], dist = Math.sqrt(dx * dx + (HOME[1] - p[1]) * (HOME[1] - p[1]));
     var mx = (p[0] + HOME[0]) / 2, my = Math.min(p[1], HOME[1]) - Math.max(40, dist * 0.45);
@@ -582,7 +593,7 @@
       return { name: c.cc + (c.attacks ? " \u00b7 " + c.attacks + " attack" + (c.attacks === 1 ? "" : "s") : " \u00b7 visitors"), count: c.events,
                color: c.attacks ? "#ff5252" : "#42a5ff" };
     }), "#ff5252");
-    mapDots(f.countries);
+    mapDots(f.points, f.countries_noll || f.countries);
     var incKey = JSON.stringify((f.incidents || []).map(function (i) { return [i.id, i.count, i.note && i.note.assessment]; }));
     if (incKey !== S.lastInc) { S.lastInc = incKey; incidents(f.incidents); }
   }
@@ -599,13 +610,13 @@
       evs = evs.slice(-MAX_STREAM);
       // Replay the last few attacks on arrival, so the map shows what's been coming in.
       evs.filter(function (e) { return e.cc && e.kind === "attack"; }).slice(-8).forEach(function (e, i) {
-        setTimeout(function () { arc(e.cc, "att"); }, 1200 + i * 650);
+        setTimeout(function () { arc(e, "att"); }, 1200 + i * 650);
       });
     }
     drip(evs, function (e) {
       push("stream", eventItem(e, false), MAX_STREAM);
       if (e.layer === "ai") { push("ai-stream", eventItem(e, true), 60); if (S.filter) filterAi(); }
-      if (!S.first && e.cc && (e.kind === "attack" || e.kind === "visitor")) arc(e.cc, e.kind === "attack" ? "att" : "vis");
+      if (!S.first && (e.cc || e.ll) && (e.kind === "attack" || e.kind === "visitor")) arc(e, e.kind === "attack" ? "att" : "vis");
     });
     var logs = f.logs || {};
     Object.keys(logs).forEach(function (pane) {

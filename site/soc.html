@@ -203,7 +203,7 @@
         <li><strong>Triage.</strong> For serious incidents Albert, the AI SOC Analyst, writes a short assessment from labels and counts only. He never sees a log line, an IP address or chat text, and anything he proposes (like a Cloudflare block) needs a human's approval.</li>
         <li><strong>Publish.</strong> One setting delays everything on this page by a fixed time (<span id="how-delay">currently none: real time</span>), enforced by both the collector and the API. A delay stops an attacker using the page as live feedback.</li>
       </ol>
-      <p><strong>Privacy:</strong> visitor IPs are cut to their first two parts and locations to region and country. Chat text is never read; AI events are verdicts and labels only. The SOC keeps 24 hours of events; the web logs themselves are kept two days. Details in the <a href="policy-data-retention.html">Data Retention Policy</a>.</p>
+      <p><strong>Privacy:</strong> visitor IPs are cut to their first two parts and locations to region and country; map dots use Cloudflare's coordinates rounded to whole degrees (about 100 km), never a town or street. Chat text is never read; AI events are verdicts and labels only. The SOC keeps 24 hours of events; the web logs themselves are kept two days. Details in the <a href="policy-data-retention.html">Data Retention Policy</a>.</p>
     </section>
   </main>
   </div>

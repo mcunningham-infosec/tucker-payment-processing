@@ -482,3 +482,12 @@ def test_a_script_fetching_a_normal_page_is_not_an_attack_that_got_through(col):
     feed = col.run(sources=False)
     e = [x for x in feed["events"] if x["sig"] == "WEB-031"][0]
     assert e["outcome"] == "no attack in the request" and e["stage"] == "contain" and feed["kpi"]["held_pct"] == 100
+
+
+def test_map_points_use_cloudflare_coordinates_rounded(col):
+    line = access("203.0.113.9", "/.env", now=col.now, ago=5).replace('cf="DE|Hesse|Frankfurt"', 'cf="US|New Jersey|Howell|40.1789|-74.2219"')
+    col.web_access([line, access("198.51.100.7", "/wp-login.php", now=col.now, ago=4)])
+    feed = col.run(sources=False)
+    assert {"ll": [40, -74], "events": 1, "attacks": 1} in feed["points"]
+    assert "40.17" not in json.dumps(feed) and "Howell" not in json.dumps(feed)          # only whole degrees, no city
+    assert any(c["cc"] == "DE" for c in feed["countries_noll"])                             # no coordinates: the country
