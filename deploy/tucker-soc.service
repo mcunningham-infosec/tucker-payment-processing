@@ -52,9 +52,9 @@ CapabilityBoundingSet=
 AmbientCapabilities=
 SystemCallArchitectures=native
 UMask=0027
-# Small and polite on the 1 GB server.
+# Polite on the 1 GB server: half a CPU at most, lower priority than Apache and the app, bounded memory.
 MemoryMax=150M
-CPUQuota=25%
+CPUQuota=50%
 Nice=10
 
 [Install]

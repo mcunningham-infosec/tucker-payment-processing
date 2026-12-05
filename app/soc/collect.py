@@ -58,6 +58,8 @@ ALBERT_PER_PASS = 1            # at most one AI call per 15-second pass: a burst
 ALBERT_TIMEOUT = float(os.environ.get("SOC_ALBERT_TIMEOUT", "20"))
 FOLD_BURST, FOLD_WINDOW = 3, 60.0     # per source and technique: 3 events a minute, the rest folded into a count
 FOLD_SOURCE = 25                      # per source, all techniques: 25 events a minute
+SURGE_EVENTS = 300                    # all sources together: 300 new attack events a minute before surge folding
+FLOOD_FAST = 100                      # past this many hits a minute, a source's extra lines are counted, not re-matched
 POLL = float(os.environ.get("SOC_POLL_SECONDS", "0.5"))     # how often log files are checked for new lines
 KEEP = 24 * 3600
 MAX_EVENTS = 6000                     # kept in the private state (24 hours)
@@ -116,10 +118,16 @@ def mask_ips(text: str) -> str:
     return IPV6_CAND.sub(v6, text)
 
 
+_WS = str.maketrans({"\t": " ", "\n": " ", "\r": " ", "\v": " ", "\f": " "})
+_UNSAFE = re.compile(r"[^\x20-\x7e]")
+_SPACES = re.compile(r" {2,}")
+
+
 def safe(text: str, n: int = 72) -> str:
     """Attacker-controlled text cut to printable ASCII, single spaces, at most n characters."""
-    t = "".join(ch if 32 <= ord(ch) < 127 else "?" for ch in (text or ""))
-    t = re.sub(r"\s+", " ", t).strip()
+    t = (text or "")[: n * 4]                        # never sanitize more than could be shown
+    t = _UNSAFE.sub("?", t.translate(_WS))           # whitespace to spaces, anything else outside printable ASCII to "?"
+    t = _SPACES.sub(" ", t).strip()
     return t if len(t) <= n else t[: n - 3] + "..."
 
 
@@ -265,6 +273,15 @@ class Collector:
         w[2] += 1
         return False, 0
 
+    def surge_ok(self, ts: float) -> bool:
+        """Site-wide ceiling: at most SURGE_EVENTS new attack events a minute across every source. Past it (hundreds of
+        scanners at once) the SOC is in surge: extra events are counted, not stored, and the source list says so."""
+        go, _ = self.fold("*|surge", ts, burst=SURGE_EVENTS)
+        if not go:
+            self.state["surge_folded"] = self.state.get("surge_folded", 0) + 1
+            self.health["surge"] = f"SURGE: over {SURGE_EVENTS} attack events a minute; {self.state['surge_folded']} folded into counts today"
+        return go
+
     def once(self, key: str, every: float) -> bool:
         """True at most once per `every` seconds for this key (dedupes repeated visitor and info events)."""
         last = self.state["fired"].get(key, 0)
@@ -320,7 +337,8 @@ class Collector:
             except ValueError:
                 continue
             ip, path, ua, status, method = m["ip"], m["path"], m["ua"], int(m["st"]), m["m"]
-            attack_like = any(s.rx.search(decode(path)) for s in L.WEB if s.on == "target")
+            target = decode(path)                       # URL-decoded once per line, for matching only
+            attack_like = "?" in path and any(s.rx.search(target) for s in L.WEB if s.on == "target")
             shown = path if attack_like else path.split("?")[0]      # a normal visitor's query string is theirs: dropped
             self.log("apache", ts, f'{"127.0.0.1 (Cipher)" if ip in LOCAL else mask_ip(ip)} [{m["t"]}] "{method} {safe(shown, 80)}" '
                                    f'{status} "{safe(ua, 50)}" cf={safe(m["cc"] or "-", 3)}|{safe(m["reg"] or "-", 24)}')
@@ -330,7 +348,16 @@ class Collector:
             geo, cc = where(m["cc"] or "", m["reg"] or "", m["city"] or ""), m["cc"] or ""
             src = self.who(ip)
             raw_line = safe(raw, 400)                    # for the owner's evidence file only (full IP); never published
-            target = decode(path)
+            # Flood fast path: a source already past FLOOD_FAST hits this minute is counted, logged and kept in its
+            # evidence, but not re-matched against every signature. One scanner at thousands of requests a second
+            # costs almost nothing once it is identified.
+            fw = self.state.get("fold", {}).get(f"{src}|*")
+            if fw and ts - fw[0] <= FOLD_WINDOW and fw[1] + fw[2] > FLOOD_FAST:
+                fw[2] += 1
+                recent.setdefault(src, []).append([ts, status, None])
+                actions.remember(self.state, src, ip, ts, raw_line, status, ua, attack=True)
+                self.state["flood_fast"] = self.state.get("flood_fast", 0) + 1
+                continue
             hits = [s for s in L.WEB if s.on == "target" and s.rx.search(target)]
             hits += [s for s in L.WEB if s.id in L.UA_ATTACKS and s.rx.search(ua or "")]      # attacks carried in the user agent
             ai_hits = [s for s in L.AI_INFRA if s.rx.search(target)]                          # hunting for AI systems
@@ -367,6 +394,8 @@ class Collector:
             if sig is not None:
                 s = L.entry(sig)
                 go_all, folded_all = self.fold(f"{src}|*", ts, burst=FOLD_SOURCE)     # a whole scan: 25 events a minute
+                if go_all and not self.surge_ok(ts):
+                    go_all = False
                 go, folded = self.fold(f"{src}|{s['id']}", ts) if go_all else (False, 0)
                 if not go:
                     continue
@@ -680,8 +709,8 @@ class Collector:
             if not token or not zone:
                 self.health["cloudflare"] = "not connected (no API token)"
                 return
-            if self.now - getattr(self, "_cf_at", 0) < 20:
-                return
+            if self.now - getattr(self, "_cf_at", 0) < (2 if getattr(self, "_cf_full", False) else 20):
+                return                                   # a full page means a backlog: catch up every 2 seconds
             self._cf_at = self.now
             since = self.state.get("cf_since") or dt.datetime.fromtimestamp(self.now - 6 * 3600, dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
             try:
@@ -696,7 +725,9 @@ class Collector:
                     return
                 zones = (data.get("data") or {}).get("viewer", {}).get("zones") or [{}]
                 rows = zones[0].get("firewallEventsAdaptive") or []
-                self.health["cloudflare"] = "ok (about 1 minute behind: Cloudflare's own delay)"
+                self._cf_full = len(rows) >= 500
+                self.health["cloudflare"] = ("catching up (a busy minute at the edge)" if self._cf_full
+                                             else "ok (about 1 minute behind: Cloudflare's own delay)")
             except Exception as e:      # noqa: BLE001 - the edge feed is optional; the rest keeps going
                 self.health["cloudflare"] = f"unavailable ({type(e).__name__})"
                 return
@@ -720,7 +751,7 @@ class Collector:
             if what is not None:
                 det += f" | tried: {what.name.lower()}"
             go, folded = self.fold(f"{self.who(ip)}|{sig['id']}", ts)
-            if go:
+            if go and self.surge_ok(ts):
                 if folded:
                     det += f" | +{folded} more like this in the last minute"
                 self.emit(ts, "network", "Cloudflare edge", sig, det, ip, cc, cc, "blocked" if held else outcome)
