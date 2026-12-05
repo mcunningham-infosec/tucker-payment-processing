@@ -473,3 +473,12 @@ def test_cloud_firewall_drops_reach_the_soc(col):
     assert sigs.count("NET-006") == 1 and sigs.count("NET-007") == 1          # one drop event per 5 minutes, one scan event
     assert len(col.newlog["firewall"]) == 11 and "45.8.*.*" in col.newlog["firewall"][0]["t"]
     assert "45.8.8.8" not in json.dumps(col.newlog) and all(e["ip"] == "45.8.*.*" for e in col.new)
+
+
+def test_a_script_fetching_a_normal_page_is_not_an_attack_that_got_through(col):
+    """curl or a scanner fetching a public page: its name matches a tool fingerprint, but nothing in the request is an
+    attack, so it must not drag down "attacks held"."""
+    col.web_access([access("160.79.1.2", "/api/soc/feed", status=200, ua="curl/8.5.0", now=col.now, ago=5)])
+    feed = col.run(sources=False)
+    e = [x for x in feed["events"] if x["sig"] == "WEB-031"][0]
+    assert e["outcome"] == "no attack in the request" and e["stage"] == "contain" and feed["kpi"]["held_pct"] == 100

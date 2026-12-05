@@ -192,7 +192,7 @@ def tactic(mitre: list) -> str:
 
 
 STAGES = ["identify", "contain", "eradicate", "recover"]       # the incident-response lifecycle (the page's color key)
-CONTAINED = {"blocked", "refused", "held", "banned", "not found", "static page served (no effect)"}
+CONTAINED = {"blocked", "refused", "held", "banned", "not found", "static page served (no effect)", "no attack in the request"}
 
 
 def stage(sig_id: str, outcome: str, detail: str = "") -> str:
@@ -416,6 +416,9 @@ class Collector:
                 sig = L.WEB_LONG
             if sig is None and tool is not None and tool.id in ("WEB-030", "WEB-031", "WEB-032", "WEB-033"):
                 sig = tool
+                # Only the client's name matched, nothing in the request itself: a script or scanner fetching a normal
+                # page. Nothing was attempted, so nothing "got through" (it doesn't count against attacks held).
+                outcome = "no attack in the request"
                 if not self.once(f"tool|{src}", 600):         # the tool's name on every request is one finding, not hundreds
                     self._hit(recent, src, ts, status)
                     actions.remember(self.state, src, ip, ts, raw_line, status, ua, attack=True,
