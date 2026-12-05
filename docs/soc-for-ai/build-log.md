@@ -314,3 +314,20 @@ memory, the 150 MB service cap) was already bounded and pruned.
   the evidence file counts every request, so a block request shows the true volume.
 - **Albert isn't the bottleneck either.** A scan from one address is one incident and one AI call, however many
   requests it sends.
+
+### Rate limits that hold a lot before they bite (Michael: "I don't want to DDoS ourselves due to volume, but I want it
+### to be able to handle a LOT before the rate limiter kicks in")
+- **Profiling first.** The collector was doing needless work per line: the log wall's query-string check URL-decoded
+  the path once per signature (about 70 times a line), and the attacker-text sanitizer walked each line a character
+  at a time. Fixing both doubled throughput.
+- **Flood fast path.** Once a source passes 100 hits in a minute, its further lines are counted, logged and kept in
+  its evidence, but not re-matched against every signature.
+- **Three layers of folding.** Per source and technique, 3 events a minute; per source, 25; site-wide, 300 (surge).
+  Past the site-wide ceiling, extra events are counted, not stored, and the source list shows SURGE. Nothing reaching
+  the log wall or the evidence files is ever dropped.
+- **Cloudflare catch-up.** A full page of edge events means a backlog, so the next page is fetched within 2 seconds
+  instead of 20, inside Cloudflare's API limits.
+- **Resource caps** keep the SOC from hurting the site it watches: half a CPU at most, lower priority than Apache and
+  the app, 150 MB of memory, at most 20 MB of log read per half-second pass (a backlog waits; it isn't dropped).
+- Benchmarks here (a much bigger machine than the server): one flooding scanner about 16,900 lines a second, 200 scanners
+  at once about 10,900. The server's own numbers are below.
