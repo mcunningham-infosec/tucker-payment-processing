@@ -5,6 +5,7 @@ The twelve risks NIST names for generative AI, and how each is handled here · S
 This is a self-assessment written by Michael Cunningham of Root Cause Associates, who designed and built the site. It is not an audit. NIST AI 600-1, the Generative Artificial Intelligence Profile (July 2024), is a companion to the NIST AI Risk Management Framework. It names twelve risks that are unique to generative AI, or made worse by it, and suggests actions for each. It is voluntary, and it is still NIST's current profile for generative AI; NIST has said the AI RMF itself is being revised under the White House AI Action Plan.
 All three of the site's AI systems are generative: the AI chatbot, the customer-support agent; the AI SOC, which writes incident reports; and the AI GRC analyst, which answers governance and compliance questions. All three run on Google Gemini. The framework-level view is in the NIST AI RMF write-up; this one goes risk by risk.
 Evidence: `docs/standards/nist-ai-rmf.md`.
+**Source documents (NIST).** [NIST AI 600-1, the Generative AI Profile (PDF)](https://tsapps.nist.gov/publication/get_pdf.cfm?pub_id=958388); it builds on [AI RMF 1.0, NIST AI 100-1 (PDF)](https://nvlpubs.nist.gov/nistpubs/ai/nist.ai.100-1.pdf), and the [AI RMF Playbook (PDF)](https://airc.nist.gov/docs/AI_RMF_Playbook.pdf) suggests actions for each subcategory.
 
 ## The twelve risks
 ### 1. CBRN information or capabilities
