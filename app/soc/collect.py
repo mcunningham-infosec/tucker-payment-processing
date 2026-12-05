@@ -72,7 +72,8 @@ PAGE_NAMES = {"/": "the home page (Tucker's chat)", "/index.html": "the home pag
               "/cipher-report.html": "a SOC incident report", "/about.html": "About Us", "/policies.html": "AI Policies",
               "/standards.html": "Standards", "/governance.html": "the AI governance program", "/soc.html": "the SOC for AI"}
 SEV_RANK = {s: i for i, s in enumerate(L.SEVERITIES)}
-TACTIC_ORDER = ["Reconnaissance", "Initial Access", "Execution", "Credential Access", "Discovery", "Impact"]
+TACTIC_ORDER = ["Reconnaissance", "Initial Access", "Execution", "Persistence", "Privilege Escalation", "Credential Access",
+                "Discovery", "Collection", "Impact"]
 
 
 # ---------------------------------------------------------------- small helpers
@@ -140,18 +141,18 @@ def where(cc: str, reg: str, city: str) -> str:
 def tactic(mitre: list) -> str:
     """The MITRE tactic a technique ID belongs to, roughly, for the incident's kill-chain strip."""
     ids = " ".join(mitre)
-    if re.search(r"T1595|T1046|T1592|AML\.T0062|AML\.T0069", ids):
-        return "Reconnaissance"
-    if re.search(r"T1110|T1552|AML\.T0083|AML\.T0056", ids):
-        return "Credential Access"
-    if re.search(r"T1059|T1505|AML\.T0053", ids):
-        return "Execution"
-    if re.search(r"T1083", ids):
-        return "Discovery"
-    if re.search(r"T1499|T1498|T1489|T1565|AML\.T0029|AML\.T0034|AML\.T0057", ids):
-        return "Impact"
-    if re.search(r"T1190|T1133|T1105|AML\.T0051|AML\.T0054|AML\.T0068|AML\.T0077", ids):
-        return "Initial Access"
+    rules = (("Reconnaissance", r"T1595|T1046|T1592|T1590|AML\.T0006|AML\.T0062|AML\.T0069|AML\.T0000"),
+             ("Discovery", r"T1083|T1613|AML\.T0007|AML\.T0084|AML\.T0075"),
+             ("Credential Access", r"T1110|T1552|T1212|T1528|AML\.T0083|AML\.T0055|AML\.T0056"),
+             ("Execution", r"T1059|T1505|T1203|AML\.T0053|AML\.T0050|AML\.T0072"),
+             ("Privilege Escalation", r"T1068|T1611|T1548"),
+             ("Persistence", r"T1136|T1098|T1543"),
+             ("Collection", r"T1005|T1530|AML\.T0035|AML\.T0085"),
+             ("Impact", r"T1499|T1498|T1489|T1565|T1496|T1529|AML\.T0029|AML\.T0034|AML\.T0057"),
+             ("Initial Access", r"T1190|T1133|T1105|T1189|T1078|AML\.T0040|AML\.T0049|AML\.T0051|AML\.T0054|AML\.T0068|AML\.T0077"))
+    for name, rx in rules:
+        if re.search(rx, ids):
+            return name
     return ""
 
 
@@ -305,15 +306,21 @@ class Collector:
             src = self.who(ip)
             target = decode(path)
             hits = [s for s in L.WEB if s.on == "target" and s.rx.search(target)]
-            tool = L.match("web", ua, on="ua")
+            hits += [s for s in L.WEB if s.id in L.UA_ATTACKS and s.rx.search(ua or "")]      # attacks carried in the user agent
+            ai_hits = [s for s in L.AI_INFRA if s.rx.search(target)]                          # hunting for AI systems
+            tool = next((s for s in L.WEB if s.on == "ua" and s.id not in L.UA_ATTACKS and s.rx.search(ua or "")), None)
             outcome = ("blocked" if status in (400, 401, 403, 405, 413, 414, 429) else "not found" if status == 404
                        else "server error" if status >= 500
                        else "reached the app" if path.startswith("/api/") else "static page served (no effect)")
             # "not found" and "static page served" count as contained: the probe hit nothing it could use.
-            sig = max(hits, key=lambda h: SEV_RANK[h.severity]) if hits else None     # the most serious match
+            # The most serious match wins; on a tie, the AI-infrastructure signature (this is a SOC for AI).
+            sig = max(ai_hits + hits, key=lambda h: (SEV_RANK[h.severity], h in ai_hits, L.SPECIFICITY.get(h.id, 0))) \
+                if (hits or ai_hits) else None
             if method in L.ODD_METHODS and not sig:
                 sig = L.WEB_METHOD
-            if sig is None and tool is not None and tool.id == "WEB-030":
+            if not sig and len(path) > 1500:
+                sig = L.WEB_LONG
+            if sig is None and tool is not None and tool.id in ("WEB-030", "WEB-032", "WEB-033"):
                 sig = tool
                 if not self.once(f"tool|{src}", 600):         # the tool's name on every request is one finding, not hundreds
                     recent.setdefault(src, []).append([ts, status, None])
@@ -322,7 +329,7 @@ class Collector:
             hist.append([ts, status, L.entry(sig)["id"] if sig is not None else None])
             if sig is not None:
                 s = L.entry(sig)
-                layer = "network" if tactic(s["mitre"]) == "Reconnaissance" else "app"
+                layer = "ai" if sig in ai_hits else "network" if tactic(s["mitre"]) == "Reconnaissance" else "app"
                 det = f"{method} {safe(path)} -> {status} {outcome}"
                 if tool is not None and sig is not tool:
                     det += f" | tool: {tool.name.lower()}"
