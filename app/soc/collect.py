@@ -349,9 +349,16 @@ class Collector:
         """Stored events re-checked once against rules that changed after they were recorded (round 5): the owner's
         own sudo matched su-failure (AUTH-008) before that rule was fixed; scripts reading the public feed were counted
         as attacks that got through; a planned reboot was counted as an attack; the owner's own visits and admin use."""
-        if self.state.get("migrated", 0) >= 5:
+        if self.state.get("migrated", 0) >= 6:
             return
-        nets = set(self.state.get("owner_nets", []))
+        # The owner's network prefix, from Access sign-in lines saved before the collector learned to hide it.
+        keep = self.state.setdefault("owner_nets", [])
+        for x in self.state.get("logs", {}).get("firewall", []):
+            m = re.search(r"cloudflare-access ALLOW \S+ app=\S* user=owner (\S+\.\*\.\*|[0-9a-f]+:[0-9a-f]+:\*:\*) ", x.get("t", ""))
+            if m and m.group(1) not in keep:
+                keep.append(m.group(1))
+        self.private |= {"net:" + n for n in keep[-10:]}
+        nets = set(keep)
         out = []
         for e in self.state["events"]:
             if e.get("sig") == "AUTH-008" or (e.get("ip") in nets and e.get("ip")):
@@ -361,7 +368,7 @@ class Collector:
             if e.get("sig") == "SYS-006":
                 e["kind"] = "event"
             out.append(e)
-        self.state["events"], self.state["migrated"] = out, 5
+        self.state["events"], self.state["migrated"] = out, 6
 
     def _save(self, name: str, data: dict, mode: int = 0o640, where: Path | None = None):
         d = Path(where or self.dir)
@@ -530,7 +537,9 @@ class Collector:
             # Logged on the wall, never an attack (its "/admin" path would otherwise match admin-panel hunting).
             if status < 400 and (path.startswith("/api/soc/admin/") or path.split("?")[0] in ("/soc-admin.html",)):
                 continue
-            if ip in self.state.get("owner_ips", {}):        # the owner browsing his own site: logged, nothing else
+            # The owner browsing his own site: logged, nothing else. His exact address once a sign-in proves it, and
+            # until then his network prefix (anyone else on that same prefix is left out too: privacy wins).
+            if ip in self.state.get("owner_ips", {}) or mask_ip(ip) in self.state.get("owner_nets", []):
                 self._cur["t"] = safe(f'<owner> [{m["t"]}] "{method} {safe(path.split("?")[0], 80)}" {status}', 150)
                 continue
             # Flood fast path: a source already past FLOOD_FAST hits this minute is counted, logged and kept in its
