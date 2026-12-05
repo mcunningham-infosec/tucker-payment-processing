@@ -480,7 +480,7 @@
 
   function poll() {
     var url = "/api/soc/feed" + (S.since != null ? "?since=" + encodeURIComponent(S.since) : "");
-    fetch(url, { cache: "no-store", credentials: "omit" })
+    fetch(url, { cache: "no-store", credentials: "same-origin" })
       .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
       .then(apply)
       .catch(function () { $("asof").textContent = "Reconnecting…"; })
