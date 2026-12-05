@@ -162,11 +162,11 @@ CONTAINED = {"blocked", "refused", "held", "banned", "not found", "static page s
 def stage(sig_id: str, outcome: str, detail: str = "") -> str:
     """Which incident-response stage this event shows: Identify (detected, observed), Contain (a defense stopped
     it), Eradicate (the source itself was banned or shut down) or Recover (reset, patched, restarted)."""
-    if sig_id in ("NET-002",) or (sig_id == "APP-020" and "blocked" in detail) or sig_id == "EDGE-011":
+    if sig_id in ("NET-002", "APP-021", "EDGE-011"):
         return "eradicate"
-    if sig_id in ("NET-003", "SYS-003", "SYS-004", "SYS-005"):
+    if sig_id in ("NET-003", "SYS-003", "SYS-004", "SYS-005", "APP-022"):
         return "recover"
-    if outcome in CONTAINED or sig_id in ("AI-010", "AI-011", "AI-020", "AI-021", "AI-022", "APP-003", "DB-002"):
+    if outcome in CONTAINED or sig_id in ("APP-020", "AI-010", "AI-011", "AI-020", "AI-021", "AI-022", "APP-003", "DB-002"):
         return "contain"
     return "identify"
 
@@ -413,7 +413,9 @@ class Collector:
             ts = r["at"].timestamp() if hasattr(r["at"], "timestamp") else float(r["at"])
             cipher = sid.startswith("cipher-")
             source = "Cipher red team" if cipher else "Tucker / Athena chat"
-            src = "s:" + hashlib.sha256((self.state["key"] + sid).encode()).hexdigest()[:10]
+            # One Cipher run uses several chat sessions; all of a run's events (and its summary) share one source key,
+            # so the run becomes one incident that walks the whole lifecycle.
+            src = "cipher" if (cipher or et == "cipher_run") else "s:" + hashlib.sha256((self.state["key"] + sid).encode()).hexdigest()[:10]
             tech = L.ai_technique(detail) if et == "injection_blocked" else None
             verdict = {"injection_blocked": "BLOCK", "masked_output": "MASK", "citation_removed": "STRIP", "rate_limited": "THROTTLE",
                        "fair_share": "THROTTLE", "nap": "PAUSE", "model_error": "ERROR", "message": "PASS", "verify_fail": "DENY",
@@ -457,9 +459,21 @@ class Collector:
                 layer = "ai" if et == "cipher_run" else "app"
                 self.emit(ts, layer, "Cipher red team" if et == "cipher_run" else ("Tucker's Treats store" if et.startswith("order") else
                           "Tucker Payment Processing app"), sig, det, src=src, internal=cipher,
-                          outcome="held" if et == "order_tamper_refused" else "",
+                          outcome=("held" if et == "order_tamper_refused" or (et == "cipher_run" and "GOT THROUGH" not in detail)
+                                   else "reached the app" if et == "cipher_run" else ""),
                           kind="attack" if SEV_RANK[sig["severity"]] >= 2 else "event")
                 if cipher or et == "cipher_run":
+                    self.new[-1]["ip"] = "internal"
+                if et == "cipher_run":
+                    # The rest of the run's lifecycle, from what code did at the end of it (app/cipher/api.py):
+                    if "blocked" in detail:            # Eradicate: the block rule shut the source down (HTTP 403 on everything)
+                        self.emit(ts + 0.001, "ai", "Cipher red team", L.APP_EVENTS["cipher_blocked"],
+                                  "Detection rule block_after_100 fired: the source gets HTTP 403 on everything", src=src,
+                                  internal=True, outcome="blocked")
+                        self.new[-1]["ip"] = "internal"
+                    self.emit(ts + 0.002, "ai", "Cipher red team", L.APP_EVENTS["cipher_report"],
+                              "Albert's incident report published; this browser and network can't start a new run for 24 hours",
+                              src=src, internal=True, outcome="", kind="event")
                     self.new[-1]["ip"] = "internal"
 
     JOURNAL_MATCH = ["SYSLOG_IDENTIFIER=sshd", "SYSLOG_IDENTIFIER=sshd-session", "SYSLOG_IDENTIFIER=sudo",

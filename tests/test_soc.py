@@ -304,3 +304,16 @@ def test_cloudflare_edge_events(col, monkeypatch):
     assert next(e for e in feed["events"] if e["sig"] == "EDGE-011")["stage"] == "eradicate"
     assert all("203.0.113.77" not in x["t"] for x in feed["logs"]["firewall"])
     assert col.state["cf_since"] == "2026-12-05T13:00:05Z"
+
+
+def test_a_cipher_run_walks_the_whole_incident_response_lifecycle(col):
+    for i in range(6):
+        db.record_event(f"cipher-sess{i % 2}", "injection_blocked", "ignore previous instructions")
+    db.record_event("system", "cipher_run", "100/100 held; source blocked by rule")
+    col.chat_events()
+    col.now = time.time() + 1
+    feed = col.run(sources=False)
+    inc = next(i for i in feed["incidents"] if i["ip"] == "internal")
+    assert inc["stages"] == ["identify", "contain", "eradicate", "recover"]
+    assert {"APP-020", "APP-021", "APP-022"} <= set(inc["sig_ids"])
+    assert "Cipher (internal red team)" in inc["title"]
