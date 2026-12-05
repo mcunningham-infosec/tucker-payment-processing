@@ -28,8 +28,8 @@ Evidence: `deploy/apache-hardening.conf`, `deploy/gcp-firewall.md`, `deploy/tuck
 
 ### SI: System and Information Integrity
 **Status: Met**
-The server patches itself, every input to the AI is checked, sensitive-looking output is masked and attack traffic is monitored and blocked in real time.
-Evidence: `deploy/auto-maintenance.sh`, `app/guardrails.py`, `app/cipher/detect.py`.
+The server patches itself, every input to the AI is checked, sensitive-looking output is masked and attack traffic is monitored and blocked in real time. The SOC for AI is the system monitoring (SI-4), and an on-server check verifies the site's and app's files against the deployed commit every 5 minutes (SI-7, alert-only for now).
+Evidence: `deploy/auto-maintenance.sh`, `app/guardrails.py`, `app/cipher/detect.py`, `app/soc/`, `deploy/integrity-check.py`.
 
 ## Operational families
 ### AT: Awareness and Training

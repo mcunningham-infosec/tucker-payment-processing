@@ -32,3 +32,5 @@ the domain is verified there, and remove the null MX only if the domain should r
   takes months, so every subdomain must stay HTTPS-only.
 - Caching: Browser Cache TTL = "Respect Existing Headers" (the server's Cache-Control rules decide).
 - Security: Bot Fight Mode on; Cloudflare managed ruleset on; Turnstile human check on Cipher's Lair.
+- Rules: a request header transform rule sets `X-Visitor-ASN` to `to_string(ip.src.asnum)` on every request (the SOC's
+  network chips); a configuration rule for staging; a redirect from www to the bare domain.

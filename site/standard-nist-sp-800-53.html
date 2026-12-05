@@ -47,7 +47,7 @@
       <p class="crumb"><a href="standards.html">&larr; Standards</a></p>
       <h1>NIST SP 800-53 Revision 5</h1>
       <p class="muted-line">A quick profile of the site against all 20 control families · Self-assessment · 2026</p>
-      <p class="std-summary"><span class="chip met">8 met</span> <span class="chip partly">9 partly met</span> <span class="chip na">3 not applicable</span> <a class="scan-all" href="standards/nist-sp-800-53.pdf?v=2d7f8fc218" target="_blank" rel="noopener noreferrer">Download PDF</a></p>
+      <p class="std-summary"><span class="chip met">8 met</span> <span class="chip partly">9 partly met</span> <span class="chip na">3 not applicable</span> <a class="scan-all" href="standards/nist-sp-800-53.pdf?v=08a9c87f8e" target="_blank" rel="noopener noreferrer">Download PDF</a></p>
       <h2>About this document</h2>
       <p>This is a quick profile written by Michael Cunningham: each of the 20 SP 800-53 control families, its status and the evidence behind it. It is a family-level self-assessment, not a control-by-control assessment and not an authorization to operate. Where the CSF profile says what outcomes the site achieves, this catalog shows which controls deliver them.</p>
       <p><strong>How to read it.</strong> A one-person company on a cloud platform naturally scores "not applicable" on personnel, media and physical controls (the last is inherited from Google Cloud), and "partly met" where a control expects formal plans, separate roles or long log retention that a demonstration site does not need.</p>
@@ -65,7 +65,7 @@
         <p>All traffic uses TLS 1.2 or 1.3, the firewall accepts web traffic only from Cloudflare, the app listens only on the server itself and strict security headers are enforced.</p>
       </div>
       <div class="req"><h3>SI: System and Information Integrity <span class="chip met">Met</span></h3>
-        <p>The server patches itself, every input to the AI is checked, sensitive-looking output is masked and attack traffic is monitored and blocked in real time.</p>
+        <p>The server patches itself, every input to the AI is checked, sensitive-looking output is masked and attack traffic is monitored and blocked in real time. The SOC for AI is the system monitoring (SI-4), and an on-server check verifies the site's and app's files against the deployed commit every 5 minutes (SI-7, alert-only for now).</p>
       </div>
       <h2>Operational families</h2>
       <div class="req"><h3>AT: Awareness and Training <span class="chip partly">Partly met</span></h3>
