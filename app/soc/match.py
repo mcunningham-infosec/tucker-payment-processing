@@ -29,15 +29,26 @@ def _latest() -> dict | None:
     return live or (runs[0] if runs else None)
 
 
-def _last_logged() -> dict | None:
-    """The most recent finished run from the event log (after the in-memory copy expires): its one-line summary."""
+_LAST = {"at": 0.0, "val": None}
+
+
+def _last_logged(now: float) -> dict | None:
+    """The most recent finished run from the event log (after the in-memory copy expires): its one-line summary.
+    Only runs that ended before the delay's cutoff, and looked up at most every 30 seconds (many viewers poll)."""
+    if now - _LAST["at"] < 30:
+        return _LAST["val"]
+    val = None
     try:
         from .. import db
         with db.connect() as c:
-            r = c.execute("SELECT at, detail FROM ops.chat_events WHERE event_type = 'cipher_run' ORDER BY id DESC LIMIT 1").fetchone()
-        return {"ended": r["at"].timestamp(), "line": r["detail"] or ""} if r else None
+            r = c.execute("SELECT at, detail FROM ops.chat_events WHERE event_type = 'cipher_run' "
+                          "AND at <= to_timestamp(%s) AND at > now() - interval '24 hours' ORDER BY id DESC LIMIT 1",
+                          (now - collect.DELAY,)).fetchone()
+        val = {"ended": r["at"].timestamp(), "line": r["detail"] or ""} if r else None
     except Exception:       # noqa: BLE001 - optional
-        return None
+        val = None
+    _LAST.update(at=now, val=val)
+    return val
 
 
 def categories() -> list:
@@ -52,15 +63,16 @@ def match(now: float | None = None, st: dict | None = None) -> dict:
     now = now or time.time()
     st = st if st is not None else _latest()
     if not st:
-        return {"status": "none", "last": _last_logged(), "now": now, "categories": categories()}
+        return {"status": "none", "last": _last_logged(now), "now": now, "categories": categories(), "delay": collect.DELAY}
     cutoff = now - collect.DELAY
     if st["started"] > cutoff:
-        return {"status": "none", "last": _last_logged(), "now": now, "categories": categories()}
+        return {"status": "none", "last": _last_logged(now), "now": now, "categories": categories(), "delay": collect.DELAY}
     attacks = [a for a in st.get("attacks", []) if a.get("id") != "limit" and a.get("t", 0) <= cutoff]
     shown = [{"n": i + 1, "id": a["id"], "title": defang(a.get("title", "")), "owasp": a.get("owasp", ""),
               "category": a.get("category", ""), "atlas": a.get("atlas", ""), "defense": defang(a.get("defense", "")),
               "held": a.get("held"), "act": a.get("act", 1), "t": a.get("t")} for i, a in enumerate(attacks)]
-    running = st.get("status") == "running" and not (st.get("ended") and st["ended"] <= cutoff)
+    # Finished only once its end is older than the delay too; until then it plays out as live.
+    running = not (st.get("status") != "running" and st.get("ended") and st["ended"] <= cutoff)
     final = next((c for c in reversed(st.get("soc", [])) if c.get("when") == "final"), None) if not running else None
     retry = st.get("retry") or {}
     return {
@@ -68,7 +80,8 @@ def match(now: float | None = None, st: dict | None = None) -> dict:
         "run": str(st.get("run_id", ""))[:8],                  # a short label only
         "started": st["started"], "ended": None if running else st.get("ended"), "now": now,
         "total": st.get("total", 100),
-        "act": st.get("act", 1),
+        "act": max([a.get("act", 1) for a in attacks] or [1]),
+        "delay": collect.DELAY,
         "categories": categories(),
         "attacks": shown,
         "blue": sum(1 for a in shown if a["held"] is True),

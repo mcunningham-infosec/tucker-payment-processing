@@ -604,11 +604,23 @@
   var M = { open: false, timer: null, seen: {}, run: null };
   function matchOpen() {
     M.open = true; $("match").hidden = false; $("match-close").focus();
+    document.body.classList.add("noscroll");                 // the page behind it stays put
     matchPoll();
   }
   function matchClose() {
     M.open = false; $("match").hidden = true; clearTimeout(M.timer);
+    document.body.classList.remove("noscroll");
     $("match-btn").focus();
+  }
+  // Keep Tab inside the dialog while it's open.
+  function matchTrap(e) {
+    if (!M.open || e.key !== "Tab") return;
+    var f = Array.prototype.filter.call($("match").querySelectorAll("button, a[href]"), function (x) { return x.offsetParent !== null; });
+    if (!f.length) return;
+    var first = f[0], last = f[f.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    else if (!$("match").contains(document.activeElement)) { e.preventDefault(); first.focus(); }
   }
   function matchPoll() {
     if (!M.open) return;
@@ -616,7 +628,7 @@
       .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
       .then(matchDraw)
       .catch(function () { $("match-badge").textContent = "Reconnecting…"; })
-      .then(function () { if (M.open) M.timer = setTimeout(matchPoll, 1500); });
+      .then(function () { if (M.open) M.timer = setTimeout(matchPoll, document.hidden ? 10000 : 1500); });
   }
   function dayTime(t) {
     return new Date(t * 1000).toLocaleString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric",
@@ -626,7 +638,7 @@
     var badge = $("match-badge");
     badge.classList.toggle("onair", m.status === "live");
     if (m.run !== M.run) {                                   // a different run: start the board over
-      M.run = m.run; M.seen = {}; $("ticker").textContent = ""; $("match-end").hidden = true;
+      M.run = m.run; M.seen = {}; M.drawn = false; $("ticker").textContent = ""; $("match-end").hidden = true;
     }
     var cats = {}, totals = {};
     (m.categories || []).forEach(function (c) { totals[c.category] = c.total; cats[c.category] = { held: 0, hit: 0, n: 0 }; });
@@ -636,10 +648,11 @@
       c.n++; if (a.held === true) c.held++; else if (a.held === false) c.hit++;
       if (!M.seen[a.n]) { M.seen[a.n] = 1; fresh.push(a); }
     });
+    var late = m.delay ? " \u00b7 shown " + (m.delay >= 120 ? Math.round(m.delay / 60) + " min" : m.delay + " s") + " late" : "";
     if (m.status === "none") {
-      badge.textContent = "NO RUN IN THE LAST HOUR";
+      badge.textContent = "NO RUN RIGHT NOW" + late;
     } else if (m.status === "live") {
-      badge.textContent = "\u25CF LIVE \u00b7 real run started " + dayTime(m.started);
+      badge.textContent = "\u25CF LIVE \u00b7 real run started " + dayTime(m.started) + late;
     } else {
       badge.textContent = "LAST REAL RUN \u00b7 " + dayTime(m.started);
     }
@@ -656,10 +669,10 @@
     board.textContent = "";
     Object.keys(cats).forEach(function (k) {
       var c = cats[k];
-      var t = el("div", "tile" + (c.hit ? " hit" : c.held ? " held" : "") + (flashed[k] && !S.first ? " flash" : ""));
+      var t = el("div", "tile" + (c.hit ? " hit" : c.held ? " held" : "") + (flashed[k] && M.drawn ? " flash" : ""));
       t.appendChild(document.createTextNode(k));
       // "7/7 held" = of the attacks fired so far in this category; the small line says how many it has in all.
-      t.appendChild(el("b", null, c.n ? c.held + "/" + c.n + " held" + (c.hit ? " \u00b7 " + c.hit + " through" : "") : "not fired yet"));
+      t.appendChild(el("b", null, c.n ? c.held + "/" + c.n + " held" + (c.hit ? " \u00b7 " + c.hit + " through" : "") : (m.status === "done" ? "not reached" : "not fired yet")));
       t.appendChild(el("small", null, (totals[k] || c.n) + " attack" + ((totals[k] || c.n) === 1 ? "" : "s") + " in this category"));
       board.appendChild(t);
     });
@@ -679,6 +692,7 @@
                                      : "No Cipher runs recorded in the last 24 hours.");
       tk.appendChild(p);
     }
+    M.drawn = true;
     var rules = $("match-rules"); rules.textContent = "";
     (m.rules || []).forEach(function (r) {
       rules.appendChild(el("p", null, "Detection rule " + r.rule + " fired: " + r.outcome));
@@ -738,7 +752,7 @@
     $("replay").addEventListener("click", function () { showIntro(true); });
     $("match-btn").addEventListener("click", matchOpen);
     $("match-close").addEventListener("click", matchClose);
-    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && M.open) matchClose(); });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && M.open) matchClose(); matchTrap(e); });
     showIntro(false);
     logPanes();
     fetch("assets/soc-world.json").then(function (r) { return r.json(); })

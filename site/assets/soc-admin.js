@@ -105,7 +105,7 @@
     var sum = el("summary", "act-line");
     if (kind === "proposed") {
       var cb = el("input", "pick"); cb.type = "checkbox"; cb.setAttribute("aria-label", "Select request #" + row.id);
-      cb.addEventListener("click", function (e) { e.stopPropagation(); updateBulk(); });
+      cb.addEventListener("click", function (e) { e.stopPropagation(); disarm($("bulk-approve")); updateBulk(); });
       sum.appendChild(cb);
     }
     sum.appendChild(el("span", "act-id", "#" + row.id));
@@ -134,6 +134,7 @@
         var btn = el("button", "btn " + b[0], b[1]); btn.type = "button";
         var go = function () {
           btn.disabled = true;
+          alertBox("");
           api("actions/" + row.id + "/" + b[0], { note: note.value }).then(load).catch(function (e) { btn.disabled = false; alertBox(e.message); });
         };
         // A block or a lift changes Cloudflare: it takes a second click to confirm. Deny doesn't.
@@ -148,7 +149,12 @@
   }
 
   // Two-step button: the first click arms it (its label asks to confirm, for 5 seconds), the second carries it out.
+  // The selection changed: a bulk confirm armed for N addresses must not go out for a different number.
+  function disarm(btn) {
+    if (btn && btn.classList.contains("armed")) { btn.classList.remove("armed"); btn.textContent = btn.dataset.label || btn.textContent; }
+  }
   function confirmClick(btn, ask, fn) {
+    btn.dataset.label = btn.textContent;
     var label = btn.textContent, timer = null;
     btn.addEventListener("click", function () {
       if (btn.classList.contains("armed")) {
@@ -169,7 +175,9 @@
   }
   function bulk(decision) {
     var ids = picked(), note = $("bulk-note").value;
-    if (!ids.length) return;
+    if (!ids.length || S_BUSY) return;
+    S_BUSY = true;                                              // no refresh and no second bulk run until this one ends
+    alertBox("");
     $("bulk-approve").disabled = $("bulk-deny").disabled = true;
     // Every selected request is tried, even if one fails; the page then says exactly which ones didn't go through.
     var failed = [];
@@ -180,11 +188,13 @@
     }, Promise.resolve()).then(function () {
       if (failed.length) alertBox((ids.length - failed.length) + " of " + ids.length + " done. Not done: " + failed.join(", "));
       else $("bulk-note").value = "";
+      S_BUSY = false;
       return load();
     });
   }
 
-  function alertBox(msg) { var w = $("who"); w.textContent = msg; w.classList.add("err"); }
+  // Problems show in their own line, so the "Signed in as" line stays put.
+  function alertBox(msg) { var w = $("msg"); if (!w) return; w.textContent = msg; w.hidden = !msg; }
 
   function fill(id, rows, kind, empty, now) {
     var box = $(id);
@@ -214,6 +224,7 @@
     });
   }
 
+  var S_BUSY = false;
   function load() {
     return api("actions").then(function (d) {
       fill("proposed", d.proposed, "proposed", "Nothing waiting. Albert files a proposal only when he thinks a source is worth blocking.", d.now);
@@ -229,13 +240,13 @@
                  function () { bulk("approve"); });
     $("bulk-deny").addEventListener("click", function () { bulk("deny"); });
     api("me").then(function (m) { $("who").textContent = "Signed in as " + m.email + " (Google, through Cloudflare Access)"; load(); })
-      .catch(function (e) { alertBox(e.message); });
+      .catch(function (e) { $("who").textContent = e.message; $("who").classList.add("err"); });
     // Auto-refresh only when it can't undo anything: never while a confirm is armed, a note has text in it, or a
     // text box has focus.
     setInterval(function () {
       var busy = document.querySelector(".btn.armed") || document.activeElement.matches("input[type=text]") ||
                  Array.prototype.some.call(document.querySelectorAll("input[type=text]"), function (i) { return i.value; });
-      if (!document.hidden && !busy) load();
+      if (!document.hidden && !busy && !S_BUSY) load();
     }, 15000);
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();

@@ -55,3 +55,11 @@ def test_endpoint_with_no_runs():
     from app.main import app
     r = TestClient(app).get("/api/soc/match")
     assert r.status_code == 200 and r.json()["status"] in ("none", "live", "done")
+
+
+def test_a_run_that_ended_inside_the_delay_still_plays_as_live(monkeypatch):
+    monkeypatch.setattr(collect, "DELAY", 59)
+    now = time.time()
+    st = run_state(now, "done")
+    m = match.match(now, st)
+    assert m["status"] == "live" and m["verdict"] == "" and m["ended"] is None and m["delay"] == 59
