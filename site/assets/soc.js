@@ -528,13 +528,14 @@
     var ul = $("health");
     ul.textContent = "";
     var NAMES = { apache_access: "Apache access", web_access: "Apache access", apache_error: "Apache errors", web_error: "Apache errors",
-                  chat_events: "AI + app events", cloudflare: "Cloudflare edge", cloudflare_dns: "Cloudflare DNS", journald: "Journal (system, SSH, firewall)", journal: "Journal", fail2ban: "fail2ban", postgres: "PostgreSQL" };
+                  chat_events: "AI + app events", cloudflare: "Cloudflare edge", cloudflare_dns: "Cloudflare DNS", journald: "Journal (system, SSH, firewall)", journal: "Journal", fail2ban: "fail2ban", postgres: "PostgreSQL",
+                  gcp_firewall: "Google Cloud firewall", access_logins: "Cloudflare Access sign-ins", responses: "Response actions" };
     var done = {};
     Object.keys(h || {}).forEach(function (k) {
       var name = NAMES[k] || k;
       if (done[name]) return;
       done[name] = 1;
-      var li = el("li", /unavailable|error/.test(h[k]) ? "bad" : (/empty/.test(h[k]) ? "idle" : ""), name + ": " + h[k]);
+      var li = el("li", /unavailable|error|fail/i.test(h[k]) ? "bad" : (/empty|not connected/i.test(h[k]) ? "idle" : ""), name + ": " + h[k]);
       ul.appendChild(li);
     });
   }
@@ -650,13 +651,18 @@
   }
 
   function poll() {
+    S.pollT = null;                                     // in flight: a tab switch now won't start a second loop
     var url = "/api/soc/feed" + (S.since != null ? "?since=" + encodeURIComponent(S.since) + (S.rev ? "&rev=" + encodeURIComponent(S.rev) : "") : "");
     fetch(url, { cache: "no-store", credentials: "same-origin" })
       .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
       .then(apply)
       .catch(function () { $("asof").textContent = "Reconnecting…"; })
-      .then(function () { setTimeout(poll, document.hidden ? POLL_MS * 5 : POLL_MS); });
+      .then(function () { S.pollT = setTimeout(poll, document.hidden ? POLL_MS * 5 : POLL_MS); });
   }
+  // Back on the tab: catch up at once instead of waiting out the slow background poll.
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden && S.pollT) { clearTimeout(S.pollT); S.pollT = null; poll(); }
+  });
 
   // ------------------------------------------------------------------ Red vs Blue (a real Cipher run as a match)
   // Opened only by its own button. It re-shows a REAL run: the live one if Cipher is attacking right now, otherwise
