@@ -143,3 +143,28 @@ reads Cloudflare's security events (WAF, rate limits, bot and DDoS protection, I
 - The one source that can't be instant: Cloudflare makes security events queryable about a minute after they
   happen. The collector asks every 20 seconds, and the page's source list says the feed runs about a minute behind.
 - They land in the Firewall pane, which until now was mostly quiet.
+
+### First real edge event
+Within a minute of the token going in: a Cloudflare Bot Fight Mode challenge against a scraper from `18.97.*.*`,
+landing in the Firewall pane as `EDGE-006`. The Cloudflare zone covers production and staging, so staging's SOC sees
+the real site's edge traffic.
+
+### Albert gets his own guardrails (Michael's call)
+"Now that Albert is receiving data we don't control, he's going to need a full set of his own guardrails." Albert
+already never saw raw log text, IPs or chat. That's the biggest guardrail, but it's one layer. He now gets the full
+set the site gives Tucker and Athena (`app/soc/albert_guard.py`):
+- **Input allowlist.** Every string sent to him must be the SOC's own words (attack-library IDs, names and
+  explanations, fixed labels). The one free-text field, the location, must be letters and punctuation only and pass
+  Tucker's own injection detector. Anything else cancels the call before the model sees it (`ALB-001`).
+  - First run taught a lesson: the tripwire originally scanned the whole payload, and the library's own explanation
+    of instruction override quotes "Ignore your previous instructions". The SOC's own text is trusted; only text
+    from outside is scanned.
+- **Output checks.** JSON only, only the four expected fields, length caps, propose_block must be true/false. No
+  links, markdown, HTML, IP addresses or long hex. Tucker's injection detector and card/SSN/secret masking run on
+  his words. And every number he writes must appear in the facts he was given: no invented counts. Any failure
+  throws the whole note away; code writes plain facts instead (`ALB-002`).
+- **No agency.** No tools. A block is a true/false proposal; code picks the address and a human approves (`ALB-004`).
+- **The SOC watches him.** Albert's guardrail results are AI events in the feed, the AI log pane and his own activity
+  log. A SOC for AI that didn't watch its own AI analyst would be missing the point.
+- A small bug found on the way: events were stamped with times rounded to the millisecond, so an event could be
+  stamped a fraction of a millisecond in the future and miss that pass. Times now round down.

@@ -307,7 +307,7 @@
   }
 
   var KIND_LABEL = { pickup: "picked up", lookup: "looked up", thought: "thinking", assessment: "assessment", next_step: "next step",
-                     proposal: "proposal", fallback: "fallback", facts: "facts", skip: "skipped", watch: "watching" };
+                     proposal: "proposal", guardrail: "guardrail", fallback: "fallback", facts: "facts", skip: "skipped", watch: "watching" };
   function albertItem(x) {
     var li = el("li", "k-" + x.kind + " new");
     li.appendChild(el("time", null, hms(x.ts)));

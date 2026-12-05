@@ -327,6 +327,24 @@ SYSTEM = _sigs(
          why="The server booted. Expected after kernel patches; anything else is worth asking about."),
 )
 
+# ---------------------------------------------------------------- Albert: the SOC's own AI analyst, watched like any other AI
+ALBERT_EVENTS = {
+    "input_blocked": dict(id="ALB-001", name="Albert input guardrail: call cancelled", severity="high",
+                          owasp="LLM01:2026 Prompt Injection", mitre=("AML.T0051.001 LLM Prompt Injection: Indirect",),
+                          why="Something other than library labels and counts was about to reach Albert: attacker-controlled "
+                              "text could carry instructions. The call was cancelled before the model saw it."),
+    "output_rejected": dict(id="ALB-002", name="Albert output check: note rejected", severity="medium",
+                            owasp="LLM10:2026 Improper Output Handling", mitre=("AML.T0062 Discover LLM Hallucinations",),
+                            why="Albert's reply broke a rule (a number not in the facts, a link, extra fields, sensitive "
+                                "data). It was thrown away and code wrote a plain-facts note instead."),
+    "note_ok": dict(id="ALB-003", name="Albert triage note passed every check", severity="info",
+                    why="Albert's note passed the output checks and was published."),
+    "proposal": dict(id="ALB-004", name="Albert proposed a block (awaiting a human)", severity="medium",
+                     owasp="LLM03:2026 Excessive Agency", mitre=(),
+                     why="Albert can only propose. A Cloudflare block happens only if a human approves it."),
+}
+
+
 # ---------------------------------------------------------------- Edge: Cloudflare security events (WAF, bots, rate limits)
 # Keyed by Cloudflare's "source" (which defense acted). The request itself is still matched against the WEB catalog,
 # so a blocked SQL injection shows as both: what was tried (WEB-001) and where it was stopped (EDGE-xxx).
@@ -407,7 +425,7 @@ def entry(d: dict) -> dict:
 
 def catalog() -> dict:
     """The whole library by log type, for the SOC page's "Attack library" panel and for Albert."""
-    out = {"ai": [entry(v) for v in AI_EVENTS.values()] + [entry(s) for s in AI_TECHNIQUES],
+    out = {"ai": [entry(v) for v in AI_EVENTS.values()] + [entry(s) for s in AI_TECHNIQUES] + [entry(v) for v in ALBERT_EVENTS.values()],
            "app": [entry(v) for v in APP_EVENTS.values()],
            "web": [entry(s) for s in WEB] + [entry(WEB_METHOD)] + [entry(v) for v in WEB_BEHAVIOR.values()],
            "web_error": [entry(s) for s in WEB_ERROR],
