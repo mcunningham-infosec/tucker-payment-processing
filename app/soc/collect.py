@@ -471,6 +471,11 @@ class Collector:
             net = netclass.classify(m["asn"], cc)
             src = self.who(ip)
             raw_line = safe(raw, 400)                    # for the owner's evidence file only (full IP); never published
+            # The owner at work: Cloudflare Access sends everyone else to its sign-in page, so a request for the admin
+            # page or its API that the server answered (below 400) already passed Access and the app's own token check.
+            # Logged on the wall, never an attack (its "/admin" path would otherwise match admin-panel hunting).
+            if status < 400 and (path.startswith("/api/soc/admin/") or path.split("?")[0] in ("/soc-admin.html",)):
+                continue
             # Flood fast path: a source already past FLOOD_FAST hits this minute is counted, logged and kept in its
             # evidence, but not re-matched against every signature. One scanner at thousands of requests a second
             # costs almost nothing once it is identified.

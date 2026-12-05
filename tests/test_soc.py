@@ -601,3 +601,15 @@ def test_network_class_matrix_flow_and_time_saved(col):
     assert feed["saved"]["minutes"] >= 4 and feed["saved"]["per_event"] == collect.MANUAL_MIN_EVENT
     for i in feed["incidents"]:
         assert i["chain"] and "ip" not in i["chain"][0]
+
+
+def test_the_owners_signed_in_admin_use_is_not_an_attack(col):
+    """Cloudflare Access gates the admin page and API; a request the server answered there is the owner, not admin-panel
+    hunting. A refused one (403) still counts."""
+    stamp = __import__("datetime").datetime.fromtimestamp(col.now - 20).astimezone().strftime("%d/%b/%Y:%H:%M:%S %z")
+    col.web_access([f'73.1.2.3 - - [{stamp}] "GET /api/soc/admin/actions HTTP/1.1" 200 10 "-" "Mozilla/5.0" cf="US|NJ|Howell|40|-74|7922"',
+                    f'73.1.2.3 - - [{stamp}] "GET /soc-admin.html HTTP/1.1" 200 10 "-" "Mozilla/5.0" cf="US|NJ|Howell|40|-74|7922"',
+                    f'45.1.2.3 - - [{stamp}] "POST /api/soc/admin/actions/1/approve HTTP/1.1" 403 10 "-" "curl/8" cf="DE|||||"'])
+    assert not any(e["src"] == col.who("73.1.2.3") for e in col.new)
+    assert any(e["sig"] == "WEB-013" for e in col.new)
+    assert len(col.newlog["apache"]) == 3                 # every line still reaches the log wall
