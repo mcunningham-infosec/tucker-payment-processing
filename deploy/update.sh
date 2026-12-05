@@ -34,6 +34,15 @@ cp deploy/sshd-hardening.conf /etc/ssh/sshd_config.d/50-tucker-hardening.conf
 if sshd -t; then systemctl reload ssh; else rm -f /etc/ssh/sshd_config.d/50-tucker-hardening.conf; echo "sshd config test FAILED: hardening not applied"; fi
 cp deploy/tucker-reset.service deploy/tucker-reset.timer deploy/tucker-report.service deploy/tucker-report.timer \
    deploy/tucker-soc.service /etc/systemd/system/
+# The SOC collector's limits follow the machine: the unit's defaults fit the 1 GB e2-micro (staging); a bigger server
+# (production on e2-medium, 4 GB) gets more room so it keeps up with scanners at full speed. Re-checked every deploy.
+mkdir -p /etc/systemd/system/tucker-soc.service.d
+MEM_MB=$(awk '/MemTotal/ {print int($2/1024)}' /proc/meminfo)
+if [ "$MEM_MB" -ge 3000 ]; then
+  printf '[Service]\nMemoryMax=400M\nCPUQuota=75%%\n' > /etc/systemd/system/tucker-soc.service.d/size.conf
+else
+  rm -f /etc/systemd/system/tucker-soc.service.d/size.conf
+fi
 systemctl daemon-reload
 systemctl enable tucker-soc >/dev/null                             # SOC for AI collector (started/restarted with the app below)
 systemctl enable --now tucker-reset.timer tucker-report.timer >/dev/null
