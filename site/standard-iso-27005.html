@@ -52,55 +52,43 @@
       <h2>The risk assessment</h2>
       <div class="req"><h3>Context establishment (clause 6) <span class="chip met">Met</span></h3>
         <p>The scope and criteria are stated plainly: a public site with fictional data facing anonymous and sometimes hostile visitors. There is zero tolerance for exposing card data, for one customer seeing another's records and for AI-initiated money movement, and a hard cap on AI spending.</p>
-        <p class="evidence"><strong>Evidence:</strong> <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/policies/ai-assistant-policy.md" target="_blank" rel="noopener noreferrer"><code>policies/ai-assistant-policy.md</code></a>, <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/app/config.py" target="_blank" rel="noopener noreferrer"><code>app/config.py</code></a>.</p>
       </div>
       <div class="req"><h3>Risk identification (7.2) <span class="chip met">Met</span></h3>
         <p>Risks are identified against recognized catalogs (the OWASP Top 10s, MITRE ATLAS and NIST) and mapped to the part of the system they affect, an event-based approach that suits a small system.</p>
-        <p class="evidence"><strong>Evidence:</strong> <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/docs/standards/owasp-llm-top-10.md" target="_blank" rel="noopener noreferrer"><code>docs/standards/owasp-llm-top-10.md</code></a>, <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/docs/standards/mitre-atlas.md" target="_blank" rel="noopener noreferrer"><code>docs/standards/mitre-atlas.md</code></a>.</p>
       </div>
       <div class="req"><h3>Risk analysis (7.3) <span class="chip partly">Partly met</span></h3>
         <p>Each risk is analyzed for how it could happen and what it would cost, and the attack simulator tests 100 scenarios against the live site. The analysis is qualitative; a larger organization would rate likelihood and consequence on defined scales.</p>
-        <p class="evidence"><strong>Evidence:</strong> <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/app/cipher/attacks.py" target="_blank" rel="noopener noreferrer"><code>app/cipher/attacks.py</code></a>, <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/app/cipher/detect.py" target="_blank" rel="noopener noreferrer"><code>app/cipher/detect.py</code></a>.</p>
       </div>
       <div class="req"><h3>Risk evaluation (7.4) <span class="chip met">Met</span></h3>
         <p>Risks are compared with the criteria. Those beyond the zero-tolerance line are designed out (no card numbers to leak, no AI tool that can move money); those within appetite are reduced and monitored.</p>
-        <p class="evidence"><strong>Evidence:</strong> <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/app/tools.py" target="_blank" rel="noopener noreferrer"><code>app/tools.py</code></a>, <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/db/schema.sql" target="_blank" rel="noopener noreferrer"><code>db/schema.sql</code></a>.</p>
       </div>
       <h2>Risk treatment</h2>
       <div class="req"><h3>Treatment options and controls (8.2 and 8.3) <span class="chip met">Met</span></h3>
         <p>Each risk gets a chosen treatment, most often modification through layered controls: input checks, read-only tools, output masking, rate limits, spend caps and detection rules, each tested.</p>
-        <p class="evidence"><strong>Evidence:</strong> <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/app/guardrails.py" target="_blank" rel="noopener noreferrer"><code>app/guardrails.py</code></a>, <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/app/limits.py" target="_blank" rel="noopener noreferrer"><code>app/limits.py</code></a>, <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/tree/main/tests" target="_blank" rel="noopener noreferrer"><code>tests/</code></a>.</p>
       </div>
       <div class="req"><h3>Comparison with ISO/IEC 27001 Annex A (8.4) <span class="chip partly">Partly met</span></h3>
         <p>The chosen controls are compared with Annex A by theme in the ISO/IEC 27001 write-up. There is no single Statement of Applicability listing all 93 controls.</p>
-        <p class="evidence"><strong>Evidence:</strong> <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/docs/standards/iso-27001.md" target="_blank" rel="noopener noreferrer"><code>docs/standards/iso-27001.md</code></a>.</p>
       </div>
       <div class="req"><h3>Treatment plan and residual risk acceptance (8.5 and 8.6) <span class="chip partly">Partly met</span></h3>
         <p>Fixes are planned and tracked in version control, and residual risks are stated openly in the write-ups. The owner accepts them, but there is no formal, signed risk acceptance.</p>
-        <p class="evidence"><strong>Evidence:</strong> <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/tree/main/docs/standards" target="_blank" rel="noopener noreferrer"><code>docs/standards/</code></a>, <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/tree/main/docs/scans" target="_blank" rel="noopener noreferrer"><code>docs/scans/</code></a>.</p>
       </div>
       <h2>Operating and improving the process</h2>
       <div class="req"><h3>Operation (clause 9) <span class="chip met">Met</span></h3>
         <p>Risk is reassessed whenever something changes: every code change is tested and scanned, and the attack simulator re-tests the defenses on demand.</p>
-        <p class="evidence"><strong>Evidence:</strong> <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/.github/workflows/tests.yml" target="_blank" rel="noopener noreferrer"><code>.github/workflows/tests.yml</code></a>, <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/app/cipher/attacks.py" target="_blank" rel="noopener noreferrer"><code>app/cipher/attacks.py</code></a>.</p>
       </div>
       <div class="req"><h3>Communication and consultation (10.4) <span class="chip met">Met</span></h3>
         <p>Risk is communicated to everyone it affects: visitors see guardrails fire, researchers have a reporting channel and the owner gets real-time alerts and a nightly summary.</p>
-        <p class="evidence"><strong>Evidence:</strong> <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/site/about.html" target="_blank" rel="noopener noreferrer"><code>site/about.html</code></a>, <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer"><code>SECURITY.md</code></a>, <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/app/alerts.py" target="_blank" rel="noopener noreferrer"><code>app/alerts.py</code></a>.</p>
       </div>
       <div class="req"><h3>Documented information (10.5) <span class="chip partly">Partly met</span></h3>
         <p>The risk record lives in the write-ups, the commit history and the dated scan results. There is no single formal risk register with owners, ratings and review dates.</p>
-        <p class="evidence"><strong>Evidence:</strong> <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/tree/main/docs/standards" target="_blank" rel="noopener noreferrer"><code>docs/standards/</code></a>, <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/tree/main/docs/scans" target="_blank" rel="noopener noreferrer"><code>docs/scans/</code></a>.</p>
       </div>
       <div class="req"><h3>Monitoring and review (10.6) <span class="chip met">Met</span></h3>
         <p>Risks and controls are watched continuously through the nightly report, real-time alerts and dependency and code scanning on every change.</p>
-        <p class="evidence"><strong>Evidence:</strong> <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/app/report.py" target="_blank" rel="noopener noreferrer"><code>app/report.py</code></a>, <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/app/alerts.py" target="_blank" rel="noopener noreferrer"><code>app/alerts.py</code></a>.</p>
       </div>
       <div class="req"><h3>Management review and improvement (10.7 to 10.9) <span class="chip partly">Partly met</span></h3>
         <p>Failures are corrected with a fix and a test so they cannot recur. There is no scheduled, minuted management review.</p>
-        <p class="evidence"><strong>Evidence:</strong> <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/tests/test_cipher_soc.py" target="_blank" rel="noopener noreferrer"><code>tests/test_cipher_soc.py</code></a>, <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/tree/main/docs/scans" target="_blank" rel="noopener noreferrer"><code>docs/scans/</code></a>.</p>
       </div>
-      <p class="muted-line source">This page is generated from <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/docs/standards/iso-27005.md" target="_blank" rel="noopener noreferrer">docs/standards/iso-27005.md</a>. Written by Michael Cunningham of Root Cause Associates; a self-assessment, not an audit or certification.</p>
+      <p class="muted-line source">Written by Michael Cunningham of Root Cause Associates; a self-assessment, not an audit or certification.</p>
     </section>
   </main>
   <aside class="athena" aria-label="Ask Athena, the AI GRC Analyst">

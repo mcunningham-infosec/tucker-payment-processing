@@ -56,98 +56,76 @@
       <h2>Govern (GV)</h2>
       <div class="req"><h3>GV.OC: Organizational context <span class="chip met">Met</span></h3>
         <p>The mission, the people who rely on the site and the rules that apply (PCI DSS for the store, AI laws for the chatbot) are documented and drive the design.</p>
-        <p class="evidence"><strong>Evidence:</strong> <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/README.md" target="_blank" rel="noopener noreferrer"><code>README.md</code></a>, <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/site/about.html" target="_blank" rel="noopener noreferrer"><code>site/about.html</code></a>, <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/tree/main/docs/standards" target="_blank" rel="noopener noreferrer"><code>docs/standards/</code></a>.</p>
       </div>
       <div class="req"><h3>GV.RM: Risk management strategy <span class="chip partly">Partly met</span></h3>
         <p>Risk limits are set and enforced in code, such as hard caps on AI spending and a ceiling on attack runs. There is no formal written risk appetite statement.</p>
-        <p class="evidence"><strong>Evidence:</strong> <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/app/spend.py" target="_blank" rel="noopener noreferrer"><code>app/spend.py</code></a>, <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/app/limits.py" target="_blank" rel="noopener noreferrer"><code>app/limits.py</code></a>.</p>
       </div>
       <div class="req"><h3>GV.RR: Roles, responsibilities and authorities <span class="chip partly">Partly met</span></h3>
         <p>One named owner is accountable for everything. That is clear, but it means no separation of duties.</p>
-        <p class="evidence"><strong>Evidence:</strong> <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/README.md" target="_blank" rel="noopener noreferrer"><code>README.md</code></a>, <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer"><code>SECURITY.md</code></a>.</p>
       </div>
       <div class="req"><h3>GV.PO: Policy <span class="chip met">Met</span></h3>
         <p>Security, AI, data retention and card-handling policies are published, versioned and kept in sync with the site by a test.</p>
-        <p class="evidence"><strong>Evidence:</strong> <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/tree/main/policies" target="_blank" rel="noopener noreferrer"><code>policies/</code></a>, <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/site/about.html" target="_blank" rel="noopener noreferrer"><code>site/about.html</code></a>.</p>
       </div>
       <div class="req"><h3>GV.OV: Oversight <span class="chip partly">Partly met</span></h3>
         <p>The owner reviews a nightly security report and real-time alerts. There is no board or independent reviewer.</p>
-        <p class="evidence"><strong>Evidence:</strong> <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/app/report.py" target="_blank" rel="noopener noreferrer"><code>app/report.py</code></a>, <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/app/alerts.py" target="_blank" rel="noopener noreferrer"><code>app/alerts.py</code></a>.</p>
       </div>
       <div class="req"><h3>GV.SC: Cybersecurity supply chain risk management <span class="chip partly">Partly met</span></h3>
         <p>Every vendor is known and receives only what it needs: Google (model and hosting), Cloudflare (DNS, TLS and protection) and Resend (alert email). Dependencies are pinned and checked for vulnerabilities automatically. There are no formal vendor security reviews.</p>
-        <p class="evidence"><strong>Evidence:</strong> <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/requirements.txt" target="_blank" rel="noopener noreferrer"><code>requirements.txt</code></a>, <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/deploy/dns.md" target="_blank" rel="noopener noreferrer"><code>deploy/dns.md</code></a>, <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/site/about.html" target="_blank" rel="noopener noreferrer"><code>site/about.html</code></a>.</p>
       </div>
       <h2>Identify (ID)</h2>
       <div class="req"><h3>ID.AM: Asset management <span class="chip met">Met</span></h3>
         <p>Everything the site runs on is described in the repository: one server, one database, the website, the app and every piece of server configuration.</p>
-        <p class="evidence"><strong>Evidence:</strong> <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/deploy/README.md" target="_blank" rel="noopener noreferrer"><code>deploy/README.md</code></a>, <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/db/schema.sql" target="_blank" rel="noopener noreferrer"><code>db/schema.sql</code></a>.</p>
       </div>
       <div class="req"><h3>ID.RA: Risk assessment <span class="chip met">Met</span></h3>
         <p>Risks are identified and mapped to controls in the OWASP, MITRE ATLAS and NIST AI write-ups, tested by an on-demand attack simulator and graded by independent scanners.</p>
-        <p class="evidence"><strong>Evidence:</strong> <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/tree/main/docs/standards" target="_blank" rel="noopener noreferrer"><code>docs/standards/</code></a>, <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/app/cipher/detect.py" target="_blank" rel="noopener noreferrer"><code>app/cipher/detect.py</code></a>, <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/tree/main/docs/scans" target="_blank" rel="noopener noreferrer"><code>docs/scans/</code></a>.</p>
       </div>
       <div class="req"><h3>ID.IM: Improvement <span class="chip met">Met</span></h3>
         <p>Findings become fixes and tests: gaps from the scans were fixed the same day, and every real issue found by an attack run gets a test so it cannot come back.</p>
-        <p class="evidence"><strong>Evidence:</strong> <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/tree/main/docs/scans" target="_blank" rel="noopener noreferrer"><code>docs/scans/</code></a>, <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/tree/main/tests" target="_blank" rel="noopener noreferrer"><code>tests/</code></a>.</p>
       </div>
       <h2>Protect (PR)</h2>
       <div class="req"><h3>PR.AA: Identity management, authentication and access control <span class="chip met">Met</span></h3>
         <p>Admin access needs a Google identity with 2-step verification through the Identity-Aware Proxy; there is no public SSH. Database logins have no passwords and the least privilege needed. The AI chatbot shares account details only with a verified customer.</p>
-        <p class="evidence"><strong>Evidence:</strong> <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/deploy/gcp-firewall.md" target="_blank" rel="noopener noreferrer"><code>deploy/gcp-firewall.md</code></a>, <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/deploy/postgres-store-login.md" target="_blank" rel="noopener noreferrer"><code>deploy/postgres-store-login.md</code></a>, <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/db/roles.sql" target="_blank" rel="noopener noreferrer"><code>db/roles.sql</code></a>, <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/app/chat.py" target="_blank" rel="noopener noreferrer"><code>app/chat.py</code></a>.</p>
       </div>
       <div class="req"><h3>PR.AT: Awareness and training <span class="chip partly">Partly met</span></h3>
         <p>The only operator is a security professional, and visitors are told plainly what the AI can and cannot do. A one-person company has no workforce training program to show.</p>
-        <p class="evidence"><strong>Evidence:</strong> <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/policies/ai-assistant-policy.md" target="_blank" rel="noopener noreferrer"><code>policies/ai-assistant-policy.md</code></a>.</p>
       </div>
       <div class="req"><h3>PR.DS: Data security <span class="chip met">Met</span></h3>
         <p>No full card numbers are stored anywhere, all traffic uses TLS 1.2 or 1.3, sensitive-looking output is masked and data is kept only as long as the retention policy allows.</p>
-        <p class="evidence"><strong>Evidence:</strong> <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/db/schema.sql" target="_blank" rel="noopener noreferrer"><code>db/schema.sql</code></a>, <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/app/guardrails.py" target="_blank" rel="noopener noreferrer"><code>app/guardrails.py</code></a>, <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/policies/data-retention.md" target="_blank" rel="noopener noreferrer"><code>policies/data-retention.md</code></a>.</p>
       </div>
       <div class="req"><h3>PR.PS: Platform security <span class="chip met">Met</span></h3>
         <p>The server is hardened and patches itself, security headers are enforced, and every code change is scanned, tested and tried on staging before production.</p>
-        <p class="evidence"><strong>Evidence:</strong> <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/deploy/apache-hardening.conf" target="_blank" rel="noopener noreferrer"><code>deploy/apache-hardening.conf</code></a>, <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/deploy/auto-maintenance.sh" target="_blank" rel="noopener noreferrer"><code>deploy/auto-maintenance.sh</code></a>, <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/.github/workflows/tests.yml" target="_blank" rel="noopener noreferrer"><code>.github/workflows/tests.yml</code></a>, <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/deploy/staging.md" target="_blank" rel="noopener noreferrer"><code>deploy/staging.md</code></a>.</p>
       </div>
       <div class="req"><h3>PR.IR: Technology infrastructure resilience <span class="chip partly">Partly met</span></h3>
         <p>Cloudflare absorbs traffic floods, rate limits protect the AI budget and services restart on their own. There is one server and no failover.</p>
-        <p class="evidence"><strong>Evidence:</strong> <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/app/limits.py" target="_blank" rel="noopener noreferrer"><code>app/limits.py</code></a>, <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/deploy/auto-maintenance.sh" target="_blank" rel="noopener noreferrer"><code>deploy/auto-maintenance.sh</code></a>.</p>
       </div>
       <h2>Detect (DE)</h2>
       <div class="req"><h3>DE.CM: Continuous monitoring <span class="chip met">Met</span></h3>
         <p>Code rules watch attack traffic around the clock, and real-time alerts reach the owner through Google Cloud Monitoring.</p>
-        <p class="evidence"><strong>Evidence:</strong> <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/app/cipher/detect.py" target="_blank" rel="noopener noreferrer"><code>app/cipher/detect.py</code></a>, <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/app/alerts.py" target="_blank" rel="noopener noreferrer"><code>app/alerts.py</code></a>, <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/deploy/alert-policy.json" target="_blank" rel="noopener noreferrer"><code>deploy/alert-policy.json</code></a>.</p>
       </div>
       <div class="req"><h3>DE.AE: Adverse event analysis <span class="chip met">Met</span></h3>
         <p>Each attack run is analyzed: the AI SOC writes an incident report covering what was tried, what was blocked and where it came from.</p>
-        <p class="evidence"><strong>Evidence:</strong> <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/app/cipher/detect.py" target="_blank" rel="noopener noreferrer"><code>app/cipher/detect.py</code></a>, <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/site/cipher-report.html" target="_blank" rel="noopener noreferrer"><code>site/cipher-report.html</code></a>.</p>
       </div>
       <h2>Respond (RS)</h2>
       <div class="req"><h3>RS.MA: Incident management <span class="chip partly">Partly met</span></h3>
         <p>Incidents are detected, alerted and handled by the owner, but there is no written, tested incident response plan or tabletop exercise.</p>
-        <p class="evidence"><strong>Evidence:</strong> <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/app/alerts.py" target="_blank" rel="noopener noreferrer"><code>app/alerts.py</code></a>, <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer"><code>SECURITY.md</code></a>.</p>
       </div>
       <div class="req"><h3>RS.AN: Incident analysis <span class="chip met">Met</span></h3>
         <p>Every attack run produces an incident report, and real issues are traced to their root cause before they are fixed.</p>
-        <p class="evidence"><strong>Evidence:</strong> <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/site/cipher-report.html" target="_blank" rel="noopener noreferrer"><code>site/cipher-report.html</code></a>, <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/tree/main/tests" target="_blank" rel="noopener noreferrer"><code>tests/</code></a>.</p>
       </div>
       <div class="req"><h3>RS.CO: Incident response reporting and communication <span class="chip partly">Partly met</span></h3>
         <p>There is a published way to report vulnerabilities. A fictional company has no customers or regulators to notify, so there is no notification process.</p>
-        <p class="evidence"><strong>Evidence:</strong> <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer"><code>SECURITY.md</code></a>.</p>
       </div>
       <div class="req"><h3>RS.MI: Incident mitigation <span class="chip met">Met</span></h3>
         <p>Attacks are contained automatically: a source is flagged after 15 blocked attacks and refused for the rest of the run after 100, and each browser and network may start one attack run per day.</p>
-        <p class="evidence"><strong>Evidence:</strong> <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/app/cipher/detect.py" target="_blank" rel="noopener noreferrer"><code>app/cipher/detect.py</code></a>, <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/app/limits.py" target="_blank" rel="noopener noreferrer"><code>app/limits.py</code></a>.</p>
       </div>
       <h2>Recover (RC)</h2>
       <div class="req"><h3>RC.RP: Incident recovery plan execution <span class="chip partly">Partly met</span></h3>
         <p>The site can be rebuilt from the repository, the server restarts itself after updates and the demo data resets to a known state every night. Recovery is not written up as a tested plan.</p>
-        <p class="evidence"><strong>Evidence:</strong> <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/deploy/update.sh" target="_blank" rel="noopener noreferrer"><code>deploy/update.sh</code></a>, <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/db/nightly_reset.sql" target="_blank" rel="noopener noreferrer"><code>db/nightly_reset.sql</code></a>.</p>
       </div>
       <div class="req"><h3>RC.CO: Incident recovery communication <span class="chip partly">Partly met</span></h3>
         <p>Recovery communication would be a notice on the site from the owner. There is no formal communication plan.</p>
-        <p class="evidence"><strong>Evidence:</strong> <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/site/about.html" target="_blank" rel="noopener noreferrer"><code>site/about.html</code></a>.</p>
       </div>
-      <p class="muted-line source">This page is generated from <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/docs/standards/nist-csf.md" target="_blank" rel="noopener noreferrer">docs/standards/nist-csf.md</a>. Written by Michael Cunningham of Root Cause Associates; a self-assessment, not an audit or certification.</p>
+      <p class="muted-line source">Written by Michael Cunningham of Root Cause Associates; a self-assessment, not an audit or certification.</p>
     </section>
   </main>
   <aside class="athena" aria-label="Ask Athena, the AI GRC Analyst">

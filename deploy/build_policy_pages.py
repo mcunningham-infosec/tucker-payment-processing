@@ -176,7 +176,7 @@ def _page_frame(title: str, description: str, body: str, path: str = "") -> str:
 
 
 def policy_page(src: str, p: dict, path: str = "") -> str:
-    """One policy as a site page: title, policy id, each section, and a note that it's generated from the .md."""
+    """One policy as a site page: title, policy id, each section, and a note that Tucker answers from the same document."""
     e = html.escape
     parts = ['    <section class="card policy">\n      <p class="crumb"><a href="policies.html">&larr; All policies</a></p>',
              f"      <h1>{e(p['title'])}</h1>"]
@@ -186,8 +186,7 @@ def policy_page(src: str, p: dict, path: str = "") -> str:
     for heading, paras in p["sections"]:
         parts.append(f"      <h2>{e(heading)}</h2>")
         parts.extend(f"      <p>{e(t)}</p>" for t in paras)
-    parts.append(f'      <p class="muted-line source">This page is generated from <a href="{GITHUB}{src}.md">{src}.md</a>, '
-                 "the same document Tucker answers from.</p>\n    </section>")
+    parts.append('      <p class="muted-line source">This is the same document Tucker answers from.</p>\n    </section>')
     return page(p["title"], f"{p['title']} of Tucker Payment Processing (a fictional company).", "\n".join(parts), path)
 
 
@@ -240,7 +239,7 @@ def pdf(src: str, p: dict, path: pathlib.Path):
     for heading, paras in p["sections"]:
         story.append(Paragraph(esc(heading), S["h2"]))
         story += [Paragraph(esc(t), S["body"]) for t in paras]
-    story += [Spacer(1, 10), Paragraph(f"Source: {GITHUB}{src}.md (the same document Tucker answers from) &middot; "
+    story += [Spacer(1, 10), Paragraph("The same document Tucker answers from &middot; "
                                        "Live site: https://tuckerpaymentprocessing.com", S["small"]),
               Paragraph("Tucker Payment Processing is a fictional company created as a technology demonstration and "
                         "processes no real payments.", S["small"])]
