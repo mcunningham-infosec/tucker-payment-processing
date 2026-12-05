@@ -21,6 +21,8 @@ Group=tucker_app
 SupplementaryGroups=adm systemd-journal
 WorkingDirectory=/opt/tucker
 EnvironmentFile=/etc/tucker/tucker.env
+# The block-only Cloudflare token (Zone > Firewall Services > Edit). Only this service reads it, never the web app.
+EnvironmentFile=-/etc/tucker/soc-actions.env
 ExecStart=/opt/tucker-venv/bin/python -m app.soc.collect
 Restart=always
 RestartSec=5

@@ -18,6 +18,9 @@ a2enmod -q remoteip headers >/dev/null
 a2enconf -q tucker-hardening tucker-cloudflare >/dev/null
 apache2ctl configtest && systemctl reload apache2
 
+# Database changes that ship after first setup, all idempotent (safe on every deploy).
+sudo -u postgres psql -q -v ON_ERROR_STOP=1 -d tucker -f db/soc_actions.sql
+
 cp deploy/logrotate-apache2 /etc/logrotate.d/apache2                # web logs kept at most two days
 
 # SSH hardening (modern MACs and key exchange only). sshd's own config test must pass before it is reloaded,

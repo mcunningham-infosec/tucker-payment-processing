@@ -41,6 +41,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+from . import actions
 from . import library as L
 
 ET = ZoneInfo("America/New_York")
@@ -163,9 +164,9 @@ CONTAINED = {"blocked", "refused", "held", "banned", "not found", "static page s
 def stage(sig_id: str, outcome: str, detail: str = "") -> str:
     """Which incident-response stage this event shows: Identify (detected, observed), Contain (a defense stopped
     it), Eradicate (the source itself was banned or shut down) or Recover (reset, patched, restarted)."""
-    if sig_id in ("NET-002", "APP-021", "EDGE-011"):
+    if sig_id in ("NET-002", "APP-021", "EDGE-011", "ADM-003"):
         return "eradicate"
-    if sig_id in ("NET-003", "SYS-003", "SYS-004", "SYS-005", "APP-022"):
+    if sig_id in ("NET-003", "SYS-003", "SYS-004", "SYS-005", "APP-022", "ADM-004"):
         return "recover"
     if outcome in CONTAINED or sig_id in ("APP-020", "AI-010", "AI-011", "AI-020", "AI-021", "AI-022", "APP-003", "DB-002"):
         return "contain"
@@ -304,6 +305,7 @@ class Collector:
                 continue
             geo, cc = where(m["cc"] or "", m["reg"] or "", m["city"] or ""), m["cc"] or ""
             src = self.who(ip)
+            raw_line = safe(raw, 400)                    # for the owner's evidence file only (full IP); never published
             target = decode(path)
             hits = [s for s in L.WEB if s.on == "target" and s.rx.search(target)]
             hits += [s for s in L.WEB if s.id in L.UA_ATTACKS and s.rx.search(ua or "")]      # attacks carried in the user agent
@@ -327,6 +329,10 @@ class Collector:
                     continue
             hist = recent.setdefault(src, [])
             hist.append([ts, status, L.entry(sig)["id"] if sig is not None else None])
+            page = path.split("?")[0]
+            actions.remember(self.state, src, ip, ts, raw_line, status, ua, page,
+                             human=bool(PAGE.match(page)) and status < 400 and not BOT_UA.search(ua or ""),
+                             attack=sig is not None, where=(safe(m["city"] or "", 40), safe(m["reg"] or "", 40), safe(m["cc"] or "", 4)))
             if sig is not None:
                 s = L.entry(sig)
                 layer = "ai" if sig in ai_hits else "network" if tactic(s["mitre"]) == "Reconnaissance" else "app"
@@ -655,6 +661,10 @@ class Collector:
             if what is not None:
                 det += f" | tried: {what.name.lower()}"
             self.emit(ts, "network", "Cloudflare edge", sig, det, ip, cc, cc, "blocked" if held else outcome)
+            actions.remember(self.state, self.who(ip), ip, ts,
+                             safe(f"{when} cloudflare {action} source={source} {ip} {cc} \"{r.get('clientRequestHTTPMethodName', '')} "
+                                  f"{path}\" ua=\"{r.get('userAgent', '')}\" ray={r.get('rayName', '')}", 400),
+                             ua=r.get("userAgent", ""), attack=True, where=("", "", cc))
 
     CF_DNS_QUERY = """query($zone: String!, $since: Time!) { viewer { zones(filter: {zoneTag: $zone}) {
       dnsAnalyticsAdaptive(filter: {datetime_gt: $since}, limit: 1000, orderBy: [datetime_ASC]) {
@@ -834,8 +844,7 @@ class Collector:
                     self.alog("assessment", note["assessment"], ai=True, inc=key)
                     self.alog("next_step", note["next_step"], ai=True, inc=key)
                     if note.get("propose_block"):
-                        self.alog("proposal", f"Proposed: block {inc['ip']} at Cloudflare. Proposals need a human's approval; "
-                                  "nothing was blocked automatically.", inc=key)
+                        self._file_proposal(inc, note)
                 else:
                     self.alog("fallback", "No AI note this time (a guardrail stopped it, or the AI was unavailable), so "
                               "the note below is plain facts written by code.", inc=key)
@@ -858,6 +867,50 @@ class Collector:
         return {"ai": False, "assessment": f"{inc['count']} events from one source: {tech}. {held}",
                 "next_step": "No action needed: defenses held. Watch for the source returning." if inc["status"] == "contained"
                 else "Owner review: check the requests that reached the app."}
+
+    def _file_proposal(self, inc: dict, note: dict):
+        """Albert recommended a block: code checks it's allowed, builds the evidence pack and files it for the owner."""
+        try:
+            from .. import db
+            from ..report import network_owner
+            ev = actions.pack(self.state, inc, note, owner_lookup=network_owner)
+            if ev is None:
+                self.alog("proposal", "I'd block this source, but there's no evidence file for it (it isn't a web source), "
+                          "so nothing was filed.", inc=inc["id"])
+                return
+            with db.connect() as conn:
+                why = actions.propose(conn, inc, ev)
+            if why:
+                self.alog("proposal", f"Block of {inc['ip']} not filed: {why}.", inc=inc["id"])
+            else:
+                self.alog("proposal", f"Proposed: block {inc['ip']} at Cloudflare for {actions.BLOCK_DAYS} days. Filed for the "
+                          "owner with the full evidence; nothing is blocked until a human approves it.", inc=inc["id"])
+        except Exception as e:      # noqa: BLE001 - a proposal problem never stops the SOC
+            self.alog("proposal", f"Couldn't file the block proposal ({type(e).__name__}).", inc=inc["id"])
+
+    def responses(self, cf=None):
+        """Carry out the owner's decisions (blocks, lifts, expiries) and report them. Collector only."""
+        if self.now - getattr(self, "_act_at", 0) < 5:
+            return
+        self._act_at = self.now
+        try:
+            from .. import db
+
+            def emit(kind, row, detail):
+                self.emit(self.now, "network", "Owner + Cloudflare", actions.ADMIN_EVENTS[kind], detail,
+                          src=row["incident_src"] or "", outcome="blocked" if kind == "blocked" else "",
+                          kind="attack" if kind in ("blocked", "failed") else "event")
+                self.new[-1]["ip"] = row["target_masked"]
+
+            def alog(text, inc):
+                self.alog("decision", text, inc=inc or "")
+
+            with db.connect() as conn:
+                actions.process(conn, emit, alog, self.now, cf=cf)
+                self._public_actions = actions.public_summary(conn)
+            self.health["responses"] = "ok" if os.environ.get("CF_BLOCK_TOKEN") else "ok (no block token yet: approvals can't be carried out)"
+        except Exception as e:      # noqa: BLE001
+            self.health["responses"] = f"error ({type(e).__name__})"
 
     def _albert_event(self, kind: str, detail: str, inc: dict):
         """Albert's own guardrail results, as AI events in the feed: the SOC for AI watches its own AI analyst."""
@@ -931,6 +984,7 @@ class Collector:
         events = [e for e in events if self.now - e["ts"] <= KEEP]
         events.sort(key=lambda e: e["ts"])
         self.state["events"] = events[-MAX_EVENTS:]
+        actions.prune(self.state, self.now)
         cutoff = self.now - DELAY
         for pane, lines in self.newlog.items():
             keep = self.state["logs"].setdefault(pane, []) + lines
@@ -960,6 +1014,7 @@ class Collector:
         feed = build_feed(public, incs, self.state["notes"], self.now, self.health)
         feed["logs"] = logs
         feed["albert_log"] = self.state["albert_log"][-120:]
+        feed["actions"] = getattr(self, "_public_actions", [])
         if save_state:
             self._save("state.json", self.state, 0o600)
         self._save("feed.json", feed, 0o640, FEED_DIR if self.dir == STATE_DIR else self.dir)
@@ -1035,7 +1090,8 @@ def stream():
     while True:
         c.now = time.time()
         try:
-            for fn in (c.web_access, c.web_error, c.chat_events, c.journal, c.fail2ban, c.postgres, c.cloudflare, c.cloudflare_dns):
+            for fn in (c.web_access, c.web_error, c.chat_events, c.journal, c.fail2ban, c.postgres, c.cloudflare, c.cloudflare_dns,
+                       c.responses):
                 try:
                     fn()
                 except Exception as e:      # noqa: BLE001 - one broken source must not stop the rest

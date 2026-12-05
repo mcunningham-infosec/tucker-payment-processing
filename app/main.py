@@ -11,6 +11,7 @@ Endpoints:
   POST /api/checkout        - price + simulated charge to Tucker's card on file; the order is saved via demo.place_order()
   GET  /api/soc/feed        - the SOC for AI's public feed (15 minutes delayed, see app/soc/)
   GET  /api/soc/library     - the SOC's attack library (signatures per log type)
+  /api/soc/admin/*          - owner-only: approve or deny Albert's block proposals (app/soc/admin.py)
 The only cookie is the session id: HttpOnly (JavaScript can't read it), Secure (HTTPS only),
 SameSite=Lax, and it expires when the browser closes.
 
@@ -91,6 +92,8 @@ app.include_router(cipher_api.setup(lambda: get_llm(), client_ip, COOKIE, _set_c
 
 from .soc import api as soc_api     # noqa: E402
 app.include_router(soc_api.router)
+from .soc import admin as soc_admin   # noqa: E402  (owner-only, behind Cloudflare Access + token check)
+app.include_router(soc_admin.router)
 
 
 @app.get("/api/health")
