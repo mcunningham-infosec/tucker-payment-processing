@@ -299,6 +299,7 @@
   function eventItem(e, compact) {
     var li = el("li", "st-" + (e.stage || "identify") + " new");
     if (e.owasp) li.dataset.owasp = e.owasp.split(" ")[0].split(":")[0];     // e.g. "LLM01", for the heat-map filter
+    if (e.mitre && e.mitre.length) li.dataset.mitre = " " + e.mitre.map(function (m) { return m.split(" ")[0]; }).join(" ") + " ";
     var r1 = el("span", "row1");
     r1.appendChild(el("time", null, hms(e.ts)));
     var p = el("span", "pill " + e.layer, LAYER[e.layer] || e.layer); r1.appendChild(p);
@@ -306,11 +307,198 @@
     r1.appendChild(el("span", "nm", e.name));
     li.appendChild(r1);
     if (e.detail) li.appendChild(el("span", "det", e.detail));
-    var meta = [e.source, e.ip, e.geo, e.id ? e.sig : null].filter(Boolean);
+    var meta = [e.source, e.ip, e.geo, e.net ? netLabel(e.net, e.org) : null, e.id ? e.sig : null].filter(Boolean);
     if (!compact) { if (e.owasp) meta.push(e.owasp); if (e.mitre && e.mitre.length) meta.push(e.mitre[0]); }
     else if (e.owasp) meta.push(e.owasp);
     li.appendChild(el("span", "meta", meta.join(" · ")));
     return li;
+  }
+
+  var NET_LABEL = { cloud: "Cloud / hosting", tor: "Tor", isp: "ISP or business" };
+  function netLabel(net, org) { return (NET_LABEL[net] || net) + (org && net === "cloud" ? " (" + org + ")" : ""); }
+
+  // Analyst time saved: the SOC's code and Albert triaged these, at an ASSUMED number of minutes each (shown as such).
+  function savedTile(sv) {
+    var box = $("kpis"); if (!box || !sv) return;
+    var tile = $("kpi-saved");
+    if (!tile) {
+      tile = el("div", "kpi"); tile.id = "kpi-saved"; tile.style.setProperty("--accent", "#2de2e6");
+      tile.appendChild(el("b", null, "0")); tile.appendChild(el("span", null, "analyst hours saved*"));
+      box.appendChild(tile);
+    }
+    var h = sv.minutes / 60, v = h < 10 ? (Math.round(h * 10) / 10).toString() : Math.round(h).toLocaleString();
+    tile.querySelector("b").textContent = v;
+    var fn = $("saved-note");
+    if (fn) fn.textContent = "* An estimate, not a measurement: it assumes a person would spend " + sv.per_event + " min looking at each of the "
+      + Number(sv.events).toLocaleString() + " attack events by hand and " + sv.per_incident + " min triaging and writing up each of the "
+      + sv.incidents + " incidents. The SOC's code and Albert did that work.";
+  }
+
+  // Attack sources by the kind of network they came from (Cloudflare's network number, ASN).
+  function netChips(nets) {
+    var box = $("nets"); if (!box) return;
+    box.textContent = "";
+    var keys = ["cloud", "isp", "tor"].filter(function (k) { return nets && nets[k]; });
+    if (!keys.length) { box.appendChild(el("span", "empty", "Network type shows once sources arrive with Cloudflare's network number.")); return; }
+    box.appendChild(el("span", "nets-lbl", "Attack sources by network:"));
+    keys.forEach(function (k) { box.appendChild(el("span", "netchip " + k, NET_LABEL[k] + " · " + nets[k])); });
+  }
+
+  // MITRE ATT&CK and ATLAS as a matrix: one column per tactic in kill-chain order; a click filters the event stream.
+  function matrix(cols) {
+    var box = $("mitre-matrix"); if (!box) return;
+    box.textContent = "";
+    if (!cols || !cols.length) { box.appendChild(el("div", "empty", "Nothing mapped yet.")); return; }
+    var max = 1;
+    cols.forEach(function (c) { c.techniques.forEach(function (t) { max = Math.max(max, t.count); }); });
+    cols.forEach(function (c) {
+      var col = el("div", "mcol");
+      col.appendChild(el("h5", null, c.tactic));
+      col.appendChild(el("small", null, c.total.toLocaleString() + " hits"));
+      c.techniques.forEach(function (t) {
+        var b = el("button", "mcell" + (t.atlas ? " atlas" : "") + (S.mfilter === t.id ? " on" : ""));
+        b.type = "button"; b.setAttribute("aria-pressed", S.mfilter === t.id ? "true" : "false");
+        b.style.setProperty("--h", (0.2 + 0.8 * t.count / max).toFixed(2));
+        b.title = t.id + " " + t.name + (t.atlas ? " (ATLAS, AI-specific)" : " (ATT&CK)");
+        b.appendChild(el("b", null, t.id)); b.appendChild(el("span", null, t.name)); b.appendChild(el("i", null, String(t.count)));
+        b.addEventListener("click", function () { S.mfilter = S.mfilter === t.id ? null : t.id; filterStream(); matrix(cols); });
+        col.appendChild(b);
+      });
+      box.appendChild(col);
+    });
+    var st = $("mfilter-note");
+    if (st) st.textContent = S.mfilter ? "Event stream filtered to " + S.mfilter + ". Click it again to clear." : "";
+  }
+  function filterStream() {
+    Array.prototype.forEach.call($("stream").children, function (li) {
+      li.hidden = !!(S.mfilter && (!li.dataset || !li.dataset.mitre || li.dataset.mitre.indexOf(" " + S.mfilter + " ") < 0));
+    });
+  }
+
+  // The last hour as a flow: log source -> kind of attack -> what happened. Band width = number of attacks.
+  var OUT_COLOR = { "Stopped": "#3ddc84", "Got through": "#ff5252", "Logged": "#ffcc33" };
+  function flow(f) {
+    var svg = $("flow1h"), note = $("flow-note"); if (!svg) return;
+    while (svg.firstChild) svg.removeChild(svg.firstChild);
+    if (!f || !f.total) { note.textContent = "A quiet hour: no attacks in the last 60 minutes."; return; }
+    note.textContent = f.total.toLocaleString() + " attack" + (f.total === 1 ? "" : "s") + " in the last hour.";
+    var W = 900, H = 320, colX = [4, 443, 882], bw = 14, gap = 10;
+    var cols = [{}, {}, {}];
+    f.links.forEach(function (l) { for (var i = 0; i < 3; i++) cols[i][l[i]] = (cols[i][l[i]] || 0) + l[3]; });
+    var pos = cols.map(function (c, ci) {
+      var keys = Object.keys(c).sort(function (a, b) { return c[b] - c[a]; }), n = keys.length;
+      // Every node gets room for its label (18 px), the rest of the height is shared by count; bands use each node's own scale.
+      var MIN = 18, room = Math.max(0, H - gap * (n - 1) - MIN * n), tot = keys.reduce(function (a, k) { return a + c[k]; }, 0), y = 0, out = {};
+      keys.forEach(function (k) { var h = MIN + room * c[k] / tot; out[k] = { y: y, h: h, used: 0, usedIn: 0, scale: h / c[k] }; y += h + gap; });
+      return out;
+    });
+    var tip = function (node, text) { var t = sv("title", {}, node); t.textContent = text; };
+    // bands, middle-out so each node's bands stack in order
+    [[0, 1], [1, 2]].forEach(function (pair) {
+      var agg = {};
+      f.links.forEach(function (l) { var k = l[pair[0]] + "" + l[pair[1]]; agg[k] = (agg[k] || 0) + l[3]; });
+      Object.keys(agg).sort(function (a, b) { return agg[b] - agg[a]; }).forEach(function (k) {
+        var p = k.split(""), a = pos[pair[0]][p[0]], b = pos[pair[1]][p[1]], v = agg[k];
+        var ha = v * a.scale, hb = v * b.scale;
+        var y0 = a.y + a.used + ha / 2, y1 = b.y + b.usedIn + hb / 2;
+        a.used += ha; b.usedIn += hb;
+        var x0 = colX[pair[0]] + bw, x1 = colX[pair[1]], mx = (x0 + x1) / 2;
+        var color = pair[1] === 2 ? OUT_COLOR[p[1]] : "#8fa8ff";
+        var path = sv("path", { d: "M" + x0 + " " + y0 + " C" + mx + " " + y0 + " " + mx + " " + y1 + " " + x1 + " " + y1,
+          stroke: color, "stroke-width": Math.max(1.5, Math.min(ha, hb)), fill: "none", "stroke-opacity": 0.45, class: "fband" }, svg);
+        tip(path, p[0] + " → " + p[1] + ": " + v);
+      });
+    });
+    pos.forEach(function (c, ci) {
+      Object.keys(c).forEach(function (k) {
+        var n = c[k];
+        var r = sv("rect", { x: colX[ci], y: n.y, width: bw, height: n.h, rx: 4, fill: ci === 2 ? OUT_COLOR[k] : ci === 1 ? "#2de2e6" : "#c77dff" }, svg);
+        tip(r, k + ": " + cols[ci][k]);
+        var tx = sv("text", { x: ci === 2 ? colX[ci] - 8 : colX[ci] + bw + 8, y: n.y + n.h / 2 + 5, "text-anchor": ci === 2 ? "end" : "start", class: "flbl" }, svg);
+        tx.textContent = k + " · " + cols[ci][k];
+      });
+    });
+  }
+
+  // The incident drill-down: a kill-chain swimlane (one lane per tactic, each event a dot colored by its stage), what
+  // happened to every step, Albert's reasoning and the response status. Labels only, nothing the public page hides.
+  var D = { open: false, inc: null, back: null };
+  function drawerOpen(i, from) {
+    D.open = true; D.inc = i; D.back = from || null;
+    $("drawer").hidden = false; document.body.classList.add("noscroll");
+    drawerDraw(i); $("drawer-close").focus();
+  }
+  function drawerClose() {
+    D.open = false; $("drawer").hidden = true; document.body.classList.remove("noscroll");
+    if (D.back && D.back.focus) D.back.focus();
+  }
+  function drawerDraw(i) {
+    $("drawer-title").textContent = i.title;
+    var meta = $("drawer-meta"); meta.textContent = "";
+    meta.appendChild(el("span", "sev " + i.severity, i.severity));
+    meta.appendChild(document.createTextNode(" " + hm(i.opened) + " to " + hm(i.last) + " ET · " + i.status + " · " + i.count + " events"));
+    if (i.net) meta.appendChild(el("span", "netchip " + i.net[0], netLabel(i.net[0], i.net[1])));
+    var lc = $("drawer-lc"); lc.textContent = "";
+    ["identify", "contain", "eradicate", "recover"].forEach(function (s) { lc.appendChild(el("span", s + ((i.stages || []).indexOf(s) >= 0 ? " on" : ""), s)); });
+    swim(i);
+    var out = $("drawer-out"); out.textContent = "";
+    Object.keys(i.outcomes || {}).sort(function (a, b) { return i.outcomes[b] - i.outcomes[a]; }).forEach(function (k) {
+      out.appendChild(el("span", "chip", k + " ×" + i.outcomes[k]));
+    });
+    var maps = $("drawer-maps"); maps.textContent = "";
+    (i.techniques || []).forEach(function (t) { maps.appendChild(el("span", "chip", t[0] + " ×" + t[1])); });
+    (i.mitre || []).forEach(function (t) { maps.appendChild(el("span", "chip" + (t.indexOf("AML.") === 0 ? " atlas" : ""), t)); });
+    (i.owasp || []).forEach(function (t) { maps.appendChild(el("span", "chip", t)); });
+    var tm = [];
+    if (i.ttd != null) tm.push("detected in " + dur(i.ttd));
+    if (i.tt_triage != null) tm.push("triaged by Albert in " + dur(i.tt_triage));
+    if (i.tt_eradicate != null) tm.push("source removed in " + dur(i.tt_eradicate));
+    $("drawer-time").textContent = tm.length ? "⏱ " + tm.join(" · ") : "";
+    var nb = $("drawer-note"); nb.textContent = "";
+    if (i.note && i.note.assessment) {
+      var p1 = el("p"); p1.appendChild(el("strong", null, "Albert: "));
+      if (i.note.ai) { p1.appendChild(el("span", "ai-mark", "AI")); p1.appendChild(document.createTextNode(" ")); }
+      else p1.appendChild(document.createTextNode("(plain facts, no AI) "));
+      p1.appendChild(document.createTextNode(i.note.assessment)); nb.appendChild(p1);
+      if (i.note.thoughts && i.note.thoughts.length) {
+        var ol = el("ol", "thoughts"); i.note.thoughts.forEach(function (t) { ol.appendChild(el("li", null, t)); }); nb.appendChild(ol);
+      }
+      if (i.note.next_step) nb.appendChild(el("p", null, "Next step: " + i.note.next_step));
+    } else nb.appendChild(el("p", null, "Albert hasn't written a note for this one yet."));
+    var rs = $("drawer-resp"); rs.textContent = "";
+    var acts = (S.actions || []).filter(function (a) { return a.target && a.target === i.ip; });
+    if (!acts.length) rs.appendChild(el("p", null, i.status === "contained" ? "No response needed: the defenses held." : "No response action filed."));
+    acts.forEach(function (a) { var p = el("p"); p.appendChild(el("span", "st " + a.status, STATUS_TEXT[a.status] || a.status)); p.appendChild(document.createTextNode(" #" + a.id + " block " + a.target)); rs.appendChild(p); });
+  }
+  function swim(i) {
+    var svg = $("swim"); while (svg.firstChild) svg.removeChild(svg.firstChild);
+    var chain = i.chain || [];
+    if (!chain.length) return;
+    var lanes = [];
+    chain.forEach(function (e) { if (lanes.indexOf(e.tactic) < 0) lanes.push(e.tactic); });
+    var ORDER = ["Reconnaissance", "Initial Access", "Execution", "Persistence", "Privilege Escalation", "Credential Access", "Discovery", "Collection", "Impact", "Other"];
+    lanes.sort(function (a, b) { return ORDER.indexOf(a) - ORDER.indexOf(b); });
+    var W = 900, L = 170, lh = 34, H = lanes.length * lh + 30;
+    svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+    var t0 = chain[0].t, t1 = Math.max(chain[chain.length - 1].t, t0 + 1);
+    lanes.forEach(function (ln, k) {
+      sv("rect", { x: 0, y: k * lh, width: W, height: lh - 4, rx: 6, fill: k % 2 ? "#0d1a33" : "#0a1529" }, svg);
+      var tx = sv("text", { x: 8, y: k * lh + lh / 2 + 2, class: "slbl" }, svg); tx.textContent = ln;
+    });
+    chain.forEach(function (e) {
+      var x = L + (W - L - 14) * (e.t - t0) / (t1 - t0), y = lanes.indexOf(e.tactic) * lh + (lh - 4) / 2;
+      var c = sv("circle", { cx: x, cy: y, r: e.severity === "critical" ? 7 : e.severity === "high" ? 6 : 5, fill: STAGE_COLOR[e.stage] || "#fff",
+                             stroke: e.outcome === "reached the app" || e.outcome === "server error" ? "#ff5252" : "#05101f", "stroke-width": 2 }, svg);
+      var t = sv("title", {}, c); t.textContent = hms(e.t) + " · " + e.name + " (" + e.sig + ") · " + (e.outcome || e.stage);
+    });
+    var ax = H - 10;
+    [[t0, "start"], [t1, "end"]].forEach(function (p) {
+      var tx = sv("text", { x: p[1] === "start" ? L : W - 4, y: ax + 6, "text-anchor": p[1], class: "slbl" }, svg); tx.textContent = hms(p[0]);
+    });
+    if ((i.count || 0) > chain.length) {
+      var tx = sv("text", { x: (L + W) / 2, y: ax + 6, "text-anchor": "middle", class: "slbl" }, svg);
+      tx.textContent = "first 20 and last 40 of " + i.count + " events";
+    }
   }
 
   function dur(s) {
@@ -358,6 +546,7 @@
   function push(listId, node, max) {
     var list = $(listId);
     var emp = list.querySelector(".empty"); if (emp) emp.remove();
+    if (listId === "stream" && S.mfilter && (!node.dataset.mitre || node.dataset.mitre.indexOf(" " + S.mfilter + " ") < 0)) node.hidden = true;
     list.insertBefore(node, list.firstChild);
     while (list.children.length > max) list.removeChild(list.lastChild);
   }
@@ -453,6 +642,7 @@
       (i.techniques || []).forEach(function (t) { chips.appendChild(el("span", "chip", t[0] + " ×" + t[1])); });
       (i.tactics || []).forEach(function (t) { chips.appendChild(el("span", "chip", "MITRE: " + t)); });
       (i.owasp || []).forEach(function (t) { chips.appendChild(el("span", "chip", t)); });
+      if (i.net) chips.appendChild(el("span", "chip netchip " + i.net[0], netLabel(i.net[0], i.net[1])));
       c.appendChild(chips);
       var tm = [];
       if (i.ttd != null) tm.push("detected in " + dur(i.ttd));
@@ -471,6 +661,9 @@
         if (i.note.next_step) note.appendChild(el("p", null, "Next step: " + i.note.next_step));
         c.appendChild(note);
       }
+      var dd = el("button", "bar-btn dd-btn", "Drill down: kill chain →"); dd.type = "button";
+      dd.addEventListener("click", function () { drawerOpen(i, dd); });
+      c.appendChild(dd);
       box.appendChild(c);
       if (n === 0) lightIR(i.stages, i.title);
     });
@@ -479,6 +672,7 @@
   var STATUS_TEXT = { proposed: "awaiting the owner", approved: "approved, applying", active: "blocked at Cloudflare",
                       denied: "owner said no", lift_requested: "lifting", removed: "lifted", expired: "expired", failed: "failed" };
   function responses(list) {
+    S.actions = list;
     var waiting = list.filter(function (a) { return a.status === "proposed"; }).length, ob = $("owner-btn");
     if (ob) { ob.textContent = "\ud83d\udd12 Admin login" + (waiting ? " \u00b7 " + waiting + " awaiting" : ""); ob.classList.toggle("waiting", !!waiting); }
     var box = $("responses"), ol = $("resp-list");
@@ -591,12 +785,18 @@
     heat(f.ai_owasp);
     if (f.ai_kpi) aiKpis(f.ai_kpi);
     bars("top-cc", (f.countries || []).slice(0, 8).map(function (c) {
-      return { name: c.cc + (c.attacks ? " \u00b7 " + c.attacks + " attack" + (c.attacks === 1 ? "" : "s") : " \u00b7 visitors"), count: c.events,
+      return { name: (c.cc === "T1" ? "Tor" : c.cc) + (c.attacks ? " \u00b7 " + c.attacks + " attack" + (c.attacks === 1 ? "" : "s") : " \u00b7 visitors"), count: c.events,
                color: c.attacks ? "#ff5252" : "#42a5ff" };
     }), "#ff5252");
     mapDots(f.points, f.countries_noll || f.countries);
     var incKey = JSON.stringify((f.incidents || []).map(function (i) { return [i.id, i.count, i.note && i.note.assessment]; }));
     if (incKey !== S.lastInc) { S.lastInc = incKey; incidents(f.incidents); }
+    S.incs = f.incidents || [];
+    if (D.open && D.inc) { var cur = S.incs.filter(function (x) { return x.id === D.inc.id; })[0]; if (cur) { D.inc = cur; drawerDraw(cur); } }
+    if (f.saved) savedTile(f.saved);
+    netChips(f.nets);
+    if (f.mitre_matrix) matrix(f.mitre_matrix);
+    flow(f.flow);
   }
 
   function stream(f) {
@@ -838,6 +1038,17 @@
     $("match-btn").addEventListener("click", matchOpen);
     $("match-close").addEventListener("click", matchClose);
     document.addEventListener("keydown", function (e) { if (e.key === "Escape" && M.open) matchClose(); matchTrap(e); });
+    $("drawer-close").addEventListener("click", drawerClose);
+    $("drawer").addEventListener("click", function (e) { if (e.target === $("drawer")) drawerClose(); });   // click outside the panel
+    document.addEventListener("keydown", function (e) {
+      if (!D.open) return;
+      if (e.key === "Escape") { drawerClose(); return; }
+      if (e.key !== "Tab") return;                       // keep focus inside the drawer
+      var f = Array.prototype.filter.call($("drawer").querySelectorAll("button, a[href]"), function (x) { return x.offsetParent !== null; });
+      if (f.length === 1 || !$("drawer").contains(document.activeElement)) { e.preventDefault(); f[0].focus(); }
+      else if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
+      else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
+    });
     // Wallboard mode (soc.html?wall=1): for a big screen or a video. No intro, no site chrome, and Red vs Blue opens
     // by itself while Cipher is attacking.
     var wall = /[?&]wall=1\b/.test(location.search);
