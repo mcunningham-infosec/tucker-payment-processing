@@ -195,3 +195,28 @@ Each new attack launches a glowing warhead from the attacker's country along a h
 behind it, the target flashes on impact, then the trail fades. Visitors get a thinner blue arc. On page load the last
 eight attacks replay, so the map is never empty. At most 14 in flight, so a flood stays readable. The TPP marker stays
 on the server's real location (Google Cloud, South Carolina).
+
+### Attack library v2: 67 to 173 signatures (Michael: "make the library comprehensive")
+- **AI infrastructure (new catalog, 17 signatures, AI layer).** The most SOC-for-AI part of the library: the internet is
+  constantly scanned for exposed AI systems. Exposed OpenAI-style APIs, Ollama, MCP servers, Ray (ShadowRay), MLflow,
+  Gradio, Jupyter, Langflow, model servers, vector databases, AI gateways and agent builders, model-file downloads,
+  training data, and hunting for AI API keys and AI agent config files. Mapped to MITRE ATLAS (AI Model Inference API
+  Access, Cost Harvesting, Discover AI Artifacts, AI Artifact Collection, Discover AI Agent Configuration, Unsecured
+  Credentials...).
+- **Named exploits seen in the wild.** Fortinet, Citrix, Ivanti/Pulse, F5, Confluence, Exchange ProxyShell, PAN-OS,
+  MOVEit, Shellshock (in the URL and the user agent), Drupalgeddon2, ThinkPHP, GPON, Hikvision, Laravel Ignition,
+  vCenter, Joomla, GeoServer, Spring Cloud. CVE numbers only where certain.
+- **Technique families.** Cloud-metadata SSRF, internal SSRF, template injection, XXE, NoSQL and LDAP injection, CRLF,
+  prototype pollution, open redirects, encoding tricks, reverse shells, malware droppers, Docker/Kubernetes/etcd APIs,
+  Spring actuator leaks, debug pages, GraphQL and Swagger discovery, CI/CD config, cloud credential files, private keys,
+  log files, DB admin tools, web shells in upload folders, system files, overlong requests, research scanners and
+  headless browsers.
+- **Beyond the web.** Root login attempts and SSH scanners, account changes, su failures, SYN floods, a full connection
+  table, Postgres port-scan noise, dangerous database functions (pg_read_file, COPY ... PROGRAM), segfaults, kernel
+  errors, disk full, AppArmor denials and new systemd services.
+- Every new MITRE ID was checked against ATT&CK's and ATLAS's published data first.
+- **Tests that keep it honest.** A detection corpus of 50+ real-world attack requests, each of which must hit its
+  signature, and a false-positive test: every page, asset and API path the site really serves must match nothing.
+  They caught two bugs on day one. The site's own `/assets/vendor/` folder matched the PHP-exploit signature (now
+  `/vendor/phpunit` only). And on a severity tie the broad first-generation pattern beat the specific one ("command
+  injection" instead of "Exchange ProxyShell"); the more specific signature now wins ties.

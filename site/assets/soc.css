@@ -15,7 +15,10 @@
 .soc-zone { background:var(--s-bg); color:var(--s-text); max-width:1480px; margin:6px auto 0; padding:20px 0 10px; border-radius:28px;
             box-shadow:0 0 0 4px #fff, 0 10px 30px rgba(0,0,0,.18); overflow:hidden; }
 .soc { max-width:1440px; margin:0 auto; padding:0 16px 20px; }
-.soc a { color:#9fd0ff; }
+.soc a, .soc .card a { color:#9fd0ff; font-weight:inherit; }
+.soc .card { box-shadow:none; }                 /* the site's light .card (chat.css) is reused for the header and tabs */
+.soc .card p, .soc .card li { margin:0; }
+.soc .how li { margin-bottom:6px; } .soc .how p { margin:6px 0; }
 .soc h2, .soc h3, .soc h4 { color:#fff; margin:0; }
 
 /* ---- status bar ---- */

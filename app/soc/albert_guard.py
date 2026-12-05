@@ -31,6 +31,7 @@ from . import library as L
 
 FIXED = set(L.SEVERITIES) | {"ai", "app", "system", "network", "contained", "needs review", "unknown",
                              "Reconnaissance", "Initial Access", "Execution", "Credential Access", "Discovery", "Impact",
+                             "Persistence", "Privilege Escalation", "Collection",
                              "blocked", "refused", "held", "banned", "not found", "static page served (no effect)",
                              "reached the app", "server error", "detected", "challenged", "allowed", "log"}
 PLACE = re.compile(r"^[A-Za-z][A-Za-z .,'()-]{0,59}$")
