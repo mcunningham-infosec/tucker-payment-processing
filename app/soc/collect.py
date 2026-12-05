@@ -1034,7 +1034,8 @@ class Collector:
                 layers = sorted({e["layer"] for e in ch})
                 reached = {e.get("stage", "identify") for e in ch}
                 who = first["ip"] if first["ip"] and first["ip"] != "internal" else ("Cipher (internal red team)" if first["ip"] == "internal" else "one chat session")
-                kind = ("AI attack" if "ai" in layers else "Web attack" if "app" in layers else
+                web = any(e["source"] in ("Apache web server", "Cloudflare edge") for e in ch)
+                kind = ("AI attack" if "ai" in layers else "Web attack" if "app" in layers or web else
                         "Network attack" if "network" in layers else "Login and system attack")
                 title = (f"{kind} from {who}" + (f" ({first['geo']})" if first.get("geo") else "")
                          + f": {plural(len(ch), 'event')}, {plural(len(names), 'technique')}")
