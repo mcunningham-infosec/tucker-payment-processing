@@ -145,6 +145,45 @@ def _is_ip(x: str) -> bool:
         return False
 
 
+# The owner's own account must never reach the public page. Google OS Login names accounts after the email address
+# (jane_doe_gmail_com), and systemd and PAM repeat that name, its numeric uid and its home folder in many lines.
+# Names are learned from lines only a successful login writes (an attacker can't plant one), plus SOC_PRIVATE_USERS.
+_OSLOGIN = re.compile(r"\b[a-z0-9][a-z0-9._-]*_(?:gmail|googlemail|outlook|hotmail|live|yahoo|icloud|proton|protonmail)_(?:com|me)\b"
+                      r"|\b[a-z0-9][a-z0-9.-]*(?:_[a-z0-9-]+)+_(?:com|net|org|io|edu|gov|us|co|dev)\b", re.I)
+_EMAIL = re.compile(r"\b[\w.+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}\b")
+_LEARN = (re.compile(r"Accepted \S+ for ([\w.-]+)"), re.compile(r"Session \d+ of [Uu]ser ([\w.-]+)"),
+          re.compile(r"New session \S+ of user ([\w.-]+)"), re.compile(r"/home/([\w.-]+)"),
+          re.compile(r"\b([\w.-]+)\(uid=(\d+)\)"))
+_IDS = ((re.compile(r"\buid=\d{4,}"), "uid=<n>"), (re.compile(r"\b(user|user-runtime-dir)@\d+\.service"), r"\1@<n>.service"),
+        (re.compile(r"\buser-\d{4,}\.slice"), "user-<n>.slice"), (re.compile(r"\b(UID|uid) \d{4,}"), r"\1 <n>"),
+        (re.compile(r"/run/user/\d+"), "/run/user/<n>"), (re.compile(r"/home/[^/\s:]+"), "/home/<admin>"))
+_SYSTEM_NAMES = {"root", "nobody", "daemon", "www-data", "postgres", "systemd", "sshd", "tucker", "tucker_soc"}
+
+
+def learn_private(text: str, names: set) -> set:
+    """Account names this line proves are real logins on the server (new ones only)."""
+    new = set()
+    for rx in _LEARN:
+        for m in rx.finditer(text or ""):
+            name = m.group(1)
+            if rx.groups == 2 and int(m.group(2)) < 1000:   # root(uid=0) and service accounts aren't private
+                continue
+            if name and name not in _SYSTEM_NAMES and name not in names and len(name) >= 3:
+                new.add(name)
+    return new
+
+
+def scrub_private(text: str, names=()) -> str:
+    """The owner's account names, uid, home folder and any email address replaced before a line is published."""
+    t = text or ""
+    for name in sorted({n for n in names if n}, key=len, reverse=True):
+        t = re.sub(r"(?<![\w.-])" + re.escape(name) + r"(?![\w-])", "<admin>", t)
+    t = _OSLOGIN.sub("<admin>", t)
+    for rx, rep in _IDS:
+        t = rx.sub(rep, t)
+    return _EMAIL.sub("<email>", t)
+
+
 def plural(n: int, word: str, many: str = "") -> str:
     """'1 event', '3 events' (many: an irregular plural)."""
     return f"{n} {word if n == 1 else (many or word + 's')}"
@@ -225,6 +264,10 @@ class Collector:
         self.dir = Path(state_dir)
         self.now = now or time.time()
         self.state = self._load()
+        self.private = set(self.state.get("private", [])) | {n.strip() for n in os.environ.get("SOC_PRIVATE_USERS", "").split(",") if n.strip()}
+        for pane in self.state["logs"].values():         # lines saved before a name was known (or before this check existed)
+            for x in pane:
+                x["t"] = scrub_private(x.get("t", ""), self.private)
         self.new = []
         self.newlog = {}
         self._cur = None
@@ -288,7 +331,8 @@ class Collector:
 
     def log(self, pane: str, ts: float, text: str):
         """One line for the log wall, as the log itself wrote it, but with IPs cut and attacker text made safe."""
-        self._cur = {"ts": int(ts * 1000) / 1000, "t": safe(mask_ips(text), 150), "st": "", "sev": "", "sig": ""}
+        self._cur = {"ts": int(ts * 1000) / 1000, "t": safe(scrub_private(mask_ips(text), self.private), 150),
+                     "st": "", "sev": "", "sig": ""}
         self.newlog.setdefault(pane, []).append(self._cur)
 
     def alog(self, kind: str, text: str, ai: bool = False, inc: str = ""):
@@ -727,6 +771,10 @@ class Collector:
                                                r"(Deactivated successfully|Consumed)", msg):
                 self._cur = None                               # the collector's own routine start/stop lines: noise
                 continue
+            new = learn_private(msg, self.private)
+            if new:
+                self.private |= new
+                self.state["private"] = sorted(self.private)[-20:]   # kept in the collector's private state only
             shown = msg
             if ident == "sudo":                                # who ran it and what it was stay private
                 shown = re.sub(r"^\s*\S+ :", "<admin> :", re.sub(r"COMMAND=.*", "COMMAND=(hidden)", shown))
@@ -771,7 +819,8 @@ class Collector:
                 if sig.id == "SYS-006" and ident != "kernel":
                     continue
                 unit = re.match(r"([\w@.-]+\.service)", msg)
-                det = {"SYS-001": "Kernel out-of-memory killer ran", "SYS-002": f"{unit.group(1) if unit else 'A service'} stopped unexpectedly",
+                det = {"SYS-001": "Kernel out-of-memory killer ran",
+                       "SYS-002": f"{scrub_private(unit.group(1), self.private) if unit else 'A service'} stopped unexpectedly",
                        "SYS-003": "Chat API started", "SYS-004": "Daily security updates finished",
                        "SYS-005": "Demo data and event log reset", "SYS-006": "Kernel booted",
                        "SYS-007": "A program crashed", "SYS-008": "Kernel error", "SYS-009": "Disk full",
