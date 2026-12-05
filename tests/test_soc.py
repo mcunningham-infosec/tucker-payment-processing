@@ -406,3 +406,32 @@ def test_every_journal_signature_has_a_detail_line(col):
     col.journal([{"__CURSOR": f"c{i}", "SYSLOG_IDENTIFIER": ident, "MESSAGE": m, "__REALTIME_TIMESTAMP": us}
                  for i, (ident, m) in enumerate(msgs)])
     assert len(col.new) >= 5
+
+
+def test_a_burst_of_incidents_never_stalls_collection(tmp_path, monkeypatch):
+    """20 incidents at once: Albert takes one per pass (worst first), a hung model call is abandoned, nothing breaks."""
+    monkeypatch.setattr(collect, "DELAY", 0)
+    monkeypatch.setattr(collect, "ALBERT_TIMEOUT", 0.5)
+    monkeypatch.setenv("SOC_ALBERT", "1")
+    c = collect.Collector(tmp_path, time.time())
+    lines = []
+    for i in range(20):
+        paths = ["/.env", "/.git/config", "/wp-login.php", "/shell.php?cmd=id", "/v1/models"] + (["/${jndi:ldap://x}"] if i == 13 else [])
+        lines += [access(f"185.220.{i}.9", p, now=c.now, ago=30) for p in paths]
+    c.web_access(lines)
+
+    class Slow:
+        model = "slow"
+        def generate(self, *a):
+            time.sleep(3)
+    t0 = time.time()
+    feed = c.run(sources=False, llm=Slow())
+    assert time.time() - t0 < 2.5                          # one call, abandoned at the timeout
+    assert len(feed["incidents"]) == 20 and all(i["note"]["assessment"] for i in feed["incidents"])
+    picked = [x for x in feed["albert_log"] if x["kind"] == "lookup"]
+    assert len(picked) == 1 and "WEB-006" in picked[0]["text"]          # the critical one went first
+    assert any("abandoned" in x["text"] for x in feed["albert_log"])
+    pickups = sum(1 for x in feed["albert_log"] if x["kind"] == "pickup")
+    c.now += 20
+    c.run(sources=False, llm=Slow())
+    assert sum(1 for x in c.state["albert_log"] if x["kind"] == "pickup") == pickups   # no re-announcing every pass
