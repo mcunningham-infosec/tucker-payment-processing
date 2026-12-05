@@ -649,6 +649,72 @@ class Collector:
                 det += f" | tried: {what.name.lower()}"
             self.emit(ts, "network", "Cloudflare edge", sig, det, ip, cc, cc, "blocked" if held else outcome)
 
+    CF_DNS_QUERY = """query($zone: String!, $since: Time!) { viewer { zones(filter: {zoneTag: $zone}) {
+      dnsAnalyticsAdaptive(filter: {datetime_gt: $since}, limit: 1000, orderBy: [datetime_ASC]) {
+        datetime queryName queryType responseCode sourceIP coloName } } } }"""
+
+    def _cf_graphql(self, query: str, since: str):
+        import urllib.request
+        token, zone = os.environ.get("CF_API_TOKEN", ""), os.environ.get("CF_ZONE_ID", "")
+        req = urllib.request.Request("https://api.cloudflare.com/client/v4/graphql", method="POST",
+                                     data=json.dumps({"query": query, "variables": {"zone": zone, "since": since}}).encode(),
+                                     headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"})
+        with urllib.request.urlopen(req, timeout=15) as r:
+            return json.loads(r.read())
+
+    def cloudflare_dns(self, rows=None):
+        """Cloudflare's DNS analytics for the zone (same read-only token). Every query goes to the DNS log pane;
+        zone transfers, ANY queries, hunting for hidden hostnames and bursts of lookups for names that don't exist
+        become events. Like the edge feed, Cloudflare makes them queryable about a minute late."""
+        if rows is None:
+            if not os.environ.get("CF_API_TOKEN") or not os.environ.get("CF_ZONE_ID"):
+                self.health["cloudflare_dns"] = "not connected (no API token)"
+                return
+            if self.now - getattr(self, "_dns_at", 0) < 30:
+                return
+            self._dns_at = self.now
+            since = self.state.get("dns_since") or dt.datetime.fromtimestamp(self.now - 3 * 3600, dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+            try:
+                data = self._cf_graphql(self.CF_DNS_QUERY, since)
+                if data.get("errors"):
+                    self.health["cloudflare_dns"] = "error: " + safe(str(data["errors"][0].get("message", "")), 80)
+                    return
+                zones = (data.get("data") or {}).get("viewer", {}).get("zones") or [{}]
+                rows = zones[0].get("dnsAnalyticsAdaptive") or []
+                self.health["cloudflare_dns"] = "ok (about 1 minute behind: Cloudflare's own delay)"
+            except Exception as e:      # noqa: BLE001 - optional feed
+                self.health["cloudflare_dns"] = f"unavailable ({type(e).__name__})"
+                return
+        recent = self.state.setdefault("dns_nx", [])
+        for r in rows:
+            when = r.get("datetime", "")
+            self.state["dns_since"] = max(self.state.get("dns_since", ""), when)
+            try:
+                ts = dt.datetime.fromisoformat(when.replace("Z", "+00:00")).timestamp()
+            except ValueError:
+                continue
+            name, qtype, rcode = safe(r.get("queryName", ""), 80), safe(r.get("queryType", ""), 10), safe(r.get("responseCode", ""), 12)
+            ip = r.get("sourceIP", "")
+            self.log("dns", ts, f"{when} {qtype} {name} -> {rcode} from {mask_ip(ip) if ip else '-'} via {safe(r.get('coloName', ''), 5)}")
+            sig = None
+            if qtype in ("AXFR", "IXFR"):
+                sig = L.DNS["axfr"]
+            elif qtype == "ANY":
+                sig = L.DNS["any"]
+            elif rcode == "NXDOMAIN":
+                recent.append(ts)
+                sig = L.DNS["probe"] if L.DNS_PROBE.search(name) else L.DNS["nxdomain"]
+                if sig["id"] == "DNS-004" and not self.once(f"nx|{name}", 3600):
+                    sig = None                         # the same missing name over and over is one finding
+            if sig is not None:
+                self.emit(ts, "network", "Cloudflare DNS", sig, f"{qtype} {name} -> {rcode} (asked by a resolver, via {safe(r.get('coloName', ''), 5)})",
+                          ip, "", "", "refused" if sig["id"] == "DNS-001" else "not found" if rcode == "NXDOMAIN" else "",
+                          src="dns")
+        recent[:] = [t for t in recent if self.now - t <= 300]
+        if len(recent) >= 15 and self.once("dns_burst", 3600):
+            self.emit(recent[-1], "network", "Cloudflare DNS", L.DNS["burst"],
+                      f"{len(recent)} lookups for names that don't exist in 5 minutes", src="dns", outcome="not found")
+
     def fail2ban(self, lines=None):
         rx = re.compile(r"^(?P<t>\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}),\d+ fail2ban\.actions.*\[(?P<jail>[^\]]+)\] (?P<act>Ban|Unban) (?P<ip>\S+)")
         for raw in lines if lines is not None else self.tail(F2B_LOG, "fail2ban"):
@@ -847,7 +913,8 @@ class Collector:
         if self.state.get("key_day") != today:
             self.state["key_day"], self.state["key"] = today, secrets.token_hex(16)
         if sources:
-            for fn in (self.web_access, self.web_error, self.chat_events, self.journal, self.fail2ban, self.postgres, self.cloudflare):
+            for fn in (self.web_access, self.web_error, self.chat_events, self.journal, self.fail2ban, self.postgres, self.cloudflare,
+                       self.cloudflare_dns):
                 try:
                     fn()
                 except Exception as e:      # noqa: BLE001 - one broken source must not stop the rest
@@ -961,7 +1028,7 @@ def stream():
     while True:
         c.now = time.time()
         try:
-            for fn in (c.web_access, c.web_error, c.chat_events, c.journal, c.fail2ban, c.postgres, c.cloudflare):
+            for fn in (c.web_access, c.web_error, c.chat_events, c.journal, c.fail2ban, c.postgres, c.cloudflare, c.cloudflare_dns):
                 try:
                     fn()
                 except Exception as e:      # noqa: BLE001 - one broken source must not stop the rest

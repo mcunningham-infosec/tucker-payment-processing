@@ -171,3 +171,27 @@ set the site gives Tucker and Athena (`app/soc/albert_guard.py`):
 - First look at staging in a real browser: the dashboard sat at "Reconnecting...". The feed request was written to send
   no cookies at all (`credentials: "omit"`), and staging sits behind a sign-in gate that needs one. Same-origin
   cookies are now sent; the API itself still sets none.
+
+### A Cipher run walks the whole lifecycle
+Michael spotted that a Cipher incident only lit Identify and Contain. The run's summary event was filed under a
+different source from its attacks, so it never joined the incident. Now every event from a run shares one source key,
+and the summary splits into its stages: the run held (Contain), the block rule shut the source down with HTTP 403 on
+everything (Eradicate, `APP-021`), and Albert's report plus the 24-hour block on that browser and network (Recover,
+`APP-022`). A Cipher incident now shows all four steps, which makes it the best demo of the lifecycle.
+
+### DNS (Michael: "let's get DNS working")
+A capability check against Cloudflare's GraphQL schema (`deploy/soc-cf-check.py`) showed the free plan's DNS
+analytics expose query name, type, response code, source address and data center. Built against those real fields,
+not guessed ones.
+- Every lookup goes to a sixth log-wall pane. Events for: zone transfer attempts (`DNS-001`), ANY queries (`DNS-002`),
+  lookups of likely-sounding hidden hostnames that don't exist (vpn, admin, git... `DNS-003`), other names that don't
+  exist (`DNS-004`, once per name per hour) and bursts of those (subdomain enumeration, `DNS-005`).
+- The address behind a DNS query is nearly always a public resolver asking for someone, so DNS is about what was looked
+  up, not who. The pane says so.
+- MITRE IDs (T1590.002, T1498.002, T1595.003) checked against ATT&CK's published data again.
+
+### Missile arcs (Michael: "like a missile arc... WarGames style")
+Each new attack launches a glowing warhead from the attacker's country along a high arc to TPP; the trail draws itself
+behind it, the target flashes on impact, then the trail fades. Visitors get a thinner blue arc. On page load the last
+eight attacks replay, so the map is never empty. At most 14 in flight, so a flood stays readable. The TPP marker stays
+on the server's real location (Google Cloud, South Carolina).
