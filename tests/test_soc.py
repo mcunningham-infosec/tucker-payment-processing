@@ -506,3 +506,46 @@ def test_soc_endpoints_never_reflect_raw_markup(tmp_path, col, monkeypatch):
     monkeypatch.setattr(collect, "FEED_DIR", tmp_path)
     body = client.get("/api/soc/feed").text
     assert "<" not in body and ">" not in body and "\\u003cqss" in body
+
+
+def test_owner_account_never_reaches_the_log_wall(col):
+    """Round 4 finding: OS Login's account name, uid and home folder were published in system log lines."""
+    name = "jane_doe_gmail_com"
+    us = str(int(col.now * 1e6))
+    col.journal([
+        {"__CURSOR": "p1", "SYSLOG_IDENTIFIER": "sudo", "__REALTIME_TIMESTAMP": us,
+         "MESSAGE": f"pam_unix(sudo:session): session opened for user root(uid=0) by {name}(uid=251412016)"},
+        {"__CURSOR": "p2", "SYSLOG_IDENTIFIER": "sudo", "__REALTIME_TIMESTAMP": us,
+         "MESSAGE": f"{name} : TTY=pts/0 ; PWD=/home/{name} ; USER=root ; COMMAND=/usr/bin/ls"},
+        {"__CURSOR": "p3", "SYSLOG_IDENTIFIER": "systemd-logind", "__REALTIME_TIMESTAMP": us,
+         "MESSAGE": f"Session 6 of User {name} logged out."},
+        {"__CURSOR": "p4", "SYSLOG_IDENTIFIER": "systemd", "__REALTIME_TIMESTAMP": us,
+         "MESSAGE": "Stopped user@251412016.service - User Manager for UID 251412016."},
+        {"__CURSOR": "p5", "SYSLOG_IDENTIFIER": "sshd", "__REALTIME_TIMESTAMP": us,
+         "MESSAGE": "Accepted publickey for mike from 35.235.244.33 port 5000 ssh2"},
+        {"__CURSOR": "p6", "SYSLOG_IDENTIFIER": "sshd", "__REALTIME_TIMESTAMP": us,
+         "MESSAGE": "pam_unix(sshd:session): session closed for user mike"},
+        {"__CURSOR": "p7", "SYSLOG_IDENTIFIER": "sshd", "__REALTIME_TIMESTAMP": us,
+         "MESSAGE": "Invalid user admin from 203.0.113.9 port 4444"},
+    ])
+    text = " ".join(x["t"] for x in col.newlog["system"])
+    for leak in (name, "251412016", "/home/jane", " mike"):
+        assert leak not in text
+    assert "<admin>" in text and "Invalid user admin" in text      # guessed names from attackers stay visible
+    assert "mike" in col.state["private"]
+
+
+def test_scrub_without_a_learned_name():
+    """Lines saved before the name was learned are still scrubbed on start: OS Login names, uids, home, email."""
+    from app.soc import collect
+    t = collect.scrub_private("Session 6 of User jane_doe_gmail_com logged out. uid=251412016 /home/x bob@example.com")
+    for leak in ("jane", "251412016", "/home/x", "bob@"):
+        assert leak not in t
+
+
+def test_auth008_ignores_routine_sudo_sessions():
+    from app.soc import library as L
+    assert L.match("auth", "pam_unix(sudo:session): session opened for user root(uid=0) by x(uid=1001)") is None or \
+        L.match("auth", "pam_unix(sudo:session): session opened for user root(uid=0) by x(uid=1001)").id != "AUTH-008"
+    assert L.match("auth", "pam_unix(su:auth): authentication failure; logname= uid=1001").id == "AUTH-008"
+    assert L.match("auth", "FAILED SU (to root) bob on pts/0").id == "AUTH-008"

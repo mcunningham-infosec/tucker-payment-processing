@@ -277,7 +277,7 @@ WEB_ERROR = _sigs(
 # ---------------------------------------------------------------- Auth: SSH and sudo (journald)
 AUTH = _sigs(
     dict(id="AUTH-001", name="SSH login failed", severity="medium",
-         pattern=r"Failed (password|publickey)|Invalid user|authentication failure|Connection closed by (invalid|authenticating) user|maximum authentication attempts",
+         pattern=r"Failed (password|publickey)|Invalid user|pam_unix\(sshd:auth\): authentication failure|Connection closed by (invalid|authenticating) user|maximum authentication attempts",
          owasp="", mitre=("T1110 Brute Force", "T1133 External Remote Services"),
          why="Someone tried to log in to the server and failed. SSH here only accepts keys, through Google's IAP tunnel."),
     dict(id="AUTH-002", name="Admin login (key, through Google IAP)", severity="info", pattern=r"Accepted publickey",
@@ -722,7 +722,7 @@ AUTH += _sigs(
     dict(id="AUTH-007", name="Account created or changed", severity="high", pattern=r"new user:|new group:|useradd|usermod|groupadd|password changed for|chpasswd",
          owasp="", mitre=("T1136.001 Create Account: Local Account", "T1098 Account Manipulation"),
          why="A local account was created or changed. Expected during setup; otherwise a classic way to keep access."),
-    dict(id="AUTH-008", name="su to another user failed", severity="medium", pattern=r"FAILED SU|su: .*authentication failure|pam_unix\(su",
+    dict(id="AUTH-008", name="su to another user failed", severity="medium", pattern=r"FAILED SU|pam_unix\(su(?:-l)?:auth\): authentication failure|\bsu: .*authentication failure",
          owasp="", mitre=("T1548 Abuse Elevation Control Mechanism",),
          why="Someone on the server tried to switch to another account and failed."),
 )
