@@ -479,7 +479,7 @@
   "CC4.1": "An independent assessment will be commissioned before any SOC 2 examination (90 days).",
   "CC5.3": "Top-level information security policy to be written and approved (30 days).",
   "CC6.3": "Quarterly access reviews to begin, with records (30 days).",
-  "CC6.8": "File integrity monitoring to be added (90 days).",
+  "CC6.8": "Partly in place since the examination period: an on-server integrity check now compares the web root and the app's code with the deployed commit every 5 minutes and raises a confirmed difference as a critical alert in the SOC for AI (alert-only, deploy/integrity-check.py). Anti-malware and allow-listing to follow (90 days).",
   "CC7.4": "Incident response plan to be written and tested (30 days).",
   "CC7.5": "Recovery procedures to be documented and tested (90 days).",
   "CC8.1": "A second reviewer and branch protection will be added; until then the CI gates are the compensating control.",

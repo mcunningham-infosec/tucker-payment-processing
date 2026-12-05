@@ -1190,7 +1190,7 @@
   [
    "OFI-05",
    "A.8.7",
-   "Add file integrity monitoring on the server so unauthorized changes are detected, not only overwritten by the next deploy."
+   "Add file integrity monitoring on the server so unauthorized changes are detected, not only overwritten by the next deploy. Progress since the audit: an on-server integrity check now compares the web root and the app's code with the deployed commit every 5 minutes and raises a confirmed difference as a critical alert in the SOC for AI (alert-only, deploy/integrity-check.py); operating-system files and allow-listing are not yet covered."
   ],
   [
    "OFI-06",
