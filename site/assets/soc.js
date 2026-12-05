@@ -18,7 +18,7 @@
   var LAYER = { ai: "AI", app: "App", system: "System", network: "Network" };
   var LAYER_COLOR = { ai: "#c77dff", app: "#2de2e6", system: "#ff9e57", network: "#8fa8ff" };
   var STAGE_COLOR = { identify: "#3ddc84", contain: "#ffcc33", eradicate: "#ff5252", recover: "#42a5ff" };
-  var HOME = [293, 146];                                   // Tucker Payment Processing: New Jersey (lon -74.4, lat 40.2)
+  var HOME = [275, 167];                                   // the server: Google Cloud us-east1, South Carolina (lon -81, lat 34)
   var PANES = [
     { key: "apache", title: "Apache", src: "/var/log/apache2/access.log + error.log",
       empty: "Waiting for web traffic." },
