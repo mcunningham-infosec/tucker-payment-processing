@@ -360,3 +360,13 @@ simulations, hostile input and screenshots at desktop and phone width. It found 
 - Page: phone layouts for the approvals page and the lifecycle strip, two-click confirm on approve and bulk approve,
   white text on every dimmed state, a timeline with a scale, a PAUSED badge when the collector stops, repeated Albert
   lines collapse into a count, the intro's data packets ride their wires.
+
+## Red vs Blue (Dec 5)
+
+A button on the SOC page, off by default, opens a real Cipher run as a live match: the run in progress if Cipher is
+attacking right now, otherwise the latest one, labelled with when it ran. Michael's rule: nobody should think it's a
+simulation, so it stays behind its own button and says so up top. It reads the run Cipher already records
+(app/cipher/runner.py) through a public-safe endpoint (/api/soc/match, app/soc/match.py): attack names, OWASP
+categories, the defense that answered, held or got through, the detection rules that fired, the proof the block held
+and Albert's closing headline. It never shows the visitor who started the run, their location, Cipher's payloads or
+the raw evidence, and the universal delay applies to it too.
