@@ -1,0 +1,24 @@
+# The on-server file integrity check (deploy/integrity-check.py): compares the web root and the app's code with the
+# deployed commit and reports to the journal (tucker-integrity), which the SOC for AI reads. Alert-only: changes nothing.
+# Root only so it can read every file; it may write only its own state folder.
+# Tucker Payment Processing by Michael Cunningham. (c) 2026. Built with AI-assisted development.
+[Unit]
+Description=Tucker Payment Processing file integrity check (alert-only)
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /opt/tucker/deploy/integrity-check.py
+StateDirectory=tucker-integrity
+Nice=10
+IOSchedulingClass=idle
+ProtectSystem=strict
+ReadWritePaths=/var/lib/tucker-integrity
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+TimeoutStartSec=120
