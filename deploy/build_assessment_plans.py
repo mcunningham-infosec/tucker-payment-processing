@@ -34,16 +34,16 @@ h2 .n{display:inline-block;background:var(--orange);color:#fff;border-radius:6px
 p{margin:4px 0 8px}
 ul,ol{margin:4px 0 8px 18px;padding:0}li{margin:2px 0}
 .box{background:var(--cream);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:8px 0}
-.fig{margin:10px 0 12px;break-inside:avoid}
+.fig{margin:8px 0 8px;break-inside:avoid}
 .fig svg{width:100%;height:auto;display:block}
 .cap{font-size:9pt;color:var(--muted);margin-top:4px}
 table{width:100%;border-collapse:collapse;font-size:10pt;margin:6px 0 10px;break-inside:avoid}
 th{background:var(--blue);color:#fff;text-align:left;padding:6px 8px}
-td{padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+td{padding:4px 8px;border-bottom:1px solid var(--line);vertical-align:top}
 .sec{}
 h2+*,h2+p{break-before:avoid}
 p,li{orphans:3;widows:3}
-.foot{font-size:8.5pt;color:var(--muted);margin-top:10px;break-inside:avoid;border-top:1px solid var(--line);padding-top:6px}
+.foot{font-size:8pt;line-height:1.35;color:var(--muted);margin-top:6px;break-inside:avoid;border-top:1px solid var(--line);padding-top:4px}
 .pb{break-before:page}
 """
 
@@ -199,8 +199,10 @@ def page(p):
     b.append('<div class="sec"><h2>How this plan maps to an ISO 19011 audit plan</h2>' + table(
         ["ISO 19011 audit plan element", "Where it is here"],
         [["Objectives, scope and criteria", f"Sections {s_obj} to {s_crit}"],
+         ["Preparation before fieldwork (document review)", f"Section {s_pre}"],
          ["Audit methods and sampling", f"Sections {s_meth} and {s_samp}"],
          ["Roles, responsibilities and team competence", f"Section {s_roles}"],
+         ["How findings are graded", f"Section {s_rate}"],
          ["Schedule and activities", f"Section {s_steps}"],
          ["Risks to the audit", f"Section {s_risk}"],
          ["Confidentiality", f"Section {s_conf}"],

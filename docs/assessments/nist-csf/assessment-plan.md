@@ -80,8 +80,10 @@ The quick CSF profile on the website.
 
 ## How this plan maps to an ISO 19011 audit plan
 Objectives, scope and criteria: sections 1 to 3.
+Preparation before fieldwork (document review): section 4.
 Audit methods and sampling: sections 6 and 7.
 Roles, responsibilities and team competence: section 5.
+How findings are graded: section 8.
 Schedule and activities: section 9.
 Risks to the audit: section 10.
 Confidentiality: section 11.
