@@ -549,3 +549,34 @@ def test_auth008_ignores_routine_sudo_sessions():
         L.match("auth", "pam_unix(sudo:session): session opened for user root(uid=0) by x(uid=1001)").id != "AUTH-008"
     assert L.match("auth", "pam_unix(su:auth): authentication failure; logname= uid=1001").id == "AUTH-008"
     assert L.match("auth", "FAILED SU (to root) bob on pts/0").id == "AUTH-008"
+
+
+def test_google_three_letter_country_codes_become_two_letter():
+    from app.soc import collect
+    assert collect._iso2("gbr") == "GB" and collect._iso2("usa") == "US" and collect._iso2("pol") == "PL"
+    assert collect._iso2("Germany") == "" and collect._iso2("de") == "DE"
+
+
+def test_albert_cannot_spell_out_an_invented_number():
+    from app.soc import albert_guard as g
+    facts = {"events": 4}
+    ok, _ = g.check_output({"assessment": "Four probes, all held.", "next_step": "No action needed."}, facts)
+    assert ok
+    bad, why = g.check_output({"assessment": "Nineteen probes, all held.", "next_step": "No action needed."}, facts)
+    assert bad is None and any("19" in w for w in why)
+    bad, _ = g.check_output({"assessment": "Two hundred and five probes.", "next_step": ""}, facts)
+    assert bad is None
+
+
+def test_identical_error_lines_in_one_millisecond_stay_two_events(col):
+    s = {"id": "APP-099", "name": "test"}
+    col.emit(col.now, "app", "Apache web server", s, "same", "203.0.113.5")
+    col.emit(col.now, "app", "Apache web server", s, "same", "203.0.113.5")
+    assert len({e["id"] for e in col.new}) == 2
+
+
+def test_web_error_floods_are_folded(col):
+    stamp = __import__("datetime").datetime.fromtimestamp(col.now).strftime("%a %b %d %H:%M:%S.000000 %Y")
+    lines = [f"[{stamp}] [core:error] [pid 1] [client 203.0.113.7:4000] AH10244: invalid URI path (/cgi-bin/.%2e/x)"] * 60
+    col.web_error(lines)
+    assert 0 < len(col.new) <= 10

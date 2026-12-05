@@ -76,8 +76,46 @@ def check_input(facts: dict) -> list:
     return problems
 
 
+_UNITS = {w: i for i, w in enumerate("zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen "
+                                      "fifteen sixteen seventeen eighteen nineteen".split())}
+_TENS = {w: 10 * i for i, w in enumerate("_ _ twenty thirty forty fifty sixty seventy eighty ninety".split()) if w != "_"}
+_SCALES = {"hundred": 100, "thousand": 1000, "million": 1000000}
+_WORDNUM = re.compile(r"\b(?:" + "|".join(sorted(list(_UNITS) + list(_TENS) + list(_SCALES) + ["dozen", "dozens", "a"], key=len, reverse=True))
+                      + r")(?:[\s-]+(?:and[\s-]+)?(?:" + "|".join(sorted(list(_UNITS) + list(_TENS) + list(_SCALES), key=len, reverse=True))
+                      + r"))*\b", re.I)
+
+
+def _word_value(phrase: str):
+    """'nineteen' -> 19, 'two hundred and five' -> 205, 'a dozen' -> 12; None for a lone 'a'."""
+    words = [w for w in re.split(r"[\s-]+", phrase.lower()) if w and w != "and"]
+    if words in (["a"], ["dozens"]):
+        return None
+    total = cur = 0
+    for w in words:
+        if w == "a":
+            cur = cur or 1
+        elif w == "dozen":
+            cur = (cur or 1) * 12
+        elif w in _UNITS:
+            cur += _UNITS[w]
+        elif w in _TENS:
+            cur += _TENS[w]
+        elif w == "hundred":
+            cur = (cur or 1) * 100
+        else:
+            total += (cur or 1) * _SCALES[w]
+            cur = 0
+    return total + cur
+
+
 def _numbers(text: str) -> set:
-    return {n.replace(",", "") for n in re.findall(r"\d[\d,]*(?:\.\d+)?", text or "")}
+    """Every number in the text, written as digits or spelled out (Albert can't slip an invented count past as words)."""
+    out = {n.replace(",", "") for n in re.findall(r"\d[\d,]*(?:\.\d+)?", text or "")}
+    for m in _WORDNUM.finditer(text or ""):
+        v = _word_value(m.group(0))
+        if v is not None:
+            out.add(str(v))
+    return out
 
 
 def check_output(data, facts: dict) -> tuple:
