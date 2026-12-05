@@ -2,8 +2,9 @@
 netclass.py - what kind of network a source comes from: a cloud or hosting provider, Tor, or an ordinary ISP.
 
 A SOC reads attacks differently by network: scanners and bots mostly rent cloud servers, people mostly come from home
-and mobile ISPs, and Tor hides who it is. Cloudflare tells us the source's network number (ASN): through the CF-ASN
-request header (a Cloudflare transform rule sets it from ip.src.asnum, and Apache logs it) and in its own security
+and mobile ISPs, and Tor hides who it is. Cloudflare tells us the source's network number (ASN): through the X-Visitor-ASN
+request header (a Cloudflare transform rule sets it from ip.src.asnum on every request, overwriting anything a
+visitor sends; Cloudflare reserves cf- names, and Apache logs it) and in its own security
 events. Tor shows as Cloudflare's pseudo-country T1.
 
 The list below names well-known cloud and hosting networks only. Anything not on it is shown as "ISP or business",
