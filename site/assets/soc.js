@@ -514,9 +514,11 @@
     status(f);
     if (f.kpi) kpis(f.kpi);
     health(f.sources);
-    if (f.agg_rev) S.rev = f.agg_rev;
-    // The 24-hour aggregates only come when they changed (the server leaves them out otherwise).
-    if (f.incidents !== undefined || f.timeline !== undefined) aggregates(f);
+    // The 24-hour aggregates only come when they changed (the server leaves them out otherwise). The fingerprint is
+    // kept only once they've been drawn, so a drawing problem means they're sent again, not skipped forever.
+    if (f.incidents !== undefined || f.timeline !== undefined) {
+      try { aggregates(f); if (f.agg_rev) S.rev = f.agg_rev; } catch (e) { S.rev = null; }
+    }
     responses(f.actions || []);
     stream(f);
   }
@@ -565,7 +567,7 @@
     var al = (f.albert_log || []).slice().sort(function (a, b) { return a.ts - b.ts; });
     drip(al, function (x) {
       // The same line again (a queue of incidents waiting for Albert) becomes a count on the last one, not a new line.
-      var key = x.kind + "|" + x.text.replace(/\d+/g, "#");
+      var key = x.kind + "|" + x.text;
       if (S.lastAl && S.lastAl.key === key && S.lastAl.li.parentNode) {
         S.lastAl.n++;
         S.lastAl.count.textContent = " \u00d7" + S.lastAl.n;

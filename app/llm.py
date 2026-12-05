@@ -7,6 +7,7 @@ a real model. Both return the same simple ModelTurn object.
 
 Tucker Payment Processing by Michael Cunningham. (c) 2026. Built with AI-assisted development.
 """
+import os
 from dataclasses import dataclass, field
 
 from .config import SETTINGS
@@ -31,7 +32,9 @@ class GeminiLLM:
         from google.genai import types
         self.types = types
         self.model = model or SETTINGS.gemini_model
-        self.client = genai.Client(api_key=api_key or SETTINGS.gemini_api_key)
+        # A hard limit on every call (milliseconds): a hung request can't hold a thread forever.
+        self.client = genai.Client(api_key=api_key or SETTINGS.gemini_api_key,
+                                   http_options=types.HttpOptions(timeout=int(float(os.environ.get("GEMINI_TIMEOUT_SECONDS", "60")) * 1000)))
 
     def generate(self, system_prompt: str, messages: list, tool_declarations: list) -> ModelTurn:
         """Send the conversation and tool list; return text or tool calls (never auto-executed)."""

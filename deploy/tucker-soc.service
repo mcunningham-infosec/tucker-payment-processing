@@ -48,6 +48,10 @@ ProtectControlGroups=true
 ProtectClock=true
 ProtectHostname=true
 ProtectProc=invisible
+ProtectKernelLogs=true
+RemoveIPC=true
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
 RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
 RestrictNamespaces=true
 RestrictRealtime=true
@@ -57,9 +61,11 @@ CapabilityBoundingSet=
 AmbientCapabilities=
 SystemCallArchitectures=native
 UMask=0027
-# Polite on the 1 GB server: half a CPU at most, lower priority than Apache and the app, bounded memory.
+# Polite on the 1 GB e2-micro (about a quarter of a CPU sustained): 30% of one CPU at most, lower priority than Apache and the app, bounded memory.
 MemoryMax=150M
-CPUQuota=50%
+CPUQuota=30%
+# A stop never waits on a hung AI call (Albert runs in a daemon thread): systemd allows 30 seconds, then kills.
+TimeoutStopSec=30
 Nice=10
 
 [Install]

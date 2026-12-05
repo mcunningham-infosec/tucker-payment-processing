@@ -101,8 +101,8 @@ def remember(st: dict, src: str, ip: str, ts: float, line: str, status: int = 0,
     if human and page:
         e["pages"][page] = e["pages"].get(page, 0) + 1
     e["pages"] = {k: v for k, v in e["pages"].items() if v > 0}
-    if where and not e.get("where"):
-        e["where"] = list(where)
+    if where and any(where) and sum(map(bool, where)) > sum(map(bool, e.get("where") or [])):
+        e["where"] = list(where)                       # a fuller location (city, region, country) fills in a thinner one
     # Bounded however long it attacks: the first 10 lines (how it started) and the latest 30.
     if len(e["lines"]) >= 40:
         del e["lines"][10]
@@ -112,7 +112,7 @@ def remember(st: dict, src: str, ip: str, ts: float, line: str, status: int = 0,
 
 
 MAX_EVIDENCE = 600          # sources with a full evidence file (a botnet keeps the busiest and most recent)
-MAX_SEEN = 20000            # sources with a tiny counter
+MAX_SEEN = 5000             # sources with a tiny counter
 
 
 def prune(st: dict, now: float, keep: float = 86400):

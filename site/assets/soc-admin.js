@@ -171,8 +171,17 @@
     var ids = picked(), note = $("bulk-note").value;
     if (!ids.length) return;
     $("bulk-approve").disabled = $("bulk-deny").disabled = true;
-    ids.reduce(function (p, id) { return p.then(function () { return api("actions/" + id + "/" + decision, { note: note }); }); }, Promise.resolve())
-      .then(function () { $("bulk-note").value = ""; return load(); }).catch(function (e) { alertBox(e.message); load(); });
+    // Every selected request is tried, even if one fails; the page then says exactly which ones didn't go through.
+    var failed = [];
+    ids.reduce(function (p, id) {
+      return p.then(function () {
+        return api("actions/" + id + "/" + decision, { note: note }).catch(function (e) { failed.push("#" + id + " (" + e.message + ")"); });
+      });
+    }, Promise.resolve()).then(function () {
+      if (failed.length) alertBox((ids.length - failed.length) + " of " + ids.length + " done. Not done: " + failed.join(", "));
+      else $("bulk-note").value = "";
+      return load();
+    });
   }
 
   function alertBox(msg) { var w = $("who"); w.textContent = msg; w.classList.add("err"); }
@@ -180,9 +189,13 @@
   function fill(id, rows, kind, empty, now) {
     var box = $(id);
     var open = {}, checked = {};                               // keep what the owner had open or ticked across refreshes
+    function key(d) {                                           // a request, or a section inside one (by its title)
+      var top = d.closest("details[data-id]");
+      return (top ? top.dataset.id : "") + (d === top ? "" : "|" + ((d.querySelector("summary") || {}).textContent || "").replace(/\s*\(\d+\)$/, ""));
+    }
     Array.prototype.forEach.call(box.querySelectorAll("details"), function (d) {
-      if (d.open) open[d.dataset.id] = 1;
-      var cb = d.querySelector(".pick"); if (cb && cb.checked) checked[d.dataset.id] = 1;
+      if (d.open) open[key(d)] = 1;
+      var cb = d.querySelector(":scope > summary .pick"); if (cb && cb.checked) checked[d.dataset.id] = 1;
     });
     box.textContent = "";
     if (!rows.length) { box.appendChild(el("div", "empty", empty)); return; }
@@ -193,6 +206,9 @@
     rows.forEach(function (r) {
       var c = card(r, kind, now);
       if (open[r.id]) c.open = true;
+      Array.prototype.forEach.call(c.querySelectorAll("details"), function (d) {
+        if (d !== c && open[key(d)]) d.open = true;
+      });
       var cb = c.querySelector(".pick"); if (cb && checked[r.id]) cb.checked = true;
       box.appendChild(c);
     });
@@ -214,7 +230,13 @@
     $("bulk-deny").addEventListener("click", function () { bulk("deny"); });
     api("me").then(function (m) { $("who").textContent = "Signed in as " + m.email + " (Google, through Cloudflare Access)"; load(); })
       .catch(function (e) { alertBox(e.message); });
-    setInterval(function () { if (!document.hidden && !document.activeElement.matches("input[type=text]")) load(); }, 15000);
+    // Auto-refresh only when it can't undo anything: never while a confirm is armed, a note has text in it, or a
+    // text box has focus.
+    setInterval(function () {
+      var busy = document.querySelector(".btn.armed") || document.activeElement.matches("input[type=text]") ||
+                 Array.prototype.some.call(document.querySelectorAll("input[type=text]"), function (i) { return i.value; });
+      if (!document.hidden && !busy) load();
+    }, 15000);
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
 })();
