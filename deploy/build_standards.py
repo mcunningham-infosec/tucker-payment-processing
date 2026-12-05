@@ -189,18 +189,14 @@ def standard_page(name: str, doc: dict) -> str:
     for sec in doc["sections"]:
         parts.append(f"      <h2>{e(sec['heading'])}</h2>")
         parts += [f"      <p>{inline(t)}</p>" for t in sec["paras"]]
-        if sec.get("evidence"):
-            parts.append(f'      <p class="evidence"><strong>Evidence:</strong> {inline(sec["evidence"])}</p>')
         for it in sec["items"]:
             parts.append(f'      <div class="req"><h3>{e(it["heading"])} <span class="chip {CHIP.get(it["status"], "na")}">{e(it["status"])}</span></h3>')
             parts += [f"        <p>{inline(t)}</p>" for t in it["paras"]]
-            if it["evidence"]:
-                parts.append(f'        <p class="evidence"><strong>Evidence:</strong> {inline(it["evidence"])}</p>')
             parts.append("      </div>")
         if name in WEB_ONLY and WEB_ONLY[name][0] == sec["heading"]:
             parts.append(WEB_ONLY[name][1])
-    parts.append(f'      <p class="muted-line source">This page is generated from <a href="{REPO}/blob/main/docs/standards/{name}.md">'
-                 f"docs/standards/{name}.md</a>. Written by Michael Cunningham of Root Cause Associates; a self-assessment, not an audit or certification.</p>\n    </section>")
+    parts.append('      <p class="muted-line source">Written by Michael Cunningham of Root Cause Associates; '
+                 "a self-assessment, not an audit or certification.</p>\n    </section>")
     return _page(doc["title"], f"{doc['title']}: how Tucker Payment Processing (a fictional company) meets it, with evidence.",
                  "\n".join(parts), f"standard-{name}.html")
 
@@ -280,13 +276,13 @@ def pdf(name: str, doc: dict, path: pathlib.Path):
         first = [Paragraph(rl(t), S["body"]) for t in sec["paras"][:1]]
         rest = [Paragraph(rl(t), S["body"]) for t in sec["paras"][1:]]
         # A section's Evidence line stays on the same page as the paragraph above it.
-        ev = [Paragraph("<b>Evidence:</b> " + rl(sec["evidence"]), S["ev"])] if sec.get("evidence") else []
+        ev = []  # Evidence lines are kept in the write-ups (and checked by tests) but not shown (Michael, Dec 4 2026)
         if rest:
             story.append(KeepTogether(heading + first) if first or not sec["items"] else heading[0])
             story += rest[:-1] + [KeepTogether(rest[-1:] + ev)]
         else:
             story.append(KeepTogether(heading + first + ev) if first or not sec["items"] else heading[0])
-        lone_heading = not first and not sec.get("evidence")
+        lone_heading = not first
         for it in sec["items"]:
             head = Table([[Paragraph(rl(it["heading"]), S["h3"]),
                            Paragraph(f'<font color="{COLOR.get(it["status"], "#5b6470")}"><b>{rl(it["status"].upper())}</b></font>',
@@ -295,14 +291,12 @@ def pdf(name: str, doc: dict, path: pathlib.Path):
             head.setStyle(TableStyle([("LINEBELOW", (0, 0), (-1, 0), 0.5, LINE), ("VALIGN", (0, 0), (-1, -1), "BOTTOM"),
                                       ("LEFTPADDING", (0, 0), (-1, -1), 0), ("RIGHTPADDING", (0, 0), (-1, -1), 0)]))
             block = [head, Spacer(1, 3)] + [Paragraph(rl(t), S["body"]) for t in it["paras"]]
-            if it["evidence"]:
-                block.append(Paragraph("<b>Evidence:</b> " + rl(it["evidence"]), S["ev"]))
             if lone_heading:                      # heading followed directly by an item: keep them together
                 story.pop()
                 block = heading + block
                 lone_heading = False
             story.append(KeepTogether(block))
-    story += [Spacer(1, 10), Paragraph(f"Source: {REPO}/blob/main/docs/standards/{name}.md &middot; Live site: https://tuckerpaymentprocessing.com", S["small"]),
+    story += [Spacer(1, 10), Paragraph("Live site: https://tuckerpaymentprocessing.com", S["small"]),
               Paragraph("Written by Michael Cunningham of Root Cause Associates. A self-assessment, not an audit, certification "
                         "or legal opinion. Tucker Payment Processing is a fictional company and processes no real payments.", S["small"])]
 

@@ -52,33 +52,26 @@
       <h2>The seven steps</h2>
       <div class="req"><h3>Prepare <span class="chip partly">Partly met</span></h3>
         <p>The essentials are in place: one accountable owner, stated risk tolerances (zero tolerance for card exposure or AI-initiated money movement, hard spending caps) and a documented system. A federal agency would also assign separate roles such as a risk executive, an authorizing official and an assessor.</p>
-        <p class="evidence"><strong>Evidence:</strong> <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/README.md" target="_blank" rel="noopener noreferrer"><code>README.md</code></a>, <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/policies/ai-assistant-policy.md" target="_blank" rel="noopener noreferrer"><code>policies/ai-assistant-policy.md</code></a>, <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/app/config.py" target="_blank" rel="noopener noreferrer"><code>app/config.py</code></a>.</p>
       </div>
       <div class="req"><h3>Categorize <span class="chip met">Met</span></h3>
         <p>The system and its data are described and their impact judged: the data is fictional, so the confidentiality impact of a breach is low, while integrity and availability matter more because the site is a public showcase. The boundary is one server, one database and three named vendors.</p>
-        <p class="evidence"><strong>Evidence:</strong> <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/deploy/README.md" target="_blank" rel="noopener noreferrer"><code>deploy/README.md</code></a>, <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/db/schema.sql" target="_blank" rel="noopener noreferrer"><code>db/schema.sql</code></a>, <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/site/about.html" target="_blank" rel="noopener noreferrer"><code>site/about.html</code></a>.</p>
       </div>
       <div class="req"><h3>Select <span class="chip met">Met</span></h3>
         <p>Controls are selected and tailored from the SP 800-53 families, with the reasons recorded: personnel, media and physical controls are scoped out or inherited from Google Cloud, and the AI-specific risks add controls the catalog does not name.</p>
-        <p class="evidence"><strong>Evidence:</strong> <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/docs/standards/nist-sp-800-53.md" target="_blank" rel="noopener noreferrer"><code>docs/standards/nist-sp-800-53.md</code></a>, <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/docs/standards/owasp-llm-top-10.md" target="_blank" rel="noopener noreferrer"><code>docs/standards/owasp-llm-top-10.md</code></a>.</p>
       </div>
       <div class="req"><h3>Implement <span class="chip met">Met</span></h3>
         <p>Controls are built into code and configuration rather than left to people, and each is documented next to the code that enforces it.</p>
-        <p class="evidence"><strong>Evidence:</strong> <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/app/guardrails.py" target="_blank" rel="noopener noreferrer"><code>app/guardrails.py</code></a>, <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/db/roles.sql" target="_blank" rel="noopener noreferrer"><code>db/roles.sql</code></a>, <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/deploy/apache-hardening.conf" target="_blank" rel="noopener noreferrer"><code>deploy/apache-hardening.conf</code></a>.</p>
       </div>
       <div class="req"><h3>Assess <span class="chip partly">Partly met</span></h3>
         <p>Controls are tested by more than 110 automated tests, by on-demand attack runs and by independent scanners. A federal assessment would use an independent assessor and a formal security assessment report.</p>
-        <p class="evidence"><strong>Evidence:</strong> <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/tree/main/tests" target="_blank" rel="noopener noreferrer"><code>tests/</code></a>, <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/app/cipher/detect.py" target="_blank" rel="noopener noreferrer"><code>app/cipher/detect.py</code></a>, <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/tree/main/docs/scans" target="_blank" rel="noopener noreferrer"><code>docs/scans/</code></a>.</p>
       </div>
       <div class="req"><h3>Authorize <span class="chip partly">Partly met</span></h3>
         <p>The owner accepts the residual risks, which are stated openly in the write-ups. There is no separate authorizing official and no formal authorization to operate or plan of action and milestones.</p>
-        <p class="evidence"><strong>Evidence:</strong> <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/tree/main/docs/standards" target="_blank" rel="noopener noreferrer"><code>docs/standards/</code></a>.</p>
       </div>
       <div class="req"><h3>Monitor <span class="chip met">Met</span></h3>
         <p>Continuous monitoring is built in: real-time alerts, a nightly security report, automatic patching and scanning of every change.</p>
-        <p class="evidence"><strong>Evidence:</strong> <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/app/alerts.py" target="_blank" rel="noopener noreferrer"><code>app/alerts.py</code></a>, <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/app/report.py" target="_blank" rel="noopener noreferrer"><code>app/report.py</code></a>, <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/deploy/auto-maintenance.sh" target="_blank" rel="noopener noreferrer"><code>deploy/auto-maintenance.sh</code></a>.</p>
       </div>
-      <p class="muted-line source">This page is generated from <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/docs/standards/nist-rmf.md" target="_blank" rel="noopener noreferrer">docs/standards/nist-rmf.md</a>. Written by Michael Cunningham of Root Cause Associates; a self-assessment, not an audit or certification.</p>
+      <p class="muted-line source">Written by Michael Cunningham of Root Cause Associates; a self-assessment, not an audit or certification.</p>
     </section>
   </main>
   <aside class="athena" aria-label="Ask Athena, the AI GRC Analyst">

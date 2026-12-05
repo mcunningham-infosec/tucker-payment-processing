@@ -52,7 +52,7 @@ def doc_page(src: str, p: dict) -> str:
     for heading, paras in p["sections"]:
         parts.append(f"      <h2>{e(heading)}</h2>")
         parts.extend(f"      <p>{e(t)}</p>" for t in paras)
-    parts.append(f'      <p class="muted-line source">This page is generated from <a href="{GITHUB}{src}.md">docs/governance/{src}.md</a>. '
+    parts.append('      <p class="muted-line source">'
                  "Written by Michael Cunningham of Root Cause Associates for a fictional company.</p>\n    </section>")
     return _policy.page(p["title"], f"{p['title']} of Tucker Payment Processing (a fictional company).",
                         "\n".join(parts), f"governance-{src}.html")
@@ -118,7 +118,7 @@ def pdf(src: str, p: dict, path: pathlib.Path):
     for heading, paras in p["sections"]:
         story.append(Paragraph(esc(heading), S["h2"]))
         story += [Paragraph(esc(t), S["body"]) for t in paras]
-    story += [Spacer(1, 10), Paragraph(f"Source: {GITHUB}{src}.md &middot; Live site: https://tuckerpaymentprocessing.com", S["small"]),
+    story += [Spacer(1, 10), Paragraph("Live site: https://tuckerpaymentprocessing.com", S["small"]),
               Paragraph("Tucker Payment Processing is a fictional company created as a technology demonstration and "
                         "processes no real payments.", S["small"])]
 
