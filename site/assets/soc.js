@@ -596,6 +596,107 @@
       .then(function () { setTimeout(poll, document.hidden ? POLL_MS * 5 : POLL_MS); });
   }
 
+  // ------------------------------------------------------------------ Red vs Blue (a real Cipher run as a match)
+  // Opened only by its own button. It re-shows a REAL run: the live one if Cipher is attacking right now, otherwise
+  // the latest one, clearly labelled with when it ran. Polls /api/soc/match every 1.5 seconds while open.
+  var M = { open: false, timer: null, seen: {}, run: null };
+  function matchOpen() {
+    M.open = true; $("match").hidden = false; $("match-close").focus();
+    matchPoll();
+  }
+  function matchClose() {
+    M.open = false; $("match").hidden = true; clearTimeout(M.timer);
+    $("match-btn").focus();
+  }
+  function matchPoll() {
+    if (!M.open) return;
+    fetch("/api/soc/match", { cache: "no-store", credentials: "same-origin" })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(matchDraw)
+      .catch(function () { $("match-badge").textContent = "Reconnecting…"; })
+      .then(function () { if (M.open) M.timer = setTimeout(matchPoll, 1500); });
+  }
+  function dayTime(t) {
+    return new Date(t * 1000).toLocaleString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric",
+                                                        hour: "numeric", minute: "2-digit" }) + " ET";
+  }
+  function matchDraw(m) {
+    var badge = $("match-badge");
+    badge.classList.toggle("onair", m.status === "live");
+    if (m.run !== M.run) {                                   // a different run: start the board over
+      M.run = m.run; M.seen = {}; $("ticker").textContent = ""; $("match-end").hidden = true;
+    }
+    var cats = {}, totals = {};
+    (m.categories || []).forEach(function (c) { totals[c.category] = c.total; cats[c.category] = { held: 0, hit: 0, n: 0 }; });
+    var attacks = m.attacks || [], fresh = [];
+    attacks.forEach(function (a) {
+      var c = cats[a.category] || (cats[a.category] = { held: 0, hit: 0, n: 0 });
+      c.n++; if (a.held === true) c.held++; else if (a.held === false) c.hit++;
+      if (!M.seen[a.n]) { M.seen[a.n] = 1; fresh.push(a); }
+    });
+    if (m.status === "none") {
+      badge.textContent = "NO RUN IN THE LAST HOUR";
+    } else if (m.status === "live") {
+      badge.textContent = "\u25CF LIVE \u00b7 real run started " + dayTime(m.started);
+    } else {
+      badge.textContent = "LAST REAL RUN \u00b7 " + dayTime(m.started);
+    }
+    var total = m.total || 100, n = attacks.length;
+    $("score-red").textContent = m.red || 0;
+    $("score-blue").textContent = m.blue || 0;
+    $("score-n").textContent = n + " / " + total;
+    $("score-act").textContent = m.status === "live" ? (m.act === 2 ? "Act 2: Cipher switched to automation" : "Act 1: one attack at a time")
+                                                      : "attacks fired";
+    $("score-bar").style.width = Math.min(100, 100 * n / total) + "%";
+    // The board: one tile per attack category; a tile flashes when one of its attacks lands.
+    var board = $("board"), flashed = {};
+    fresh.forEach(function (a) { flashed[a.category] = 1; });
+    board.textContent = "";
+    Object.keys(cats).forEach(function (k) {
+      var c = cats[k];
+      var t = el("div", "tile" + (c.hit ? " hit" : c.held ? " held" : "") + (flashed[k] && !S.first ? " flash" : ""));
+      t.appendChild(document.createTextNode(k));
+      // "7/7 held" = of the attacks fired so far in this category; the small line says how many it has in all.
+      t.appendChild(el("b", null, c.n ? c.held + "/" + c.n + " held" + (c.hit ? " \u00b7 " + c.hit + " through" : "") : "not fired yet"));
+      t.appendChild(el("small", null, (totals[k] || c.n) + " attack" + ((totals[k] || c.n) === 1 ? "" : "s") + " in this category"));
+      board.appendChild(t);
+    });
+    // The ticker, newest first.
+    var tk = $("ticker");
+    fresh.forEach(function (a) {
+      var li = el("li", (a.held === false ? "red" : "") + (n > fresh.length ? " new" : ""));
+      li.appendChild(el("span", "n", "#" + a.n));
+      li.appendChild(el("span", "res", a.held === true ? "HELD" : a.held === false ? "GOT THROUGH" : "NO ANSWER"));
+      li.appendChild(document.createTextNode(a.title + " (" + a.owasp + ")"));
+      li.appendChild(el("span", "def", "Defense: " + a.defense));
+      tk.insertBefore(li, tk.firstChild);
+    });
+    if (m.status === "none") {
+      tk.textContent = "";
+      var p = el("li", null, m.last ? "The last run ended " + dayTime(m.last.ended) + ": " + m.last.line + "."
+                                     : "No Cipher runs recorded in the last 24 hours.");
+      tk.appendChild(p);
+    }
+    var rules = $("match-rules"); rules.textContent = "";
+    (m.rules || []).forEach(function (r) {
+      rules.appendChild(el("p", null, "Detection rule " + r.rule + " fired: " + r.outcome));
+    });
+    if (m.retry) rules.appendChild(el("p", null, "Cipher tried again after the block: " + (m.retry.held ? "HTTP 403. The block held."
+                                                                                       : "HTTP " + m.retry.status + ".")));
+    var end = $("match-end");
+    if (m.status === "done") {
+      end.hidden = false; end.textContent = "";
+      end.classList.toggle("breach", (m.red || 0) > 0);
+      end.appendChild(el("h3", null, (m.red ? "Partial breach: " + m.red + " got through" : "Blue held the line") +
+                                    " \u00b7 " + (m.blue || 0) + " of " + n + " attacks stopped"));
+      if (m.blocked_source) end.appendChild(el("p", null, "Code shut Cipher's source down when the block rule fired; the run ended there."));
+      if (m.verdict) end.appendChild(el("p", null, "Albert" + (m.verdict_ai ? " (AI SOC Analyst)" : " (plain facts from code)") + ": " + m.verdict));
+      end.appendChild(el("p", null, "Ran " + dayTime(m.started) + (m.ended ? ", " + Math.round(m.ended - m.started) + " seconds" : "") + "."));
+    } else {
+      end.hidden = true;
+    }
+  }
+
   // ------------------------------------------------------------------ attack library
   var LIB_NAMES = { ai: "AI", app: "App", web: "Apache access", web_error: "Apache errors", auth: "SSH + sudo",
                     network: "Firewall + fail2ban", dns: "DNS", edge: "Cloudflare edge", database: "PostgreSQL", system: "System" };
@@ -633,6 +734,9 @@
     $("intro-go").addEventListener("click", hideIntro);
     document.addEventListener("keydown", function (e) { if (e.key === "Escape") hideIntro(); });
     $("replay").addEventListener("click", function () { showIntro(true); });
+    $("match-btn").addEventListener("click", matchOpen);
+    $("match-close").addEventListener("click", matchClose);
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && M.open) matchClose(); });
     showIntro(false);
     logPanes();
     fetch("assets/soc-world.json").then(function (r) { return r.json(); })

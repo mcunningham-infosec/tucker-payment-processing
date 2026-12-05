@@ -23,10 +23,36 @@
   <meta property="og:url" content="https://tuckerpaymentprocessing.com/soc.html">
   <link rel="stylesheet" href="assets/site.css?v=20261127e">
   <link rel="stylesheet" href="assets/chat.css?v=20261127e">
-  <link rel="stylesheet" href="assets/soc.css?v=20261205k">
+  <link rel="stylesheet" href="assets/soc.css?v=20261205m">
 </head>
 <body class="soc-page">
   <!-- Intro: how data flows into the SOC for AI. Drawn by assets/soc.js; skipped with the button or Esc. -->
+  <div id="match" class="match" role="dialog" aria-modal="true" aria-labelledby="match-title" hidden>
+    <div class="match-inner">
+      <div class="match-top">
+        <span id="match-badge" class="match-badge">&nbsp;</span>
+        <button type="button" id="match-close" class="bar-btn">Close &times;</button>
+      </div>
+      <h2 id="match-title">Red <span class="vs">vs</span> Blue</h2>
+      <p class="match-sub">Cipher, this site's AI red team, fires 100 real attacks at the live site. <strong>Nothing here is
+        simulated:</strong> every result below is what the site's defenses actually did, the moment they did it.</p>
+      <div class="score" aria-live="polite">
+        <div class="side red"><span class="who">RED &middot; Cipher</span><b id="score-red">0</b><small>got through</small></div>
+        <div class="mid"><b id="score-n">0 / 100</b><small id="score-act">attacks fired</small>
+          <div class="pbar"><i id="score-bar"></i></div></div>
+        <div class="side blue"><span class="who">BLUE &middot; TPP defenses</span><b id="score-blue">0</b><small>held</small></div>
+      </div>
+      <div class="match-grid">
+        <section aria-labelledby="board-h"><h3 id="board-h">Defenses by attack category</h3><div id="board" class="board"></div></section>
+        <section aria-labelledby="ticker-h"><h3 id="ticker-h">Attack by attack</h3><ol id="ticker" class="ticker"></ol></section>
+      </div>
+      <div id="match-rules" class="match-rules"></div>
+      <div id="match-end" class="match-end" hidden></div>
+      <p class="match-foot">Runs are started by visitors in <a href="cipher.html">Cipher's Lair</a> (one at a time, a
+        human check first). Every run also shows up in the SOC feed and as an incident that walks the whole lifecycle.</p>
+    </div>
+  </div>
+
   <div id="intro" class="intro" role="dialog" aria-modal="true" aria-labelledby="intro-title" hidden>
     <div class="intro-inner">
       <div class="intro-head">
@@ -70,6 +96,7 @@
         <span class="live"><span class="dot" aria-hidden="true"></span> LIVE</span>
         <span id="asof" class="asof">Connecting&hellip;</span>
         <button type="button" id="replay" class="bar-btn">&#9654; Replay intro</button>
+        <button type="button" id="match-btn" class="bar-btn match-btn" aria-haspopup="dialog">&#9876; Red vs Blue</button>
         <a class="bar-btn owner-btn" id="owner-btn" href="soc-admin.html" title="Owner only: Google sign-in through Cloudflare Access">&#128274; Admin login</a>
       </div>
       <ul id="health" class="health" aria-label="Log sources"></ul>
@@ -180,6 +207,6 @@
   </main>
   </div>
   <footer>Tucker Payment Processing is a fictional company created as a technology demonstration. It does not process real payments. All data is fictional; the attacks and visitors on this page are real. <span class="copyright">&copy; 2026 Michael Cunningham, <a href="https://rootcauseassociates.com" target="_blank" rel="noopener noreferrer">Root Cause Associates</a>. All rights reserved. <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">License</a></span></footer>
-  <script src="assets/soc.js?v=20261205k" defer></script>
+  <script src="assets/soc.js?v=20261205m" defer></script>
 </body>
 </html>
