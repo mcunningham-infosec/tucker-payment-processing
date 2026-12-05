@@ -184,6 +184,22 @@ def scrub_private(text: str, names=()) -> str:
     return _EMAIL.sub("<email>", t)
 
 
+_ISO3 = {}
+
+
+def _iso2(country: str) -> str:
+    """Google's firewall logs give ISO 3166 alpha-3 codes ("gbr"); the map and flags use alpha-2 ("GB")."""
+    if not _ISO3:
+        try:
+            _ISO3.update(json.loads((Path(__file__).parent / "iso3.json").read_text()))
+        except (OSError, ValueError):
+            _ISO3["?"] = ""
+    c = (country or "").strip().lower()
+    if len(c) == 2 and c.isalpha():
+        return c.upper()
+    return _ISO3.get(c, {"united states": "US"}.get(c, ""))
+
+
 def plural(n: int, word: str, many: str = "") -> str:
     """'1 event', '3 events' (many: an irregular plural)."""
     return f"{n} {word if n == 1 else (many or word + 's')}"
@@ -324,7 +340,16 @@ class Collector:
         e["tactic"] = tactic(e["mitre"])
         e["sig"] = e["id"]
         e["stage"] = stage(e["sig"], outcome, detail)
-        e["id"] = hashlib.sha256(f"{e['ts']}|{e['source']}|{e['id']}|{e['src']}|{detail}".encode()).hexdigest()[:12]
+        base = f"{e['ts']}|{e['source']}|{e['id']}|{e['src']}|{detail}"
+        e["id"] = hashlib.sha256(base.encode()).hexdigest()[:12]
+        ids = self.__dict__.setdefault("_ids", set())
+        n = 1
+        while e["id"] in ids:                                  # two identical lines in the same millisecond stay two events
+            n += 1
+            e["id"] = hashlib.sha256(f"{base}|{n}".encode()).hexdigest()[:12]
+        ids.add(e["id"])
+        if len(ids) > 20000:
+            ids.clear()
         self.new.append(e)
         if self._cur is not None:                        # color the log-wall line this event came from
             self._cur["st"], self._cur["sev"], self._cur["sig"] = e["stage"], e["severity"], e["sig"]
@@ -593,8 +618,13 @@ class Collector:
             if ip in LOCAL:
                 continue
             code = re.search(r"AH\d{5}", m["msg"])
-            self.emit(ts, "app", "Apache web server", sig, f"Apache {code.group(0) if code else 'error'}: {sig.name.lower()}",
-                      ip, "", "", "blocked")
+            det = f"Apache {code.group(0) if code else 'error'}: {sig.name.lower()}"
+            go, folded = self.fold(f"{self.who(ip) if ip else 'err'}|{sig.id}", ts)       # scanners trip these by the hundred
+            if not go or not self.surge_ok(ts):
+                continue
+            if folded:
+                det += f" | +{folded} more like this in the last minute"
+            self.emit(ts, "app", "Apache web server", sig, det, ip, "", "", "blocked")
 
     def chat_events(self, rows=None):
         """The AI's guardrail and output-check events, and the app's own events (labels only, no chat text)."""
@@ -1072,7 +1102,7 @@ class Collector:
                 ip, dport, sport = str(c.get("src_ip", "")), int(c.get("dest_port") or 0), int(c.get("src_port") or 0)
                 proto = protos.get(int(c.get("protocol") or 0), str(c.get("protocol", "")))
                 loc = jp.get("remote_location") or {}
-                cc = {"united states": "US"}.get(str(loc.get("country", "")).lower(), "")
+                cc = _iso2(str(loc.get("country", "")))
             except (ValueError, TypeError):
                 continue
             if not _is_ip(ip):
@@ -1169,8 +1199,11 @@ class Collector:
                 reached = {e.get("stage", "identify") for e in ch}
                 who = first["ip"] if first["ip"] and first["ip"] != "internal" else ("Cipher (internal red team)" if first["ip"] == "internal" else "one chat session")
                 web = any(e["source"] in ("Apache web server", "Cloudflare edge") for e in ch)
-                kind = ("AI attack" if "ai" in layers else "Web attack" if "app" in layers or web else
-                        "Network attack" if "network" in layers else "Login and system attack")
+                # Named by what most of it was: one AI probe inside a 300-event web scan doesn't make an "AI attack".
+                by = Counter("web" if e["layer"] == "app" or e["source"] in ("Apache web server", "Cloudflare edge") and e["layer"] != "ai"
+                             else e["layer"] for e in ch)
+                major = max(("ai", "web", "network", "system"), key=lambda k: (by.get(k, 0), k == "ai"))
+                kind = {"ai": "AI attack", "web": "Web attack", "network": "Network attack"}.get(major, "Login and system attack")
                 title = (f"{kind} from {who}" + (f" ({first['geo']})" if first.get("geo") else "")
                          + f": {plural(len(ch), 'event')}, {plural(len(names), 'technique')}")
                 out.append({"id": iid, "opened": first["ts"], "last": ch[-1]["ts"], "title": title,
@@ -1191,9 +1224,16 @@ class Collector:
                             "tt_eradicate": next((round(e["ts"] - first["ts"]) for e in ch if e.get("stage") == "eradicate"), None),
                             "_events": ch})
         # Recover: the service was reset, patched or restarted after the incident ended.
-        recoveries = [e["ts"] for e in events if e.get("stage") == "recover"]
+        # Only a recovery that touches what the incident touched counts: the same source lifted or unbanned, or the
+        # chat's demo data reset for an AI or app incident. A routine restart or the daily updates aren't a recovery.
+        recoveries = [e for e in events if e.get("stage") == "recover"]
+
+        def recovered(i):
+            return any(r["ts"] > i["last"] and (r.get("src") and r["src"] == i["_events"][0].get("src")
+                                                or r["sig"] in ("SYS-005", "APP-022", "ADM-004") and {"ai", "app"} & set(i["layers"]))
+                       for r in recoveries)
         for i in out:
-            if i["status"] == "contained" and any(t > i["last"] for t in recoveries):
+            if i["status"] == "contained" and recovered(i):
                 i["stages"] = sorted(set(i["stages"]) | {"recover"}, key=STAGES.index)
         for src in list(reg):                                  # forget IDs of incidents that ended over a day ago
             reg[src] = [r for r in reg[src] if self.now - r[1] <= KEEP + 7200]
