@@ -132,16 +132,31 @@
       var buttons = kind === "proposed" ? [["approve", "Approve block"], ["deny", "Deny"]] : [["lift", "Lift block now"]];
       buttons.forEach(function (b) {
         var btn = el("button", "btn " + b[0], b[1]); btn.type = "button";
-        btn.addEventListener("click", function () {
+        var go = function () {
           btn.disabled = true;
           api("actions/" + row.id + "/" + b[0], { note: note.value }).then(load).catch(function (e) { btn.disabled = false; alertBox(e.message); });
-        });
+        };
+        // A block or a lift changes Cloudflare: it takes a second click to confirm. Deny doesn't.
+        if (b[0] === "deny") btn.addEventListener("click", go);
+        else confirmClick(btn, b[0] === "approve" ? "Confirm: block " + row.target_masked : "Confirm: lift the block", go);
         bar.appendChild(btn);
       });
       body.appendChild(bar);
     }
     c.appendChild(body);
     return c;
+  }
+
+  // Two-step button: the first click arms it (its label asks to confirm, for 5 seconds), the second carries it out.
+  function confirmClick(btn, ask, fn) {
+    var label = btn.textContent, timer = null;
+    btn.addEventListener("click", function () {
+      if (btn.classList.contains("armed")) {
+        clearTimeout(timer); btn.classList.remove("armed"); btn.textContent = label; fn(); return;
+      }
+      btn.classList.add("armed"); btn.textContent = typeof ask === "function" ? ask() : ask;
+      timer = setTimeout(function () { btn.classList.remove("armed"); btn.textContent = label; }, 5000);
+    });
   }
 
   function picked() { return Array.prototype.map.call(document.querySelectorAll("#proposed .pick:checked"), function (cb) { return cb.closest("details").dataset.id; }); }
@@ -194,7 +209,8 @@
   }
 
   function init() {
-    $("bulk-approve").addEventListener("click", function () { bulk("approve"); });
+    confirmClick($("bulk-approve"), function () { return "Confirm: block " + picked().length + " address" + (picked().length === 1 ? "" : "es"); },
+                 function () { bulk("approve"); });
     $("bulk-deny").addEventListener("click", function () { bulk("deny"); });
     api("me").then(function (m) { $("who").textContent = "Signed in as " + m.email + " (Google, through Cloudflare Access)"; load(); })
       .catch(function (e) { alertBox(e.message); });

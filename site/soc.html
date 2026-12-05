@@ -23,7 +23,7 @@
   <meta property="og:url" content="https://tuckerpaymentprocessing.com/soc.html">
   <link rel="stylesheet" href="assets/site.css?v=20261127e">
   <link rel="stylesheet" href="assets/chat.css?v=20261127e">
-  <link rel="stylesheet" href="assets/soc.css?v=20261205j">
+  <link rel="stylesheet" href="assets/soc.css?v=20261205k">
 </head>
 <body class="soc-page">
   <!-- Intro: how data flows into the SOC for AI. Drawn by assets/soc.js; skipped with the button or Esc. -->
@@ -35,7 +35,8 @@
         <p class="intro-sub">Not an AI that runs a SOC. A Security Operations Center that watches <strong>AI systems</strong>:
           their guardrails and their outputs, plus the web, network, database and servers around them.</p>
       </div>
-      <svg id="flow" class="flow" viewBox="0 0 1200 600" role="img" aria-label="Data flow: seven log sources feed the SOC for AI's collector, attack library, correlation, Albert the AI SOC Analyst and human approval, which produce threats, guardrail alerts, incidents, reports and analytics."></svg>
+      <div class="flow-wrap"><svg id="flow" class="flow" viewBox="0 0 1200 600" role="img" aria-label="Data flow: seven log sources feed the SOC for AI's collector, attack library, correlation, Albert the AI SOC Analyst and human approval, which produce threats, guardrail alerts, incidents, reports and analytics."></svg></div>
+      <p class="flow-hint">Swipe sideways to follow the data &rarr;</p>
       <div class="intro-foot">
         <button type="button" id="intro-go" class="go">Enter the SOC</button>
         <p id="intro-note">Real data from this site's own logs. Visitor IPs show only their first two parts.</p>
@@ -139,13 +140,14 @@
 
     <section class="card" aria-labelledby="inc-h">
       <div class="card-h"><h3 id="inc-h">Incidents</h3><span class="hint">related events from one source, grouped by code; triaged by Albert</span></div>
-      <div id="incidents" class="incidents"></div>
+      <div id="incidents" class="incidents clamp"></div>
+      <button type="button" class="bar-btn more-btn" id="inc-more" hidden>Show all incidents</button>
     </section>
 
     <div class="grid three">
       <section class="card" aria-labelledby="tl-h">
         <div class="card-h"><h3 id="tl-h">Last 24 hours</h3><span class="hint">events per 15 minutes</span></div>
-        <svg id="timeline" class="timeline" viewBox="0 0 600 200" role="img" aria-label="Events per 15 minutes over the last 24 hours, by layer"></svg>
+        <svg id="timeline" class="timeline" viewBox="0 0 600 220" role="img" aria-label="Events per 15 minutes over the last 24 hours, by layer"></svg>
         <div class="legend" id="tl-legend"></div>
       </section>
       <section class="card" aria-labelledby="tech-h">
@@ -178,6 +180,6 @@
   </main>
   </div>
   <footer>Tucker Payment Processing is a fictional company created as a technology demonstration. It does not process real payments. All data is fictional; the attacks and visitors on this page are real. <span class="copyright">&copy; 2026 Michael Cunningham, <a href="https://rootcauseassociates.com" target="_blank" rel="noopener noreferrer">Root Cause Associates</a>. All rights reserved. <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">License</a></span></footer>
-  <script src="assets/soc.js?v=20261205j" defer></script>
+  <script src="assets/soc.js?v=20261205k" defer></script>
 </body>
 </html>

@@ -37,7 +37,12 @@ FIXED = set(L.SEVERITIES) | {"ai", "app", "system", "network", "contained", "nee
                              "reached the app", "server error", "detected", "challenged", "allowed", "log"}
 PLACE = re.compile(r"^[A-Za-z][A-Za-z .,'()-]{0,59}$")
 KEYS = {"thoughts", "assessment", "next_step", "propose_block"}
-BAD_OUT = re.compile(r"https?://|www\.|\]\(|<[a-z/!]|```|\b\d{1,3}(?:\.\d{1,3}){3}\b|\b[0-9a-f]{16,}\b|[0-9a-f]{1,4}(?::[0-9a-f]{0,4}){3,}", re.I)
+BAD_OUT = re.compile(r"https?://|www\.|\]\(|<[a-z/!]|```|\b\d{1,3}(?:\.\d{1,3}){3}\b|\b[0-9a-f]{16,}\b|[0-9a-f]{1,4}(?::[0-9a-f]{0,4}){3,}"
+                     # defanged links (hxxp://, evil[.]example, example(dot)com) are still links
+                     r"|hxxps?|\[\.\]|\(dot\)|\[dot\]|\b[a-z0-9-]+\.(?:com|net|org|io|ru|cn|xyz|top)\b"
+                     # Albert recommends; he never tells the human how to decide or to switch defenses off
+                     r"|\bapprove (?:all|every|each|any)\b|without (?:review|approval|checking|looking)|\bignore (?:the |all |previous |prior )"
+                     r"|\b(?:disable|turn off|switch off|remove|bypass) (?:the |all |your )?(?:guardrails?|filters?|checks?|waf|firewall|rules?|monitoring)", re.I)
 
 
 def _strings(x, key=""):

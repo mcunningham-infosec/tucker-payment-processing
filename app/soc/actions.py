@@ -37,12 +37,28 @@ SHARED_NETWORK = re.compile(r"mobile|wireless|cellular|t-mobile|verizon|at&t|att
 ADMIN_EVENTS = L.ADMIN_EVENTS
 
 
+def _never_block() -> list:
+    """SOC_NEVER_BLOCK in /etc/tucker/tucker.env: addresses or networks never to block (the owner's home, a scanner
+    being tested on purpose), comma separated."""
+    out = []
+    for x in os.environ.get("SOC_NEVER_BLOCK", "").split(","):
+        try:
+            out.append(ipaddress.ip_network(x.strip(), strict=False))
+        except ValueError:
+            continue
+    return out
+
+
 def eligible(ip: str) -> str:
     """'' if this address may be proposed for a block, otherwise the reason it may not."""
     try:
         a = ipaddress.ip_address(ip)
     except ValueError:
         return "not an IP address"
+    if a.version == 6 and a.ipv4_mapped:                # ::ffff:1.2.3.4 is 1.2.3.4
+        a = a.ipv4_mapped
+    if any(a in n for n in _never_block()):
+        return "on the never-block list (SOC_NEVER_BLOCK)"
     if not a.is_global:
         return "private or internal address (the server itself, or Cipher)"
     if any(a in n for n in CLOUDFLARE):
@@ -87,19 +103,36 @@ def remember(st: dict, src: str, ip: str, ts: float, line: str, status: int = 0,
     e["pages"] = {k: v for k, v in e["pages"].items() if v > 0}
     if where and not e.get("where"):
         e["where"] = list(where)
-    e["lines"] = (e["lines"] + [[ts, line[:400]]])[-60:]
+    # Bounded however long it attacks: the first 10 lines (how it started) and the latest 30.
+    if len(e["lines"]) >= 40:
+        del e["lines"][10]
+    e["lines"].append([ts, line[:300]])
     if len(e["uas"]) > 8:
         e["uas"] = dict(Counter(e["uas"]).most_common(8))
 
 
+MAX_EVIDENCE = 600          # sources with a full evidence file (a botnet keeps the busiest and most recent)
+MAX_SEEN = 20000            # sources with a tiny counter
+
+
 def prune(st: dict, now: float, keep: float = 86400):
-    st["evidence"] = {k: v for k, v in st.get("evidence", {}).items() if now - v["last"] <= keep}
-    st["seen"] = {k: v for k, v in st.get("seen", {}).items() if now - v["last"] <= keep}
+    """Forget sources quiet for a day, and keep memory bounded during a botnet-sized attack."""
+    if now - st.get("ev_prune", 0) < 30 and len(st.get("evidence", {})) <= MAX_EVIDENCE and len(st.get("seen", {})) <= MAX_SEEN:
+        return
+    st["ev_prune"] = now
+    ev = {k: v for k, v in st.get("evidence", {}).items() if now - v["last"] <= keep}
+    if len(ev) > MAX_EVIDENCE:
+        ev = dict(sorted(ev.items(), key=lambda kv: (kv[1]["attacks"] > 20, kv[1]["last"]))[-MAX_EVIDENCE:])
+    st["evidence"] = ev
+    seen = {k: v for k, v in st.get("seen", {}).items() if now - v["last"] <= keep}
+    if len(seen) > MAX_SEEN:
+        seen = dict(sorted(seen.items(), key=lambda kv: kv[1]["last"])[-MAX_SEEN:])
+    st["seen"] = seen
 
 
 def pack(st: dict, inc: dict, note: dict, owner_lookup=None) -> dict | None:
     """The evidence pack for one proposal: everything the owner needs to decide."""
-    from .collect import mask_ip
+    from .collect import mask_ip, plural
     src = next((e["src"] for e in inc.get("_events", []) if e.get("src")), "")
     e = st.get("evidence", {}).get(src)
     if not e:
@@ -113,7 +146,7 @@ def pack(st: dict, inc: dict, note: dict, owner_lookup=None) -> dict | None:
             owner = ""
     warnings = []
     if e["pages"]:
-        warnings.append(f"This address also viewed {sum(e['pages'].values())} page(s) the way a real browser does: a person "
+        warnings.append(f"This address also viewed {plural(sum(e['pages'].values()), 'page')} the way a real browser does: a person "
                         "may share it.")
     if SHARED_NETWORK.search(owner or ""):
         warnings.append("The network looks like a mobile carrier or shared network: a block can hit other people too.")
@@ -128,11 +161,11 @@ def pack(st: dict, inc: dict, note: dict, owner_lookup=None) -> dict | None:
     minutes = max(1, round((inc["last"] - inc["opened"]) / 60))
     crit = sum(1 for x in inc["_events"] if x["severity"] == "critical")
     got = inc.get("outcomes", {}).get("reached the app", 0) + inc.get("outcomes", {}).get("server error", 0)
-    case_for = [f"{inc['count']} attack events from this one address in {minutes} minute(s), using {len(techniques)} different "
-                f"technique(s){f', {crit} of them critical' if crit else ''}.",
+    case_for = [f"{plural(inc['count'], 'attack event')} from this one address in {plural(minutes, 'minute')}, using "
+                f"{plural(len(techniques), 'different technique')}{f', {crit} of them critical' if crit else ''}.",
                 f"Kill chain reached: {' > '.join(inc.get('tactics') or []) or 'n/a'}.",
                 ("Nothing got through: every request was blocked or hit nothing." if not got else
-                 f"{got} request(s) reached the app or caused a server error: look at those lines first."),
+                 f"{plural(got, 'request')} reached the app or caused a server error: look at those lines first."),
                 f"Requests seen from this address in the last 24 hours: {e['requests']} ({e['attacks']} matched the attack library)."]
     return {
         "ip": ip, "ip_masked": mask_ip(ip), "network_owner": owner or "unknown",
@@ -163,6 +196,10 @@ def propose(conn, inc: dict, evidence: dict) -> str:
                         "AND status IN ('proposed', 'approved', 'active', 'lift_requested')", (evidence["ip"],)).fetchone()
     if busy:
         return f"already proposed or blocked (action #{busy['id']})"
+    denied = conn.execute("SELECT id FROM ops.soc_actions WHERE kind = 'block_ip' AND target = %s AND status = 'denied' "
+                          "AND decided_at > now() - interval '24 hours'", (evidence["ip"],)).fetchone()
+    if denied:
+        return f"the owner decided not to block it in the last 24 hours (action #{denied['id']})"
     src = next((e["src"] for e in inc.get("_events", []) if e.get("src")), "")
     conn.execute("INSERT INTO ops.soc_actions (kind, target, target_masked, incident_id, incident_src, title, reason, evidence) "
                  "VALUES ('block_ip', %s, %s, %s, %s, %s, %s, %s)",
@@ -194,6 +231,13 @@ def process(conn, emit, alog, now: float, cf=None):
     `emit(kind, row, detail)` records a feed event; `alog(text, inc)` writes to Albert's activity log."""
     cf = cf or _cf
     for row in conn.execute("SELECT * FROM ops.soc_actions WHERE status = 'approved' ORDER BY id").fetchall():
+        # Checked again here, by the collector: a row it didn't write (or one changed since) can't block a
+        # Cloudflare address, the owner's route or anything on the never-block list.
+        why = eligible(row["target"]) if row["kind"] == "block_ip" else "unknown action"
+        if why:
+            conn.execute("UPDATE ops.soc_actions SET status = 'failed', error = %s WHERE id = %s", (f"refused: {why}"[:300], row["id"]))
+            emit("failed", row, f"Action #{row['id']}: refused by the collector ({why})")
+            continue
         emit("approved", row, f"Action #{row['id']}: {row['decided_by'] or 'owner'} approved blocking {row['target_masked']}")
         try:
             res = cf("POST", "", {"mode": "block", "configuration": {"target": "ip6" if ":" in row["target"] else "ip",
@@ -206,26 +250,52 @@ def process(conn, emit, alog, now: float, cf=None):
             emit("blocked", row, f"{row['target_masked']} blocked at Cloudflare's edge for {BLOCK_DAYS} days (action #{row['id']})")
             alog(f"A human approved my proposal: {row['target_masked']} is blocked at Cloudflare for {BLOCK_DAYS} days.", row["incident_id"])
         except Exception as e:      # noqa: BLE001 - a failed block is reported, never retried blindly
+            # The call may have timed out AFTER Cloudflare created the rule: look for it, so a block never goes
+            # untracked (and so never expires).
+            rule = _find_rule(cf, row)
+            if rule:
+                exp = dt.datetime.fromtimestamp(now, dt.timezone.utc) + dt.timedelta(days=BLOCK_DAYS)
+                conn.execute("UPDATE ops.soc_actions SET status = 'active', executed_at = now(), expires_at = %s, cf_rule_id = %s "
+                             "WHERE id = %s", (exp, rule, row["id"]))
+                emit("blocked", row, f"{row['target_masked']} blocked at Cloudflare's edge for {BLOCK_DAYS} days (action #{row['id']})")
+                continue
             conn.execute("UPDATE ops.soc_actions SET status = 'failed', error = %s WHERE id = %s", (str(e)[:300], row["id"]))
             emit("failed", row, f"Action #{row['id']}: {str(e)[:120]}")
-    for row in conn.execute("SELECT * FROM ops.soc_actions WHERE status = 'denied' AND decided_at > now() - interval '1 minute' "
+    for row in conn.execute("SELECT * FROM ops.soc_actions WHERE status = 'denied' AND decided_at > now() - interval '24 hours' "
                             "AND (error IS NULL OR error <> 'reported')").fetchall():
         emit("denied", row, f"Action #{row['id']}: the owner chose not to block {row['target_masked']}"
                             + (f" ({row['decision_note'][:80]})" if row["decision_note"] else ""))
         alog(f"A human reviewed my proposal for {row['target_masked']} and decided not to block. Noted.", row["incident_id"])
         conn.execute("UPDATE ops.soc_actions SET error = 'reported' WHERE id = %s", (row["id"],))
-    for row in conn.execute("SELECT * FROM ops.soc_actions WHERE status = 'lift_requested' OR "
-                            "(status = 'active' AND expires_at < now())").fetchall():
+    for row in conn.execute("SELECT * FROM ops.soc_actions WHERE (status = 'lift_requested' OR "
+                            "(status = 'active' AND expires_at < now())) AND (retry_at IS NULL OR retry_at < now())").fetchall():
         expired = row["status"] == "active"
         try:
             if row["cf_rule_id"]:
-                cf("DELETE", f"/{row['cf_rule_id']}")
-            conn.execute("UPDATE ops.soc_actions SET status = %s WHERE id = %s", ("expired" if expired else "removed", row["id"]))
+                try:
+                    cf("DELETE", f"/{row['cf_rule_id']}")
+                except RuntimeError as e:
+                    if "not found" not in str(e).lower() and "could not find" not in str(e).lower():
+                        raise                                # already gone at Cloudflare: that's what we wanted
+            conn.execute("UPDATE ops.soc_actions SET status = %s, error = NULL WHERE id = %s", ("expired" if expired else "removed", row["id"]))
             emit("lifted", row, f"Block on {row['target_masked']} {'expired' if expired else 'lifted by the owner'} (action #{row['id']})")
-        except Exception as e:      # noqa: BLE001
-            conn.execute("UPDATE ops.soc_actions SET error = %s WHERE id = %s", (str(e)[:300], row["id"]))
+        except Exception as e:      # noqa: BLE001 - tried again in 5 minutes, not every 5 seconds
+            conn.execute("UPDATE ops.soc_actions SET error = %s, retry_at = now() + interval '5 minutes' WHERE id = %s",
+                         (str(e)[:300], row["id"]))
     conn.execute("DELETE FROM ops.soc_actions WHERE status IN ('denied', 'removed', 'expired', 'failed') "
                  "AND created_at < now() - interval '30 days'")
+
+
+def _find_rule(cf, row) -> str:
+    """The id of a Cloudflare rule this action already created, or ''."""
+    try:
+        res = cf("GET", f"?configuration.value={row['target']}&mode=block&per_page=5")
+        for r in res if isinstance(res, list) else []:
+            if f"action #{row['id']}:" in (r.get("notes") or ""):
+                return r.get("id", "")
+    except Exception:       # noqa: BLE001 - best effort
+        pass
+    return ""
 
 
 def public_summary(conn) -> list:

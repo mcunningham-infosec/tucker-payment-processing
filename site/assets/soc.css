@@ -31,6 +31,8 @@
 .live.rt { border-color:var(--identify); }
 .live .dot { width:9px; height:9px; border-radius:50%; background:var(--eradicate); animation:blink 1.4s infinite; }
 .live.rt .dot { background:var(--identify); }
+.live.down { border-color:#9aa4b2; }
+.live.down .dot { background:#9aa4b2; animation:none; }
 @keyframes blink { 50% { opacity:.25; } }
 .bar-btn { display:inline-flex; justify-content:center; align-items:center; gap:6px; padding:6px 14px; border-radius:999px; border:1px solid var(--s-line);
            background:#0f1e3d; color:#fff !important; font:700 .8rem var(--mono); text-decoration:none; cursor:pointer; line-height:1.2; }
@@ -94,6 +96,9 @@
 /* ---- event streams: text color = incident-response stage ---- */
 .stream { list-style:none; margin:0; padding:0; max-height:470px; overflow:auto; font-family:var(--mono); font-size:.8rem; scrollbar-color:var(--s-line) transparent; }
 .stream.compact { max-height:640px; }
+/* The event stream fills its card (the row is as tall as its neighbours), instead of stopping short. */
+.stream-card { display:flex; flex-direction:column; }
+.stream-card .stream { flex:1 1 0; height:0; min-height:470px; max-height:none; }
 .map-card h4 { margin-top:12px; }
 .cc-bars { display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:6px 14px; }
 .stream li { padding:6px 8px; border-left:3px solid currentColor; margin-bottom:4px; background:rgba(255,255,255,.025); border-radius:0 6px 6px 0; }
@@ -137,7 +142,10 @@
 .ir-step.identify .ir-ico { background:#0f3b25; } .ir-step.contain .ir-ico { background:#3d3210; }
 .ir-step.eradicate .ir-ico { background:#401616; } .ir-step.recover .ir-ico { background:#0f2b47; }
 .ir-step.lit .ir-ico { box-shadow:0 0 0 3px rgba(255,255,255,.15), 0 0 18px currentColor; }
-.ir-step.dim { opacity:.35; }
+/* Not reached yet: dashed and dark, but the words stay white (no grey on black). */
+.ir-step.dim .ir-ico { border-style:dashed; background:#0b1426; box-shadow:none; }
+.ir-step.dim .ir-ico svg { stroke:#fff; }
+.ir-step.dim b, .ir-step.dim small { color:#fff; }
 .ir-arrow { color:#fff; font-size:1rem; flex:none; }
 .ir-note { margin:-4px 0 10px; font-size:.78rem; }
 .responses { margin:0 0 10px; padding:8px 10px; border:1px solid var(--s-line); border-radius:10px; background:#071127; }
@@ -156,6 +164,7 @@
 .albert-log li.k-pickup { border-left-color:var(--identify); }
 .albert-log li.k-guardrail { border-left-color:var(--eradicate); background:rgba(255,82,82,.08); }
 .albert-log li.k-watch { border-left-color:var(--recover); }
+.albert-log .repeat { font-family:var(--mono); font-weight:700; color:#fff; margin-left:6px; }
 .albert-log .tagk { font:800 .66rem var(--mono); text-transform:uppercase; letter-spacing:.4px; margin-right:6px; }
 
 /* ---- log wall ---- */
@@ -175,6 +184,10 @@
 .pane.ai-pane { border-color:#4b2d7a; }
 
 /* ---- incidents ---- */
+.incidents.clamp > .inc:nth-child(n+7) { display:none; }
+.more-btn { margin-top:12px; }
+.flow-hint { display:none; text-align:center; font-size:.8rem; margin:2px 0 0; }
+@media (max-width:640px) { .flow-hint { display:block; } }
 .incidents { display:grid; grid-template-columns:repeat(auto-fill,minmax(340px,1fr)); gap:12px; }
 .inc { background:var(--s-card2); border:1px solid var(--s-line); border-left:4px solid var(--sev-high); border-radius:12px; padding:12px 14px; font-size:.85rem; }
 .inc.critical { border-left-color:var(--sev-critical); } .inc.medium { border-left-color:var(--sev-medium); }
@@ -182,9 +195,10 @@
 .inc .chips { display:flex; flex-wrap:wrap; gap:4px; margin:6px 0; }
 .inc .chip { font:.7rem var(--mono); border:1px solid var(--s-line); border-radius:6px; padding:1px 6px; }
 .inc .lc { display:flex; gap:4px; margin:8px 0; }
-.inc .lc span { flex:1; text-align:center; font:800 .66rem var(--mono); text-transform:uppercase; padding:3px 0; border-radius:5px; border:1px solid currentColor; opacity:.3; }
-.inc .lc span.on { opacity:1; color:#05101f; }
-.inc .lc .identify { color:var(--identify); } .inc .lc .contain { color:var(--contain); } .inc .lc .eradicate { color:var(--eradicate); } .inc .lc .recover { color:var(--recover); }
+.inc .lc span { flex:1; min-width:0; text-align:center; font:800 .66rem var(--mono); text-transform:uppercase; padding:3px 0; border-radius:5px;
+                border:1px dashed; color:#fff; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.inc .lc span.on { border-style:solid; color:#05101f; }
+.inc .lc .identify { border-color:var(--identify); } .inc .lc .contain { border-color:var(--contain); } .inc .lc .eradicate { border-color:var(--eradicate); } .inc .lc .recover { border-color:var(--recover); }
 .inc .lc .identify.on { background:var(--identify); } .inc .lc .contain.on { background:var(--contain); }
 .inc .lc .eradicate.on { background:var(--eradicate); } .inc .lc .recover.on { background:var(--recover); }
 .inc .note { margin-top:6px; padding:8px 10px; background:#071127; border-radius:8px; }
@@ -193,7 +207,8 @@
 
 /* ---- timeline ---- */
 .timeline { width:100%; height:auto; display:block; }
-.timeline text { fill:#fff; font:10px var(--mono); }
+.timeline text { fill:#fff; font:15px var(--mono); }
+.timeline .grid { stroke:var(--s-line); stroke-dasharray:3 4; }
 .timeline .axis { stroke:var(--s-line); }
 .legend { display:flex; flex-wrap:wrap; gap:6px 12px; font-size:.78rem; margin-top:6px; }
 .legend i { display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:5px; vertical-align:-1px; }
@@ -205,6 +220,7 @@
 .lib-body { overflow:auto; max-height:420px; }
 .lib-body table { width:100%; border-collapse:collapse; font-size:.8rem; }
 .lib-body th, .lib-body td { text-align:left; padding:6px 8px; border-bottom:1px solid var(--s-line); vertical-align:top; }
+.lib-tabs button:focus-visible, .bar-btn:focus-visible { outline:2px solid #fff; outline-offset:2px; }
 .lib-body th { position:sticky; top:0; background:var(--s-card); }
 .lib-body td:first-child { font-family:var(--mono); white-space:nowrap; }
 
@@ -257,4 +273,12 @@
   .bar { grid-template-columns:1fr; } .bar-status { justify-content:flex-start; }
   .soc-zone { border-radius:18px; }
   .ir-step small { display:none; }
+  .ir-step b { font-size:.62rem; letter-spacing:0; }
+  .ir-ico { width:30px; height:30px; } .ir-arrow { font-size:.8rem; }
+  .inc .lc span { font-size:.56rem; }
+  /* The intro diagram keeps a readable size and scrolls sideways inside the overlay instead of shrinking to 4px text. */
+  .intro { align-items:flex-start; }
+  .flow-wrap { overflow-x:auto; -webkit-overflow-scrolling:touch; }
+  .flow-wrap .flow { width:900px; max-width:none; }
+  .incidents { grid-template-columns:minmax(0,1fr); }
 }

@@ -113,14 +113,15 @@ def test_api_approve_then_collector_blocks_then_lift(tmp_path, monkeypatch):
     c = _proposal(tmp_path, monkeypatch)
     monkeypatch.setattr(admin, "owner", lambda request: OWNER)
     from app.main import app
-    client = TestClient(app)
+    client = TestClient(app, base_url="https://testserver")
     listed = client.get("/api/soc/admin/actions").json()
     aid = listed["proposed"][0]["id"]
     assert listed["proposed"][0]["evidence"]["ip"] == "185.220.101.9"
     assert client.post(f"/api/soc/admin/actions/{aid}/approve", json={"note": "persistent scanner"}).status_code == 403  # no Origin
-    r = client.post(f"/api/soc/admin/actions/{aid}/approve", json={"note": "persistent scanner"}, headers={"Origin": "http://testserver"})
+    assert client.post(f"/api/soc/admin/actions/{aid}/approve", json={"note": "persistent scanner"}, headers={"Origin": "http://testserver"}).status_code == 403   # not HTTPS
+    r = client.post(f"/api/soc/admin/actions/{aid}/approve", json={"note": "persistent scanner"}, headers={"Origin": "https://testserver"})
     assert r.status_code == 200 and r.json()["status"] == "approved"
-    assert client.post(f"/api/soc/admin/actions/{aid}/deny", json={}, headers={"Origin": "http://testserver"}).status_code == 409
+    assert client.post(f"/api/soc/admin/actions/{aid}/deny", json={}, headers={"Origin": "https://testserver"}).status_code == 409
     calls = []
     c.now = time.time()
     c.responses(cf=lambda method, path, body=None: calls.append((method, path, body)) or {"id": "rule-1"})
@@ -132,7 +133,7 @@ def test_api_approve_then_collector_blocks_then_lift(tmp_path, monkeypatch):
     inc = feed["incidents"][0]
     assert "eradicate" in inc["stages"]                                          # the incident now shows Eradicate
     assert {"ADM-001", "ADM-003"} <= {e["sig"] for e in feed["events"]}
-    r = client.post(f"/api/soc/admin/actions/{aid}/lift", json={"note": "test over"}, headers={"Origin": "http://testserver"})
+    r = client.post(f"/api/soc/admin/actions/{aid}/lift", json={"note": "test over"}, headers={"Origin": "https://testserver"})
     assert r.status_code == 200
     c._act_at = 0
     c.responses(cf=lambda method, path, body=None: calls.append((method, path, body)) or {})
@@ -141,11 +142,10 @@ def test_api_approve_then_collector_blocks_then_lift(tmp_path, monkeypatch):
         assert conn.execute("SELECT status FROM ops.soc_actions WHERE id = %s", (aid,)).fetchone()["status"] == "removed"
 
 
-def test_without_a_block_token_an_approval_fails_safely(tmp_path, monkeypatch):
+def test_without_a_block_token_an_approval_fails_safely(tmp_path, monkeypatch, admin):
     c = _proposal(tmp_path, monkeypatch)
     monkeypatch.delenv("CF_BLOCK_TOKEN", raising=False)
-    with db.connect() as conn:
-        conn.execute("UPDATE ops.soc_actions SET status = 'approved', decided_by = %s, decided_at = now()", (OWNER,))
+    admin.execute("UPDATE ops.soc_actions SET status = 'approved', decided_by = %s, decided_at = now()", (OWNER,))
     c.now = time.time()
     c.responses()
     with db.connect() as conn:
@@ -182,3 +182,52 @@ def test_cloudflare_access_sign_ins(tmp_path, monkeypatch):
     assert "owner" in acc["ACC-001"]["detail"] and acc["ACC-002"]["stage"] == "contain"
     text = json.dumps(feed)
     assert "mallory@evil.example" not in text and "m***@evil.example" in text and "45.148.10.7" not in text
+
+
+def test_the_web_app_cannot_write_or_redirect_a_block(tmp_path, monkeypatch, admin):
+    """Privilege separation: the web app's login can only read actions and record a decision through
+    ops.soc_decide(). It can't file its own proposal or change a target, and the collector re-checks every approved
+    row before it acts, so even a row it didn't expect can't block a Cloudflare address."""
+    import psycopg
+    c = _proposal(tmp_path, monkeypatch)
+    with db.connect() as conn:                                   # tucker_app, the web app's login
+        for sql in ("INSERT INTO ops.soc_actions (kind, target, target_masked) VALUES ('block_ip', '104.16.0.1', 'x')",
+                    "UPDATE ops.soc_actions SET target = '104.16.0.1'",
+                    "DELETE FROM ops.soc_actions"):
+            with pytest.raises(psycopg.errors.InsufficientPrivilege):
+                conn.execute(sql)
+        aid = conn.execute("SELECT id FROM ops.soc_actions").fetchone()["id"]
+        with pytest.raises(psycopg.errors.RaiseException):
+            conn.execute("SELECT ops.soc_decide(%s, 'active', 'x', '')", (aid,))
+        assert conn.execute("SELECT ops.soc_decide(%s, 'approved', %s, 'ok')", (aid, OWNER)).fetchone()["soc_decide"] == "approved"
+    # A row the collector didn't file (written here as the superuser) targeting Cloudflare: refused, never sent.
+    admin.execute("INSERT INTO ops.soc_actions (kind, target, target_masked, status) VALUES ('block_ip', '104.16.0.1', '104.16.*.*', 'approved')")
+    monkeypatch.setenv("SOC_NEVER_BLOCK", "185.220.101.0/24")
+    calls = []
+    c.now = time.time()
+    c.responses(cf=lambda method, path, body=None: calls.append((method, path, body)) or {"id": "r"})
+    assert calls == []
+    rows = admin.execute("SELECT target, status, error FROM ops.soc_actions ORDER BY id").fetchall()
+    assert [r[1] for r in rows] == ["failed", "failed"] and "never-block" in rows[0][2] and "Cloudflare" in rows[1][2]
+
+
+def test_a_denied_source_is_not_proposed_again_for_a_day(tmp_path, monkeypatch, admin):
+    _proposal(tmp_path, monkeypatch)
+    admin.execute("UPDATE ops.soc_actions SET status = 'denied', decided_at = now()")
+    c = _proposal(tmp_path / "again", monkeypatch)
+    assert admin.execute("SELECT count(*) FROM ops.soc_actions").fetchone()[0] == 1
+    assert any("decided not to block" in x["text"] for x in c.state["albert_log"])
+
+
+def test_a_timed_out_block_that_cloudflare_did_create_is_adopted(tmp_path, monkeypatch, admin):
+    c = _proposal(tmp_path, monkeypatch)
+    admin.execute("UPDATE ops.soc_actions SET status = 'approved', decided_by = %s, decided_at = now()", (OWNER,))
+    aid = admin.execute("SELECT id FROM ops.soc_actions").fetchone()[0]
+
+    def cf(method, path, body=None):
+        if method == "POST":
+            raise TimeoutError("read timed out")
+        return [{"id": "rule-9", "notes": f"TPP SOC for AI action #{aid}: proposed by Albert"}]
+    c.now = time.time()
+    c.responses(cf=cf)
+    assert admin.execute("SELECT status, cf_rule_id FROM ops.soc_actions").fetchone() == ("active", "rule-9")

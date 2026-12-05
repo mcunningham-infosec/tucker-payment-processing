@@ -2,9 +2,12 @@
 # the attack library and publishes the feed the SOC for AI page reads (/api/soc/feed).
 #
 # Security notes:
-# - Runs as the app's own unprivileged user. Two extra groups give READ-ONLY access to the logs it watches:
-#   adm (Apache, PostgreSQL, fail2ban log files) and systemd-journal (SSH, sudo, kernel firewall, systemd messages).
-# - Its database access is the app's own: SELECT/INSERT on the ops tables only (it reads ops.chat_events).
+# - Runs as its OWN unprivileged user, tucker_soc, not the web app's: the web app can't read this process's memory or
+#   environment (where the block token lives), its private state, or act with its database rights.
+#   Two extra groups give READ-ONLY access to the logs it watches: adm (Apache, PostgreSQL, fail2ban log files) and
+#   systemd-journal (SSH, sudo, kernel firewall, systemd messages).
+# - Its own database login (tucker_soc, db/soc_actions.sql): reads ops.chat_events, records Albert's AI spend, and is
+#   the only login that can file or carry out a response action. The web app can only record the owner's decision.
 # - Private state (24 hours of events, kept with IPs only as keyed hashes) lives in /var/lib/tucker-soc, mode 700.
 #   The public feed lives in memory (/run/tucker-soc), where the app's API reads it.
 # - The universal display delay is SOC_DELAY_SECONDS in /etc/tucker/tucker.env (0 = real time); the API enforces it too.
@@ -16,13 +19,14 @@ After=network.target postgresql.service
 Wants=postgresql.service
 
 [Service]
-User=tucker_app
-Group=tucker_app
+User=tucker_soc
+Group=tucker_soc
 SupplementaryGroups=adm systemd-journal
 WorkingDirectory=/opt/tucker
 EnvironmentFile=/etc/tucker/tucker.env
 # The block-only Cloudflare token (Zone > Firewall Services > Edit). Only this service reads it, never the web app.
 EnvironmentFile=-/etc/tucker/soc-actions.env
+Environment=SOC_DATABASE_URL=postgresql://tucker_soc@/tucker?host=/var/run/postgresql
 ExecStart=/opt/tucker-venv/bin/python -m app.soc.collect
 Restart=always
 RestartSec=5
@@ -43,6 +47,7 @@ ProtectKernelModules=true
 ProtectControlGroups=true
 ProtectClock=true
 ProtectHostname=true
+ProtectProc=invisible
 RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
 RestrictNamespaces=true
 RestrictRealtime=true

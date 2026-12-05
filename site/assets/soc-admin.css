@@ -47,4 +47,18 @@ details[open] > .act-line::before { transform:rotate(90deg); }
 .act-bar input { flex:1; min-width:220px; background:#071127; color:#fff; border:1px solid var(--s-line); border-radius:8px; padding:8px 10px; font:inherit; }
 .btn { border:0; border-radius:999px; padding:9px 18px; font-weight:800; cursor:pointer; font-family:inherit; }
 .btn.approve { background:var(--eradicate); color:#fff; } .btn.deny { background:#1d3358; color:#fff; } .btn.lift { background:var(--recover); color:#05101f; }
-.btn:disabled { opacity:.5; cursor:wait; }
+.btn:disabled { background:#2a3550; color:#fff; cursor:not-allowed; }
+.btn.armed { outline:2px solid #fff; outline-offset:2px; animation:arm 1s ease-in-out infinite; }
+@keyframes arm { 50% { box-shadow:0 0 16px rgba(255,82,82,.8); } }
+.bulk input::placeholder, .act-bar input::placeholder { color:#fff; font-style:italic; opacity:1; }
+/* Phone: one column of facts, and wide tables scroll sideways inside their box instead of being cut off. */
+.ev-table { display:block; overflow-x:auto; max-width:100%; }
+@media (max-width:640px) {
+  .ev-kv { grid-template-columns:1fr; gap:2px; } .ev-kv dt { margin-top:6px; } .ev-kv dd { word-break:normal; overflow-wrap:anywhere; }
+  .act-line { gap:6px; font-size:.84rem; } .act-net { max-width:160px; }
+  .act-bar input, .bulk input { min-width:0; flex-basis:100%; }
+  /* Tables become one stacked card per row. */
+  .ev-table thead, .ev-table tr:first-child:has(th) { display:none; }
+  .ev-table tbody, .ev-table tr { display:block; } .ev-table tr { padding:6px 0; border-bottom:1px solid var(--s-line); }
+  .ev-table td { display:block; border:0; padding:2px 4px; } .ev-table td:first-child { font-weight:700; }
+}
