@@ -289,3 +289,16 @@ first run it found eight real problems that the per-feature tests had missed:
 - Port scans hitting the database (`DB-006`) arrive at PostgreSQL's LOG level, and the reader only read errors.
 - Two Cloudflare Access sign-ins in the same second were treated as one; records are now deduplicated on the whole
   record, not the timestamp.
+
+### Albert under load (Michael: "I don't want the thing to break just because he saw X incidents")
+Reviewing the limits with that question in mind turned up three real weaknesses, now fixed:
+- **A burst could stall collection.** Albert's AI calls ran inside the collector's loop, so a dozen new incidents meant
+  a dozen back-to-back model calls with no logs read meanwhile, and a hung call would freeze it. Now: at most one AI call
+  per 15-second pass, each with a hard 20-second timeout; a slow call is abandoned and the SOC keeps collecting.
+- **The budget went to the newest incidents, not the worst.** Incidents are now taken most severe first, then by size.
+  The rest get a plain-facts note immediately and Albert's analysis on later passes, budget permitting.
+- **Log spam.** His activity log re-announced an incident every time its count ticked up, and repeated "budget used
+  up" every pass. Now: new incidents, and ones that doubled; one budget note per incident.
+A test fires 20 incidents at once at a model that hangs: collection carries on, the critical incident is picked first,
+every incident has a note and nothing is announced twice. Every other limit (events, incidents, log lines, evidence,
+memory, the 150 MB service cap) was already bounded and pruned.

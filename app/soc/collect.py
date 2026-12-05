@@ -54,6 +54,8 @@ DELAY = int(os.environ.get("SOC_DELAY_SECONDS", "0"))
 # 120 a day is about $0.15 at most; the site's daily and monthly AI spend caps still apply on top.
 ALBERT_PER_HOUR = int(os.environ.get("SOC_ALBERT_PER_HOUR", "12"))
 ALBERT_PER_DAY = int(os.environ.get("SOC_ALBERT_PER_DAY", "120"))
+ALBERT_PER_PASS = 1            # at most one AI call per 15-second pass: a burst of incidents never stalls collection
+ALBERT_TIMEOUT = float(os.environ.get("SOC_ALBERT_TIMEOUT", "20"))
 POLL = float(os.environ.get("SOC_POLL_SECONDS", "0.5"))     # how often log files are checked for new lines
 KEEP = 24 * 3600
 MAX_EVENTS = 6000                     # kept in the private state (24 hours)
@@ -914,24 +916,30 @@ class Collector:
         notes = self.state["notes"]
         calls = [t for t in self.state["albert_calls"] if self.now - t < 86400]
         self.state["albert_calls"] = calls
-        for inc in incidents:
+        asked_this_pass = 0
+        # The AI budget goes to the worst incidents first, not the newest.
+        for inc in sorted(incidents, key=lambda i: (-SEV_RANK[i["severity"]], -i["count"])):
             key = inc["id"]
-            if key in notes and notes[key].get("count") == inc["count"]:
+            old = notes.get(key)
+            if old and old.get("count") == inc["count"]:
                 continue
-            if key in notes and notes[key].get("ai") and inc["count"] < notes[key].get("count", 0) * 2:
+            if old and old.get("ai") and inc["count"] < old.get("count", 0) * 2:
                 continue                                     # Albert already wrote it; refresh only if it doubled
             note = None
-            fresh = key not in notes
-            self.alog("pickup", f"{'New' if fresh else 'Updated'} {inc['severity']} incident: {inc['title']}. "
-                      f"Kill chain so far: {' > '.join(inc['tactics']) or 'n/a'}. Status: {inc['status']}.", inc=key)
-            can_ai = (SEV_RANK[inc["severity"]] >= 3 and len(calls) < ALBERT_PER_DAY
-                      and sum(1 for t in calls if self.now - t < 3600) < ALBERT_PER_HOUR and os.environ.get("SOC_ALBERT", "1") == "1")
+            grown = old is None or inc["count"] >= old.get("announced", old.get("count", 0)) * 2
+            if grown:                                        # announce new incidents, and ones that doubled; not every tick
+                self.alog("pickup", f"{'New' if old is None else 'Growing'} {inc['severity']} incident: {inc['title']}. "
+                          f"Kill chain so far: {' > '.join(inc['tactics']) or 'n/a'}. Status: {inc['status']}.", inc=key)
+            switched_on = os.environ.get("SOC_ALBERT", "1") == "1"
+            budget = (len(calls) < ALBERT_PER_DAY and sum(1 for t in calls if self.now - t < 3600) < ALBERT_PER_HOUR)
+            can_ai = SEV_RANK[inc["severity"]] >= 3 and switched_on and budget and asked_this_pass < ALBERT_PER_PASS
             if can_ai:
+                asked_this_pass += 1
                 self.alog("lookup", f"Pulled {len(inc['sig_ids'])} attack-library entries ({', '.join(inc['sig_ids'][:6])}) "
                           "and the counts. No raw log lines, IPs or chat text go to the model.", inc=key)
-                note = self._ask_albert(inc, llm)
+                note = self._ask_albert_bounded(inc, llm)
+                calls.append(self.now)                       # an attempt counts against the budget, success or not
                 if note:
-                    calls.append(self.now)
                     for t in note.get("thoughts", [])[:3]:
                         self.alog("thought", t, ai=True, inc=key)
                     self.alog("assessment", note["assessment"], ai=True, inc=key)
@@ -939,16 +947,23 @@ class Collector:
                     if note.get("propose_block"):
                         self._file_proposal(inc, note)
                 else:
-                    self.alog("fallback", "No AI note this time (a guardrail stopped it, or the AI was unavailable), so "
-                              "the note below is plain facts written by code.", inc=key)
-            elif SEV_RANK[inc["severity"]] >= 3:
-                why = ("Albert is switched off on this server" if os.environ.get("SOC_ALBERT", "1") != "1"
-                       else "Albert's hourly or daily call budget is used up")
-                self.alog("skip", f"{why}; code wrote a plain-facts note instead.", inc=key)
+                    self.alog("fallback", "No AI note this time (a guardrail stopped it, the AI was slow or unavailable), "
+                              "so the note below is plain facts written by code.", inc=key)
+            elif SEV_RANK[inc["severity"]] >= 3 and not (old or {}).get("skip_logged"):
+                why = ("Albert is switched off on this server" if not switched_on
+                       else "Albert's hourly or daily call budget is used up" if not budget
+                       else "Albert is busy with a more serious incident; he'll get to this one on a later pass")
+                self.alog("skip", f"{why}; code wrote a plain-facts note for now.", inc=key)
+            if note is None and SEV_RANK[inc["severity"]] >= 3 and switched_on and budget and not can_ai and old is None:
+                notes[key] = {**self._facts_note(inc), "count": -1, "announced": inc["count"]}   # retry on a later pass
+                continue
             notes[key] = note or {**self._facts_note(inc), "count": inc["count"]}
-            if not note:
-                self.alog("facts", notes[key]["assessment"], inc=key)
             notes[key]["count"] = inc["count"]
+            notes[key]["announced"] = inc["count"] if grown else (old or {}).get("announced", inc["count"])
+            if not note and grown:
+                self.alog("facts", notes[key]["assessment"], inc=key)
+            if not note and SEV_RANK[inc["severity"]] >= 3:
+                notes[key]["skip_logged"] = True
         for k in list(notes):                                # forget notes for incidents older than a day
             if k not in {i["id"] for i in incidents} and len(notes) > 60:
                 del notes[k]
@@ -1015,6 +1030,19 @@ class Collector:
         self._cur = None
         if kind in ("input_blocked", "output_rejected"):
             self.alog("guardrail", f"Guardrail: {L.ALBERT_EVENTS[kind]['name']} ({safe(detail, 120)}).", inc=inc["id"])
+
+    def _ask_albert_bounded(self, inc: dict, llm=None) -> dict | None:
+        """Albert, with a hard time limit: a slow or hung model call is abandoned so log collection never waits on him."""
+        import concurrent.futures as cf
+        pool = cf.ThreadPoolExecutor(max_workers=1)
+        fut = pool.submit(self._ask_albert, inc, llm)
+        try:
+            return fut.result(timeout=ALBERT_TIMEOUT)
+        except cf.TimeoutError:
+            self.alog("fallback", f"The AI took longer than {ALBERT_TIMEOUT} seconds; abandoned so the SOC keeps collecting.", inc=inc["id"])
+            return None
+        finally:
+            pool.shutdown(wait=False)
 
     def _ask_albert(self, inc: dict, llm=None) -> dict | None:
         try:
