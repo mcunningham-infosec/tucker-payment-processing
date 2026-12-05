@@ -314,19 +314,26 @@ class Collector:
             hits = [s for s in L.WEB if s.on == "target" and s.rx.search(target)]
             hits += [s for s in L.WEB if s.id in L.UA_ATTACKS and s.rx.search(ua or "")]      # attacks carried in the user agent
             ai_hits = [s for s in L.AI_INFRA if s.rx.search(target)]                          # hunting for AI systems
-            tool = next((s for s in L.WEB if s.on == "ua" and s.id not in L.UA_ATTACKS and s.rx.search(ua or "")), None)
+            # Which tool sent it: the most specific fingerprint wins (a named attack tool, then a research scanner or
+            # headless browser, then the generic "scripted client").
+            tool = next((s for i in ("WEB-030", "WEB-032", "WEB-033", "WEB-031") for s in L.WEB
+                         if s.id == i and s.rx.search(ua or "")), None)
             outcome = ("blocked" if status in (400, 401, 403, 405, 413, 414, 429) else "not found" if status == 404
                        else "server error" if status >= 500
                        else "reached the app" if path.startswith("/api/") else "static page served (no effect)")
             # "not found" and "static page served" count as contained: the probe hit nothing it could use.
             # The most serious match wins; on a tie, the AI-infrastructure signature (this is a SOC for AI).
-            sig = max(ai_hits + hits, key=lambda h: (SEV_RANK[h.severity], h in ai_hits, L.SPECIFICITY.get(h.id, 0))) \
+            # Ties: the signature that matched more of the request is the more specific one ("wp-login" beats ".php").
+            def span(h):
+                m = h.rx.search(ua or "" if h.on == "ua" else target)
+                return m.end() - m.start() if m else 0
+            sig = max(ai_hits + hits, key=lambda h: (SEV_RANK[h.severity], h in ai_hits, span(h), L.SPECIFICITY.get(h.id, 0))) \
                 if (hits or ai_hits) else None
             if method in L.ODD_METHODS and not sig:
                 sig = L.WEB_METHOD
             if not sig and len(path) > 1500:
                 sig = L.WEB_LONG
-            if sig is None and tool is not None and tool.id in ("WEB-030", "WEB-032", "WEB-033"):
+            if sig is None and tool is not None and tool.id in ("WEB-030", "WEB-031", "WEB-032", "WEB-033"):
                 sig = tool
                 if not self.once(f"tool|{src}", 600):         # the tool's name on every request is one finding, not hundreds
                     recent.setdefault(src, []).append([ts, status, None])
@@ -504,6 +511,8 @@ class Collector:
                     self.new[-1]["ip"] = "internal"
 
     JOURNAL_MATCH = ["SYSLOG_IDENTIFIER=sshd", "SYSLOG_IDENTIFIER=sshd-session", "SYSLOG_IDENTIFIER=sudo",
+                     "SYSLOG_IDENTIFIER=su", "SYSLOG_IDENTIFIER=useradd", "SYSLOG_IDENTIFIER=usermod", "SYSLOG_IDENTIFIER=groupadd",
+                     "SYSLOG_IDENTIFIER=passwd", "SYSLOG_IDENTIFIER=chpasswd",
                      "SYSLOG_IDENTIFIER=systemd", "+", "_TRANSPORT=kernel"]
 
     def _journal_stream(self) -> list:
@@ -588,7 +597,7 @@ class Collector:
                 self.log("firewall", ts, f"{stamp} kernel: {shown}")
             else:
                 self.log("system", ts, f"{stamp} {ident or 'kernel'}: {shown}")
-            if ident.startswith("sshd") or ident == "sudo":
+            if ident.startswith("sshd") or ident in ("sudo", "su", "useradd", "usermod", "groupadd", "passwd", "chpasswd"):
                 sig = L.match("auth", msg)
                 if not sig:
                     continue
@@ -597,7 +606,9 @@ class Collector:
                 if sig.id == "AUTH-003" and not self.once("sudo", 600):
                     continue
                 det = {"AUTH-001": "SSH login refused", "AUTH-002": "Owner's SSH session (key auth via Google IAP)",
-                       "AUTH-003": "Admin ran a command as root (command not shown)", "AUTH-004": "Root access refused"}[sig.id]
+                       "AUTH-003": "Admin ran a command as root (command not shown)", "AUTH-004": "Root access refused",
+                       "AUTH-005": "SSH connection closed without a login attempt", "AUTH-006": "Login as root refused",
+                       "AUTH-007": "Local account created or changed", "AUTH-008": "su to another account failed"}.get(sig.id, sig.name)
                 self.emit(ts, "system", "SSH / sudo", sig, det, ip, "", "", "refused" if sig.severity != "info" else "")
             elif "[UFW BLOCK]" in msg:
                 src = re.search(r"SRC=(\S+)", msg)
@@ -610,6 +621,8 @@ class Collector:
                           f"{proto.group(1) if proto else 'IP'} to port {dpt.group(1) if dpt else '?'} dropped", ip, "", "", "blocked")
             else:
                 sig = L.match("system", msg)
+                if sig is None and ident == "kernel":           # floods are kernel messages too
+                    sig = next((n for n in L.NETWORK if n.id in ("NET-004", "NET-005") and n.rx.search(msg)), None)
                 if not sig or (sig.id == "SYS-005" and "Finished" not in msg) or (sig.id == "SYS-004" and "Finished" not in msg):
                     continue
                 if sig.id == "SYS-006" and ident != "kernel":
@@ -617,8 +630,13 @@ class Collector:
                 unit = re.match(r"([\w@.-]+\.service)", msg)
                 det = {"SYS-001": "Kernel out-of-memory killer ran", "SYS-002": f"{unit.group(1) if unit else 'A service'} stopped unexpectedly",
                        "SYS-003": "Chat API started", "SYS-004": "Daily security updates finished",
-                       "SYS-005": "Demo data and event log reset", "SYS-006": "Kernel booted"}[sig.id]
-                self.emit(ts, "system", "Linux / systemd", sig, det, kind="attack" if SEV_RANK[sig.severity] >= 2 else "event")
+                       "SYS-005": "Demo data and event log reset", "SYS-006": "Kernel booted",
+                       "SYS-007": "A program crashed", "SYS-008": "Kernel error", "SYS-009": "Disk full",
+                       "SYS-010": "AppArmor blocked an action", "SYS-011": "New systemd service installed",
+                       "NET-004": "Flood of half-open connections: SYN cookies switched on",
+                       "NET-005": "Connection table full: packets dropped"}.get(sig.id, sig.name)
+                self.emit(ts, "network" if sig.id.startswith("NET") else "system", "Linux kernel" if ident == "kernel" else "Linux / systemd",
+                          sig, det, kind="attack" if SEV_RANK[sig.severity] >= 2 else "event")
 
     # Cloudflare's GraphQL API: security events at the edge (requests that never reached the server). Needs a token with
     # Zone > Analytics > Read for this zone only (CF_API_TOKEN, CF_ZONE_ID in /etc/tucker/tucker.env).
@@ -781,10 +799,15 @@ class Collector:
         owners = {x.strip().lower() for x in os.environ.get("SOC_ADMIN_EMAILS", "").split(",") if x.strip()}
         for r in rows:
             when = r.get("created_at", "")
-            if when <= self.state.get("acc_seen", ""):
+            # Several sign-ins can share a second: dedupe on the whole record, not just its time.
+            key = hashlib.sha1(f"{when}|{r.get('ray_id', '')}|{r.get('user_email', '')}|{r.get('ip_address', '')}|{r.get('allowed')}|"
+                               f"{r.get('app_uid', r.get('app_domain', ''))}".encode()).hexdigest()[:16]
+            seen = self.state.setdefault("acc_keys", [])
+            if key in seen:
                 continue
-            self.state["acc_seen"] = when
-            self.state["acc_since"] = when[:19] + "Z" if len(when) >= 19 else when
+            seen.append(key)
+            del seen[:-500]
+            self.state["acc_since"] = max(self.state.get("acc_since", ""), when[:19] + "Z" if len(when) >= 19 else when)
             try:
                 ts = dt.datetime.fromisoformat(when.replace("Z", "+00:00")).timestamp()
             except ValueError:
@@ -824,9 +847,10 @@ class Collector:
                 self._cur = None                               # query text and parameter values are never shown
                 continue
             self.log("database", ts, raw)
-            if m["lvl"] not in ("ERROR", "FATAL", "PANIC"):
-                continue
             sig = L.match("database", m["msg"])
+            # Errors are checked against the whole catalog; LOG/WARNING lines only for port-scan noise (DB-006).
+            if m["lvl"] not in ("ERROR", "FATAL", "PANIC") and not (sig is not None and sig.id == "DB-006"):
+                continue
             if not sig:
                 continue
             role = m["who"] if m["who"] in ("tucker_app", "tucker_store", "order_writer", "postgres") else "another role"

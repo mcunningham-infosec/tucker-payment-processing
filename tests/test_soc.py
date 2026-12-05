@@ -393,3 +393,16 @@ def test_no_false_positives_on_the_sites_own_paths(col):
             if s.rx.search(t):
                 hits.append(f"{p} -> {s.id}")
     assert not hits, "false positives:\n" + "\n".join(hits)
+
+
+def test_every_journal_signature_has_a_detail_line(col):
+    """Regression: library v2's new SSH and system signatures crashed the journal reader (KeyError)."""
+    us = str(int(col.now * 1e6))
+    msgs = [("sshd", "Did not receive identification string from 45.1.2.3 port 1"), ("sshd", "Invalid user root from 45.1.2.3 port 2"),
+            ("useradd", "new user: name=backdoor, UID=1001"), ("su", "FAILED SU (to root) www-data on pts/0"),
+            ("kernel", "python3[123]: segfault at 0 ip 0 sp 0 error 4"), ("kernel", "BUG: unable to handle page fault"),
+            ("systemd", "Failed to write: No space left on device"), ("kernel", 'audit: apparmor="DENIED" operation="open"'),
+            ("systemd", "Created symlink /etc/systemd/system/multi-user.target.wants/evil.service")]
+    col.journal([{"__CURSOR": f"c{i}", "SYSLOG_IDENTIFIER": ident, "MESSAGE": m, "__REALTIME_TIMESTAMP": us}
+                 for i, (ident, m) in enumerate(msgs)])
+    assert len(col.new) >= 5
