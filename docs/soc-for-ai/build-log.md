@@ -168,3 +168,6 @@ set the site gives Tucker and Athena (`app/soc/albert_guard.py`):
   log. A SOC for AI that didn't watch its own AI analyst would be missing the point.
 - A small bug found on the way: events were stamped with times rounded to the millisecond, so an event could be
   stamped a fraction of a millisecond in the future and miss that pass. Times now round down.
+- First look at staging in a real browser: the dashboard sat at "Reconnecting...". The feed request was written to send
+  no cookies at all (`credentials: "omit"`), and staging sits behind a sign-in gate that needs one. Same-origin
+  cookies are now sent; the API itself still sets none.
