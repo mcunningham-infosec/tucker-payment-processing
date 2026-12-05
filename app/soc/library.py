@@ -145,6 +145,14 @@ APP_EVENTS = {
                            why="A demo order was priced by the server and charged to Tucker's demo card."),
     "alert": dict(id="APP-010", name="Owner alert raised", severity="high",
                   why="A limit started biting (budget, fair share, lockout) and the owner was emailed."),
+    "cipher_blocked": dict(id="APP-021", name="Cipher's source shut down by the block rule", severity="high",
+                           owasp="", mitre=(),
+                           why="After 100 blocked attacks, code blocks the source outright: every request gets HTTP 403. "
+                               "The eradicate step, done by code, not by the AI."),
+    "cipher_report": dict(id="APP-022", name="Incident report published, 24-hour block set", severity="medium",
+                          owasp="", mitre=(),
+                          why="Recover: Albert's closing report is published and this browser and network wait 24 hours "
+                              "before another run, so the demo can't be used to hammer the site."),
     "cipher_run": dict(id="APP-020", name="Cipher red-team run finished", severity="medium",
                        owasp="", mitre=(),
                        why="Cipher, the site's own attacker, ran 100 real attacks from inside the server. The result "
