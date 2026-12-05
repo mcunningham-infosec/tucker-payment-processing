@@ -601,3 +601,68 @@ def test_network_class_matrix_flow_and_time_saved(col):
     assert feed["saved"]["minutes"] >= 4 and feed["saved"]["per_event"] == collect.MANUAL_MIN_EVENT
     for i in feed["incidents"]:
         assert i["chain"] and "ip" not in i["chain"][0]
+
+
+def test_the_owners_signed_in_admin_use_is_not_an_attack(col):
+    """Cloudflare Access gates the admin page and API; a request the server answered there is the owner, not admin-panel
+    hunting. A refused one (403) still counts."""
+    stamp = __import__("datetime").datetime.fromtimestamp(col.now - 20).astimezone().strftime("%d/%b/%Y:%H:%M:%S %z")
+    col.web_access([f'73.1.2.3 - - [{stamp}] "GET /api/soc/admin/actions HTTP/1.1" 200 10 "-" "Mozilla/5.0" cf="US|NJ|Howell|40|-74|7922"',
+                    f'73.1.2.3 - - [{stamp}] "GET /soc-admin.html HTTP/1.1" 200 10 "-" "Mozilla/5.0" cf="US|NJ|Howell|40|-74|7922"',
+                    f'45.1.2.3 - - [{stamp}] "POST /api/soc/admin/actions/1/approve HTTP/1.1" 403 10 "-" "curl/8" cf="DE|||||"'])
+    assert not any(e["src"] == col.who("73.1.2.3") for e in col.new)
+    assert any(e["sig"] == "WEB-013" for e in col.new)
+    assert len(col.newlog["apache"]) == 3                 # every line still reaches the log wall
+
+
+def test_round5_owner_uid_network_and_key_stay_private(col, monkeypatch):
+    """Round 5: the uid in run-user-N.mount, the owner's network from his Access sign-in, and his SSH key fingerprint."""
+    us = str(int(col.now * 1e6))
+    col.journal([
+        {"__CURSOR": "q1", "SYSLOG_IDENTIFIER": "sudo", "__REALTIME_TIMESTAMP": us,
+         "MESSAGE": "pam_unix(sudo:session): session opened for user root(uid=0) by jane_doe_gmail_com(uid=251412016)"},
+        {"__CURSOR": "q2", "SYSLOG_IDENTIFIER": "systemd", "__REALTIME_TIMESTAMP": us,
+         "MESSAGE": "run-user-251412016.mount: Deactivated successfully."},
+        {"__CURSOR": "q3", "SYSLOG_IDENTIFIER": "systemd", "__REALTIME_TIMESTAMP": us, "MESSAGE": "Started session for UID 251412016 user 251412016"},
+        {"__CURSOR": "q4", "SYSLOG_IDENTIFIER": "sshd", "__REALTIME_TIMESTAMP": us,
+         "MESSAGE": "Accepted publickey for jane_doe_gmail_com from 35.235.244.33 port 5000 ssh2: RSA SHA256:3/RZx+1AXjsx97tI/NgEF21Mx9tmfcdDsqI+lZaprlU"},
+        {"__CURSOR": "q5", "SYSLOG_IDENTIFIER": "sshd", "__REALTIME_TIMESTAMP": us,
+         "MESSAGE": "Invalid user my_shop_co from 203.0.113.9 port 4444"},
+        {"__CURSOR": "q6", "SYSLOG_IDENTIFIER": "kernel", "__REALTIME_TIMESTAMP": us, "MESSAGE": "Accepted x for from"},
+    ])
+    text = " ".join(x["t"] for x in col.newlog["system"])
+    assert "251412016" not in text and "jane" not in text and "3/RZx" not in text
+    assert "my_shop_co" in text                                   # an attacker's guessed name is shown, not hidden
+    assert "from" not in col.private                              # a name in some other program's line is never learned
+    # The owner signs in through Cloudflare Access: his network is hidden from then on, and his visits aren't events.
+    monkeypatch.setenv("SOC_ADMIN_EMAILS", "owner@example.com")
+    when = __import__("datetime").datetime.fromtimestamp(col.now - 60, __import__("datetime").timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    col.access_logins([{"created_at": when, "ray_id": "r1", "user_email": "owner@example.com", "ip_address": "24.47.1.2",
+                        "allowed": True, "app_domain": "tuckerpaymentprocessing.com/soc-admin.html", "country": "US", "connection": "google"}])
+    stamp = __import__("datetime").datetime.fromtimestamp(col.now - 20).astimezone().strftime("%d/%b/%Y:%H:%M:%S %z")
+    n = len(col.new)
+    col.web_access([f'24.47.1.2 - - [{stamp}] "GET /soc.html HTTP/1.1" 200 10 "-" "Mozilla/5.0" cf="US|New Jersey|Howell|40|-74|6128"'])
+    assert len(col.new) == n                                     # not a visitor event
+    wall = " ".join(x["t"] for p in ("firewall", "apache") for x in col.newlog.get(p, []))
+    assert "24.47" not in wall and "New Jersey" not in wall and "<owner" in wall
+
+
+def test_matrix_uses_each_techniques_official_tactic():
+    from app.soc import collect
+    assert collect.technique_tactic("T1190 Exploit Public-Facing Application") == "Initial Access"
+    assert collect.technique_tactic("AML.T0051.000 LLM Prompt Injection: Direct") == "Execution"
+    assert collect.technique_tactic("AML.T0054 LLM Jailbreak") == "Defense Evasion"
+    assert collect.technique_tactic("T1505.003 Web Shell") == "Persistence"
+    attacks = [{"mitre": ["T1595.003 Wordlist Scanning", "T1190 Exploit Public-Facing Application"], "tactic": "Reconnaissance"}]
+    cols = {c["tactic"]: [t["id"] for t in c["techniques"]] for c in collect.mitre_matrix(attacks)}
+    assert cols == {"Reconnaissance": ["T1595.003"], "Initial Access": ["T1190"]}
+
+
+def test_albert_number_check_round5():
+    from app.soc import albert_guard as g
+    facts = {"events": 4, "minutes": 20}
+    ok, why = g.check_output({"assessment": "Four probes over a twenty-minute window, T1595 scanning.", "next_step": ""}, facts)
+    assert ok, why
+    for bad in ("About 9k probes.", "Dozens of probes.", "The nineteenth probe got through."):
+        note, _ = g.check_output({"assessment": bad, "next_step": ""}, facts)
+        assert note is None, bad
