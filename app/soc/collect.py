@@ -214,7 +214,8 @@ class Collector:
     # ------------------------------------------------------------ events
     def emit(self, ts: float, layer: str, source: str, sig: dict, detail: str = "", ip: str = "", geo: str = "",
              cc: str = "", outcome: str = "", src: str = "", internal: bool = False, kind: str = "attack"):
-        e = {"ts": round(ts, 3), "layer": layer, "source": source, **L.entry(sig), "detail": detail, "kind": kind,
+        # The time is rounded DOWN: an event is never stamped later than it happened.
+        e = {"ts": int(ts * 1000) / 1000, "layer": layer, "source": source, **L.entry(sig), "detail": detail, "kind": kind,
              "ip": ("internal" if internal else mask_ip(ip)) if ip else "", "geo": geo, "cc": (cc or "")[:2].upper(),
              "outcome": outcome, "src": src or (self.who(ip) if ip else "")}
         if kind == "attack" and e["severity"] == "info":       # an informational line is an event, never an attack
@@ -229,7 +230,7 @@ class Collector:
 
     def log(self, pane: str, ts: float, text: str):
         """One line for the log wall, as the log itself wrote it, but with IPs cut and attacker text made safe."""
-        self._cur = {"ts": round(ts, 3), "t": safe(mask_ips(text), 150), "st": "", "sev": "", "sig": ""}
+        self._cur = {"ts": int(ts * 1000) / 1000, "t": safe(mask_ips(text), 150), "st": "", "sev": "", "sig": ""}
         self.newlog.setdefault(pane, []).append(self._cur)
 
     def alog(self, kind: str, text: str, ai: bool = False, inc: str = ""):
@@ -749,8 +750,8 @@ class Collector:
                         self.alog("proposal", f"Proposed: block {inc['ip']} at Cloudflare. Proposals need a human's approval; "
                                   "nothing was blocked automatically.", inc=key)
                 else:
-                    self.alog("fallback", "The AI wasn't available (budget, rate cap or error), so the note below is plain "
-                              "facts written by code.", inc=key)
+                    self.alog("fallback", "No AI note this time (a guardrail stopped it, or the AI was unavailable), so "
+                              "the note below is plain facts written by code.", inc=key)
             elif SEV_RANK[inc["severity"]] >= 3:
                 why = ("Albert is switched off on this server" if os.environ.get("SOC_ALBERT", "1") != "1"
                        else "Albert's hourly or daily call budget is used up")
@@ -771,6 +772,17 @@ class Collector:
                 "next_step": "No action needed: defenses held. Watch for the source returning." if inc["status"] == "contained"
                 else "Owner review: check the requests that reached the app."}
 
+    def _albert_event(self, kind: str, detail: str, inc: dict):
+        """Albert's own guardrail results, as AI events in the feed: the SOC for AI watches its own AI analyst."""
+        self.emit(self.now, "ai", "Albert (AI SOC Analyst)", L.ALBERT_EVENTS[kind], safe(detail, 160), src="albert",
+                  outcome="held" if kind in ("input_blocked", "output_rejected") else "",
+                  kind="attack" if kind == "input_blocked" else "event")
+        self.log("ai", self.now, f"{dt.datetime.fromtimestamp(self.now, ET):%H:%M:%S} albert incident={inc['id']} "
+                                 f"guardrail={L.ALBERT_EVENTS[kind]['id']} {kind} {safe(detail, 80)}")
+        self._cur = None
+        if kind in ("input_blocked", "output_rejected"):
+            self.alog("guardrail", f"Guardrail: {L.ALBERT_EVENTS[kind]['name']} ({safe(detail, 120)}).", inc=inc["id"])
+
     def _ask_albert(self, inc: dict, llm=None) -> dict | None:
         try:
             from .. import spend
@@ -782,22 +794,33 @@ class Collector:
                 llm = GeminiLLM()
             lib = {e["id"]: e for v in L.catalog().values() for e in v}
             facts = {"severity": inc["severity"], "events": inc["count"], "layers": inc["layers"],
-                     "minutes": round((inc["last"] - inc["opened"]) / 60, 1), "where": inc["geo"] or "unknown",
+                     "minutes": round((inc["last"] - inc["opened"]) / 60, 1), "where": inc["geo"] or "unknown",   # region, country
                      "techniques": [{"name": n, "count": c} for n, c in inc["techniques"]], "kill_chain": inc["tactics"],
                      "outcomes": inc["outcomes"], "status": inc["status"],
                      "library": [{k: lib[i][k] for k in ("id", "name", "owasp", "mitre", "why")} for i in inc["sig_ids"] if i in lib][:8]}
+            from . import albert_guard
+            problems = albert_guard.check_input(facts)
+            if problems:
+                self._albert_event("input_blocked", "; ".join(problems), inc)
+                return None
             turn = llm.generate(ALBERT_PROMPT, [{"role": "user", "text": "<incident>\n" + json.dumps(facts) + "\n</incident>"}], [])
             spend.record(getattr(llm, "model", "model"), turn.tokens_in, turn.tokens_out)
             m = re.search(r"\{.*\}", turn.text or "", re.S)
-            data = json.loads(m.group(0)) if m else {}
-            a, n = str(data.get("assessment", "")), str(data.get("next_step", ""))
-            clean = lambda t: safe(re.sub(r"https?://\S+|\b\d{1,3}(\.\d{1,3}){3}\b|[0-9a-f]{0,4}(:[0-9a-f]{0,4}){3,}", "", t), 320)
-            a, n = clean(a), clean(n)
-            thoughts = [clean(str(t))[:200] for t in (data.get("thoughts") or [])[:3] if str(t).strip()]
-            if not a:
+            try:
+                data = json.loads(m.group(0)) if m else None
+            except ValueError:
+                data = None
+            note, problems = albert_guard.check_output(data, facts)
+            if problems:
+                self._albert_event("output_rejected", "; ".join(problems), inc)
                 return None
-            return {"ai": True, "assessment": a, "next_step": n or "No action needed.", "thoughts": thoughts,
-                    "propose_block": bool(data.get("propose_block")) and inc["ip"] not in ("", "internal")}
+            note["thoughts"] = [safe(t, 220) for t in note["thoughts"]]
+            note["assessment"], note["next_step"] = safe(note["assessment"], 400), safe(note["next_step"], 250)
+            note["propose_block"] = note["propose_block"] and inc["ip"] not in ("", "internal")
+            self._albert_event("note_ok", "Assessment, next step and reasoning passed every output check", inc)
+            if note["propose_block"]:
+                self._albert_event("proposal", f"Block {inc['ip']} at Cloudflare: waiting for a human", inc)
+            return note
         except Exception as e:      # noqa: BLE001 - any AI problem: plain facts instead, never a crash
             print(f"Albert note fell back to plain facts: {type(e).__name__}", flush=True)
             return None
@@ -828,7 +851,16 @@ class Collector:
         public = [e for e in self.state["events"] if e["ts"] <= cutoff]
         if full or not hasattr(self, "_incs"):
             self._incs = self.incidents(public)
+            before = len(self.new)
             self.albert(self._incs, llm)
+            albert_new = self.new[before:]                  # Albert's own guardrail events, watched like any AI's
+            if albert_new:
+                self.state["events"] = (self.state["events"] + albert_new)[-MAX_EVENTS:]
+                public += [e for e in albert_new if e["ts"] <= cutoff]
+                for pane, lines in self.newlog.items():
+                    have = {id(x) for x in self.state["logs"].get(pane, [])}
+                    self.state["logs"].setdefault(pane, []).extend(x for x in lines if id(x) not in have)
+                logs = {pane: [x for x in lines if x["ts"] <= cutoff][-LOG_LINES:] for pane, lines in self.state["logs"].items()}
         incs = self._incs
         if self.once("heartbeat", 300):
             fresh = [e for e in public if self.now - DELAY - 300 < e["ts"] <= cutoff]

@@ -132,6 +132,7 @@
 .albert-log li.k-assessment { border-left-color:var(--l-ai); background:rgba(199,125,255,.08); }
 .albert-log li.k-next_step, .albert-log li.k-proposal { border-left-color:var(--contain); }
 .albert-log li.k-pickup { border-left-color:var(--identify); }
+.albert-log li.k-guardrail { border-left-color:var(--eradicate); background:rgba(255,82,82,.08); }
 .albert-log li.k-watch { border-left-color:var(--recover); }
 .albert-log .tagk { font:800 .66rem var(--mono); text-transform:uppercase; letter-spacing:.4px; margin-right:6px; }
 
