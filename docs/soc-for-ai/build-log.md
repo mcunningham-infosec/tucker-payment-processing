@@ -1,0 +1,125 @@
+# SOC for AI: build log
+
+A running record of how the SOC for AI page was designed and built, kept as the work happened so it can become a
+TPP article. Newest entries at the bottom of each day.
+
+## What it is
+
+A **Security Operations Center for AI**: not an AI that runs a SOC, but a SOC whose job is watching AI systems. The
+AI's guardrails and outputs are the headline feed. The usual SOC feeds (web, application, system, network, database)
+sit next to it, because attacks on an AI arrive through all of them.
+
+It is a live, single-tenant instance of the SOC for AI product concept. A product would serve many customers;
+this one has exactly one: **Tucker Payment Processing**. Everything on the page is real data from the live site,
+shown 15 minutes late.
+
+## Saturday, December 5, 2026
+
+### Starting point (what already existed)
+- `ops.chat_events`: one row per AI guardrail or app event (injection blocked, output masked, rate limit, spend
+  cap, identity check, order, Cipher run). Labels only, never chat text, never an IP. Wiped nightly.
+- Apache access log with the real visitor IP (from Cloudflare's `CF-Connecting-IP`) and Cloudflare's country,
+  region and city appended to each line. Kept two days.
+- `app/report.py`: the owner's nightly email, which already parses that log (visitors, bots, scanner paths).
+- Cipher, the in-house red team: 100 real attacks on demand, with detection rules and Albert, the AI SOC Analyst,
+  writing the incident report.
+- The GCP firewall only admits Cloudflare's address ranges (web) and Google's IAP range (SSH), so the host's own
+  firewall sees very little. Network-layer visibility comes mostly from the web logs.
+
+### Decision: an attack library per log type (Michael's call)
+Every log source gets its own catalog of named signatures (`app/soc/library.py`): AI, app, web, web errors,
+auth (SSH/sudo), network (ufw/fail2ban), database (PostgreSQL), system (systemd/kernel). 67 signatures to start.
+Each one carries an ID, a severity, its OWASP and MITRE mapping and a plain-English "why".
+- Code does the matching. Albert never sees a log line; he gets the matched library entries, counts and outcomes.
+- Framework IDs were checked against MITRE's own published data (ATT&CK `enterprise-attack.json` and ATLAS 5.6.0
+  on GitHub), not written from memory.
+- OWASP LLM categories use the **2026** edition, because that is what the site's Standards page uses. (The 2025
+  numbering differs: for example Unbounded Consumption is LLM10 in 2025 and LLM06 in 2026.)
+- The injection guardrail records what it matched. That text came from a visitor, so it is never shown. The
+  library sorts it into a named technique instead (instruction override, role-play jailbreak, encoded
+  instructions, non-English jailbreak, system prompt extraction, secret hunting, SQL in chat, markdown-image
+  exfiltration, account switching) and only the name is published.
+
+### Decision: a collector, not live log streaming
+A systemd timer runs `app/soc/collect.py` once a minute as the app's own unprivileged user. The `adm` group
+lets it read the web and database logs; the `systemd-journal` group lets it read SSH, sudo, kernel and service
+messages. It remembers file positions and the journal cursor, so each run reads only new lines, and it follows
+the nightly log rotation.
+- No new database table and no schema migration. The collector keeps its own state file (24 hours of events)
+  and writes the public `feed.json`. The app's API only reads that file.
+
+### Decision: the 15-minute delay is enforced twice
+The collector publishes only events at least 15 minutes old. Newer events wait in the private state file. The
+API endpoint filters again before answering, so a bug in one place can't leak live activity. Attackers watching
+the page can't use it as real-time feedback on what we saw.
+
+### Privacy
+- IPs are cut to the first two parts before publishing: `73.12.*.*` (IPv6: `2600:1700:*:*`).
+- Location is region and country only (Cloudflare gives a city; the page doesn't show it).
+- Grouping one source's events needs a stable ID, so the collector uses a keyed hash of the full address. The key
+  changes every day, so the state file can't follow a visitor from one day to the next.
+- Request paths are attacker-controlled. They're cut to printable ASCII and 72 characters, displayed as text,
+  never as HTML, and never sent to the AI.
+- Known risk: a request path is chosen by the attacker, so someone could put rude words in a URL and have them show
+  up on the page. That's accepted for now (it is what a real SOC console shows), and is easy to filter later.
+
+### Decision: color key = the incident-response lifecycle (Michael's call)
+Every event carries the furthest stage it reached, and the event text takes that stage's color:
+- **Identify** (green): detected or observed. Visitors, crawlers, detections.
+- **Contain** (yellow): a defense stopped it. Blocked, refused, guardrail held, masked, or the probe hit
+  nothing usable (404 / static page).
+- **Eradicate** (red): the source itself was removed (a fail2ban ban, Cipher's source blocked by the 100-attack rule).
+- **Recover** (blue): reset, patched, restarted (nightly demo reset, security updates, service restart).
+Incidents show a four-step strip of the stages they reached. A Cipher run walks the whole lifecycle; public attacks
+usually stop at Contain, because web attackers aren't banned automatically. (Eradicate for them will be a
+Cloudflare block that Albert *proposes* and a human approves: phase 2.)
+
+### Incidents and Albert
+Code groups a source's medium-or-worse events within 30 minutes into an incident (5+ events, or anything
+critical, or two different high-severity techniques). For serious incidents, Albert writes a two-sentence
+assessment and one next step. Bounds: 4 AI calls an hour, 40 a day, inside the site's existing AI budget,
+JSON in and out, and any IP address, URL or long hex string in his answer is stripped before publishing. If the
+AI is unavailable, the note is plain facts written by code, and the page says so.
+
+### The world map
+Built once (`deploy/build_soc_world.py`) from the same public-domain Natural Earth data the attacker location map
+already uses, simplified to about 110 KB. Countries that the data splits into states or provinces (US, France...)
+are drawn from all their pieces; each country's dot sits on its largest piece.
+
+### Decision: real time first, one adjustable delay (Michael's call)
+The first design ran the collector once a minute with a fixed 15-minute delay. Michael's direction: "all logs gotta be
+collected real time... batch collection won't work unless it's a limit of the technology." So:
+- The collector is now an always-on service (`deploy/tucker-soc.service`), not a timer. It keeps one
+  `journalctl --follow` open (SSH, sudo, kernel firewall, systemd), so journal lines arrive the moment they are
+  written; it checks the Apache, fail2ban and PostgreSQL files every half second and the AI event table every second.
+- The feed is republished the moment anything new arrives, into memory (`/run/tucker-soc`), so the disk isn't
+  rewritten every few seconds. The private state is saved to disk once a minute.
+- The page asks for only what is new every 2 seconds (`/api/soc/feed?since=`) and drips the lines in, oldest first,
+  so it moves the way the logs do. The one real limit left is that browser hop; Server-Sent Events would remove it.
+- One universal delay, `SOC_DELAY_SECONDS` (0 = real time), still enforced twice (collector and API). The page shows
+  "REAL TIME" or "DELAYED · N min" from the server's actual setting.
+
+### The log wall (Michael's call: "I wanna see apache logs, firewall logs, db logs, system logs, AI logs")
+Five terminal panes showing each log's own lines in its own format, colored by stage when the library matched:
+- Apache: access and error lines. A normal visitor's query string is dropped; an attack keeps its query (it is the attack).
+- Firewall: kernel `[UFW]` lines (MAC and destination removed) and fail2ban. Usually quiet, and the pane says why:
+  Google's firewall only lets Cloudflare and IAP reach the server.
+- Database: the PostgreSQL server log. STATEMENT, DETAIL and QUERY lines are never shown, so no query text or
+  parameter values leave the server.
+- System: journald. sudo commands are hidden and the admin's account name is replaced with `<admin>`; usernames an
+  attacker guessed over SSH are shown. The collector's own lines are filtered out as noise.
+- AI: one line per `ops.chat_events` row: session (hashed), event, verdict (PASS, BLOCK, MASK, THROTTLE...) and the
+  technique ID. Never the chat text.
+
+### Albert's activity log (Michael's call: "Albert's log of activity and his thoughts")
+Albert's panel streams what he does: picked up an incident, looked up library entries, his reasoning ("thoughts",
+2-3 short steps the model returns), his assessment, his next step, and any proposal (a Cloudflare block is only ever
+proposed; a human approves). Lines the model wrote carry an AI mark; the rest is the SOC engine narrating. Every five
+minutes the engine logs a "watching" heartbeat. The incident-response lifecycle graphic sits above his log and lights
+up the stages of the incident he is working.
+
+### The intro
+The first visit in a browser session opens on a full-screen data-flow diagram, modeled on a classic SOC diagram but
+drawn for this one: the internet feeding seven TPP log sources, which flow into the SOC for AI (collector, attack
+library, correlation, Albert, human approval) and out to threats, guardrail alerts, incidents, reports and analytics.
+The wires are animated SVG (dashes plus moving packets), so nothing breaks the site's strict Content Security Policy.

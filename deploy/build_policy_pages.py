@@ -154,6 +154,7 @@ def _page_frame(title: str, description: str, body: str, path: str = "") -> str:
       <a href="./">Home</a>
       <a href="treats.html">Tucker's Treats</a>
       <a href="cipher.html">Cipher's Lair</a>
+      <a href="soc.html">SOC for AI</a>
       <a href="about.html">About Us</a>
       <a href="policies.html" aria-current="page">AI Policies</a>
       <a href="standards.html">Standards</a>
