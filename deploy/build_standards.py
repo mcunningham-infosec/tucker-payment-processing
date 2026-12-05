@@ -115,8 +115,9 @@ def inline(text: str) -> str:
         return f"<code>{p}</code>"
 
     out = re.sub(r"`([^`]+)`", link, out)
-    # [text](assessments/file.pdf): site files open in a new tab, like every other file link on the site.
-    out = re.sub(r"\[([^\]]+)\]\((assessments/[^)\s]+)\)",
+    # [text](assessments/file.pdf) and [text](https://...): site files and other sites open in a new tab, like every
+    # other file and outside link on the site.
+    out = re.sub(r"\[([^\]]+)\]\(((?:assessments/|https://)[^)\s]+)\)",
                  r'<a href="\2" target="_blank" rel="noopener noreferrer">\1</a>', out)
     return re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", out)
 
@@ -263,6 +264,7 @@ def pdf(name: str, doc: dict, path: pathlib.Path):
         t = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", t)
         t = re.sub(r"\[([^\]]+)\]\((assessments/[^)\s]+)\)",
                    r'<link href="https://tuckerpaymentprocessing.com/\2" color="#1a4f8b"><u>\1</u></link>', t)
+        t = re.sub(r"\[([^\]]+)\]\((https://[^)\s]+)\)", r'<link href="\2" color="#1a4f8b"><u>\1</u></link>', t)
         return re.sub(r"`([^`]+)`", r'<font name="Courier" size="8">\1</font>', t)
 
     c = counts(doc)
