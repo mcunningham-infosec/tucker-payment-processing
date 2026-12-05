@@ -14,7 +14,7 @@ SITE = "https://tuckerpaymentprocessing.com/"
 # Cloudflare's bot protection inserts this one script just before </body> on HTML pages. It is removed ONLY
 # if it matches this template exactly, with nothing but its per-request ray id and token differing.
 CF_TEMPLATE = '<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement(\'script\');d.innerHTML="window.__CF$cv$params={r:\'RAY\',t:\'TOK\'};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=\'\'}}var u=\'/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=RAY\',a=document.createElement(\'script\');a.src=o?new URL(u,o).href:u;document.getElementsByTagName(\'head\')[0].appendChild(a);";b.getElementsByTagName(\'head\')[0].appendChild(d)}}if(document.body){var a=document.createElement(\'iframe\');a.height=1;a.width=1;a.style.position=\'absolute\';a.style.top=0;a.style.left=0;a.style.border=\'none\';a.style.visibility=\'hidden\';document.body.appendChild(a);if(\'loading\'!==document.readyState)c();else if(window.addEventListener)document.addEventListener(\'DOMContentLoaded\',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);\'loading\'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script>'
-CF_BOT = re.compile(r'<script>\(function\(\)\{function c\(\)[^<]*</script>$')
+CF_BOT = re.compile(r'<script(?: nonce="[0-9a-f]{40}")?>\(function\(\)\{function c\(\)[^<]*</script>$')
 # Cloudflare Web Analytics beacon: fully pinned pattern (this site's token; the integrity hash pins the code).
 CF_BEACON = re.compile(r'<script (?:type="module"|defer) src="https://static\.cloudflareinsights\.com/beacon\.min\.js/v[0-9a-f]{20,80}"'
                        r' integrity="sha512-[A-Za-z0-9+/]{86}==" data-cf-beacon=\'\{"version":"[0-9.]{1,12}",'
@@ -22,6 +22,19 @@ CF_BEACON = re.compile(r'<script (?:type="module"|defer) src="https://static\.cl
 
 
 def _bot_ok(snippet: str) -> bool:
+    # With the site's CSP nonce, Cloudflare puts that nonce on its script tag and on the two scripts it creates
+    # (d.nonce, a.nonce). Those three are removed only if they are exactly that and all carry the same value.
+    m = re.match(r'<script nonce="([0-9a-f]{40})">', snippet)
+    if m:
+        n = m.group(1)
+        snippet = "<script>" + snippet[m.end():]
+        for var in ("d", "a"):
+            tag = f"{var}.nonce='{n}';"
+            if snippet.count(tag) != 1:
+                return False
+            snippet = snippet.replace(tag, "")
+        if "nonce" in snippet:
+            return False
     s = re.sub(r"r:'[0-9a-f]{16}'", "r:'RAY'", snippet)
     s = re.sub(r"t:'[A-Za-z0-9+/=]{1,64}'", "t:'TOK'", s)
     s = re.sub(r"ray=[0-9a-f]{16}", "ray=RAY", s)
@@ -67,7 +80,13 @@ oldest = set(l.split("\t", 1)[1] for l in git("ls-tree", "-r", commits[-1], "sit
 def blob_sha(b: bytes) -> str:
     return hashlib.sha1(b"blob %d\0" % len(b) + b).hexdigest()   # noqa: S324 - git's own object id
 
+# Pages behind Cloudflare Access (owner sign-in): the public gets a redirect to the sign-in page, not the file.
+PROTECTED = {"site/soc-admin.html"}
+
+
 def check(path):
+    if path in PROTECTED:
+        return path, "protected", "behind Cloudflare Access (owner sign-in)"
     url = SITE + path[len("site/"):]
     req = urllib.request.Request(url, headers={"User-Agent": "TPP-integrity-watch/1.0"})   # noqa: S310 - fixed https URL
     try:

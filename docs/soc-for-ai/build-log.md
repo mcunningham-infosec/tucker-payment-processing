@@ -483,7 +483,7 @@ Bot Fight Mode and Cloudflare's free managed ruleset were already on. Bot Fight 
 site's Content Security Policy (`script-src 'self'`) was blocking it on every page. Apache now adds a fresh nonce to
 the CSP on every response (a hash of the request's unique ID and a server-only secret that update.sh creates and the
 repo never holds), and Cloudflare copies it onto its script. The site's own pages still have no inline scripts. The
-hourly tamper check, which compares every live file to GitHub after removing Cloudflare's script, learned the new form.
+hourly tamper check, which compares every live file to GitHub after removing Cloudflare's script, learned the new form: it removes the nonce only if the script tag and the two scripts it creates carry the same one, and anything else still counts as tampering. It also stopped reporting the admin page, which the public can't fetch (Cloudflare Access sends them to the sign-in page).
 
 ## Documentation (Dec 5)
 
