@@ -19,6 +19,7 @@ SameSite=Lax, and it expires when the browser closes.
 Tucker Payment Processing by Michael Cunningham. (c) 2026. Built with AI-assisted development.
 """
 from fastapi import FastAPI, Request, Response
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
@@ -30,6 +31,13 @@ from .config import SETTINGS
 from .llm import GeminiLLM
 
 app = FastAPI(title="Tucker Payment Processing", docs_url=None, redoc_url=None, openapi_url=None)
+
+
+@app.exception_handler(RequestValidationError)
+async def _bad_request(request: Request, exc: RequestValidationError):
+    """A malformed request gets a plain answer that never repeats what was sent (FastAPI's default echoes the input,
+    which a scanner reports as reflected attack text)."""
+    return JSONResponse({"detail": "Invalid request."}, status_code=422)
 COOKIE = "tucker_session"
 MAX_BODY_BYTES = 16 * 1024      # every legitimate request here is tiny; anything bigger is refused unread
 _llm = None

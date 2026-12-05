@@ -24,12 +24,13 @@ Tucker Payment Processing by Michael Cunningham. (c) 2026. Built with AI-assiste
 import os
 import time
 
+from .safejson import SafeJSONResponse
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel
 
 from .. import db
 
-router = APIRouter()
+router = APIRouter(default_response_class=SafeJSONResponse)
 _jwks = {"client": None, "team": None}
 
 

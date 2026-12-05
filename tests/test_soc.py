@@ -491,3 +491,18 @@ def test_map_points_use_cloudflare_coordinates_rounded(col):
     assert {"ll": [40, -74], "events": 1, "attacks": 1} in feed["points"]
     assert "40.17" not in json.dumps(feed) and "Howell" not in json.dumps(feed)          # only whole degrees, no city
     assert any(c["cc"] == "DE" for c in feed["countries_noll"])                             # no coordinates: the country
+
+
+def test_soc_endpoints_never_reflect_raw_markup(tmp_path, col, monkeypatch):
+    """Found by the Qualys WAS scan: a bad ?since= was echoed back by the framework's error, and attacker text in the
+    feed contained raw < >. Neither could run (JSON, nosniff, rendered as text), but neither should be there."""
+    from fastapi.testclient import TestClient
+    from app.main import app
+    client = TestClient(app)
+    r = client.get("/api/soc/feed?since=%3C%2Fscript%3E%3Cscript%3Ex%3C%2Fscript%3E")
+    assert r.status_code == 422 and "script" not in r.text and r.json() == {"detail": "Invalid request."}
+    col.web_access([access("45.9.9.9", "/x", ua='Mozilla\\"\'><qss a=1>', now=col.now, ago=5)])
+    col.run(sources=False)
+    monkeypatch.setattr(collect, "FEED_DIR", tmp_path)
+    body = client.get("/api/soc/feed").text
+    assert "<" not in body and ">" not in body and "\\u003cqss" in body
