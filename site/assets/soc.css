@@ -71,6 +71,14 @@
 .map .arc { fill:none; stroke-width:1.6; stroke-linecap:round; stroke-dasharray:6 6; animation:dash 1.2s linear infinite; }
 .map .arc.att { stroke:var(--eradicate); } .map .arc.vis { stroke:var(--recover); } .map .arc.ai { stroke:var(--l-ai); }
 .map text { fill:#fff; font:700 11px var(--mono); }
+.map .missile-trail { fill:none; stroke-width:2.2; stroke-linecap:round; filter:drop-shadow(0 0 3px currentColor); }
+.map .missile-trail.att { stroke:#ff5252; color:#ff5252; } .map .missile-trail.vis { stroke:#42a5ff; color:#42a5ff; stroke-width:1.4; }
+.map .missile-trail.fade { transition:opacity 1.4s; opacity:0; }
+.map .warhead { fill:#fff; } .map .warhead.att { filter:drop-shadow(0 0 4px #ff5252) drop-shadow(0 0 8px #ff5252); }
+.map .warhead.vis { filter:drop-shadow(0 0 4px #42a5ff); }
+.map .impact { fill:none; stroke-width:3; animation:ring 1.2s ease-out forwards; transform-box:fill-box; transform-origin:center; }
+.map .impact.att { stroke:#ffcc33; } .map .impact.vis { stroke:#42a5ff; }
+.map .pulse.vis { stroke:#42a5ff; }
 @keyframes ring { from { transform:scale(.4); opacity:1; } to { transform:scale(2.6); opacity:0; } }
 @keyframes dash { to { stroke-dashoffset:-24; } }
 .map-note { margin:8px 0 0; font-size:.8rem; }

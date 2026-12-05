@@ -317,3 +317,24 @@ def test_a_cipher_run_walks_the_whole_incident_response_lifecycle(col):
     assert inc["stages"] == ["identify", "contain", "eradicate", "recover"]
     assert {"APP-020", "APP-021", "APP-022"} <= set(inc["sig_ids"])
     assert "Cipher (internal red team)" in inc["title"]
+
+
+def test_cloudflare_dns_signals(col):
+    rows = [{"datetime": "2026-12-05T14:00:00Z", "queryName": "tuckerpaymentprocessing.com", "queryType": "A",
+             "responseCode": "NOERROR", "sourceIP": "8.8.4.4", "coloName": "IAD"},
+            {"datetime": "2026-12-05T14:00:01Z", "queryName": "tuckerpaymentprocessing.com", "queryType": "AXFR",
+             "responseCode": "REFUSED", "sourceIP": "198.51.100.7", "coloName": "AMS"},
+            {"datetime": "2026-12-05T14:00:02Z", "queryName": "vpn.tuckerpaymentprocessing.com", "queryType": "A",
+             "responseCode": "NXDOMAIN", "sourceIP": "2001:db8:1:2::9", "coloName": "FRA"}]
+    rows += [{"datetime": f"2026-12-05T14:00:{10 + i}Z", "queryName": f"x{i}.tuckerpaymentprocessing.com", "queryType": "A",
+              "responseCode": "NXDOMAIN", "sourceIP": "1.1.1.1", "coloName": "EWR"} for i in range(16)]
+    col.now = dt.datetime(2026, 12, 5, 14, 1, tzinfo=dt.timezone.utc).timestamp()
+    col.cloudflare_dns(rows)
+    feed = col.run(sources=False)
+    sigs = [e["sig"] for e in feed["events"]]
+    assert "DNS-001" in sigs and "DNS-003" in sigs and "DNS-005" in sigs
+    assert sigs.count("DNS-004") == 16
+    assert len(feed["logs"]["dns"]) == 19                                    # every lookup in the pane
+    text = json.dumps(feed)
+    assert "198.51.100.7" not in text and "2001:db8:1:2::9" not in text
+    assert col.state["dns_since"] == "2026-12-05T14:00:25Z"

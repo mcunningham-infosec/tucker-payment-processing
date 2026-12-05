@@ -14,6 +14,7 @@ Log types (one catalog each):
   web_error - the Apache error log: denied paths, malformed or slow requests
   auth      - SSH and sudo (journald)
   network   - the host firewall (ufw / kernel) and fail2ban
+  dns       - Cloudflare's DNS analytics: zone transfer attempts, ANY queries, hunting for hidden hostnames
   edge      - Cloudflare's security events (WAF, rate limits, bots, DDoS), read from Cloudflare's GraphQL API
   database  - the PostgreSQL server log
   system    - systemd services, memory and patching (journald)
@@ -335,6 +336,33 @@ SYSTEM = _sigs(
          why="The server booted. Expected after kernel patches; anything else is worth asking about."),
 )
 
+# ---------------------------------------------------------------- DNS: Cloudflare's DNS analytics for the site's zone
+# Note: the address behind a DNS query is nearly always a public resolver (Google, Cloudflare, an ISP) asking on the
+# user's behalf, so DNS signals are about WHAT was looked up, not who looked.
+DNS = {
+    "axfr": dict(id="DNS-001", name="Zone transfer attempt", severity="high",
+                 owasp="A05:2021 Security Misconfiguration", mitre=("T1590.002 Gather Victim Network Information: DNS",),
+                 why="An AXFR/IXFR request asks for every record in the zone at once: a full map of the site's hostnames. "
+                     "Cloudflare refuses it."),
+    "any": dict(id="DNS-002", name="ANY query (recon or amplification)", severity="medium",
+                owasp="", mitre=("T1498.002 Reflection Amplification", "T1590.002 Gather Victim Network Information: DNS"),
+                why="ANY asks for every record type at once: used to map a domain, or to bounce big answers at a victim."),
+    "probe": dict(id="DNS-003", name="Probe for a hidden hostname", severity="medium",
+                  owasp="A05:2021 Security Misconfiguration", mitre=("T1590.002 Gather Victim Network Information: DNS",),
+                  why="A lookup of a likely-sounding hostname (admin, vpn, dev, git...) that doesn't exist: someone hunting "
+                      "for forgotten servers."),
+    "nxdomain": dict(id="DNS-004", name="Lookup of a name that doesn't exist", severity="low",
+                     owasp="", mitre=("T1590.002 Gather Victim Network Information: DNS",),
+                     why="Usually a typo or a stale link; in a burst, it's subdomain hunting."),
+    "burst": dict(id="DNS-005", name="Subdomain enumeration", severity="high",
+                  owasp="", mitre=("T1595.003 Wordlist Scanning", "T1590.002 Gather Victim Network Information: DNS"),
+                  why="Many lookups of names that don't exist in a few minutes: a wordlist being run against the domain."),
+}
+DNS_PROBE = re.compile(r"^(admin|administrator|dev|devel|test|testing|qa|uat|vpn|remote|mail|webmail|owa|exchange|internal|intranet|"
+                       r"git|gitlab|jenkins|ci|db|database|mysql|sql|backup|backups|old|beta|portal|cpanel|whm|ftp|sftp|ssh|"
+                       r"jira|confluence|grafana|kibana|elastic|prometheus|k8s|kube|api-dev|secret|hidden)\.", re.I)
+
+
 # ---------------------------------------------------------------- Albert: the SOC's own AI analyst, watched like any other AI
 ALBERT_EVENTS = {
     "input_blocked": dict(id="ALB-001", name="Albert input guardrail: call cancelled", severity="high",
@@ -439,5 +467,6 @@ def catalog() -> dict:
            "web_error": [entry(s) for s in WEB_ERROR],
            "auth": [entry(s) for s in AUTH], "network": [entry(s) for s in NETWORK],
            "database": [entry(s) for s in DATABASE], "system": [entry(s) for s in SYSTEM],
+           "dns": [entry(v) for v in DNS.values()],
            "edge": list({e["id"]: entry(e) for e in list(EDGE.values()) + [EDGE_OTHER]}.values())}
     return out

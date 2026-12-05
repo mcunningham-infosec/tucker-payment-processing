@@ -26,6 +26,8 @@
       empty: "Cloudflare's edge blocks show here about a minute after they happen (Cloudflare's own delay). The host firewall itself is usually quiet: Google Cloud's firewall only lets Cloudflare (web) and Google's IAP (SSH) reach the server." },
     { key: "database", title: "Database", src: "postgresql-16-main.log",
       empty: "No database messages yet. Query text and parameter values are never shown." },
+    { key: "dns", title: "DNS", src: "Cloudflare DNS analytics (about 1 minute behind)",
+      empty: "Every lookup of the site's names. The address is usually a public resolver asking for someone, so watch the names: lookups for hosts that don't exist, ANY queries and zone transfers are the signals." },
     { key: "system", title: "System", src: "journald: systemd, sshd, sudo, kernel",
       empty: "Waiting for system messages." },
     { key: "ai", title: "AI", src: "ops.chat_events (guardrails + output checks)", ai: true,
@@ -205,16 +207,43 @@
     for (var i = 0; i < land.length; i++) land[i].classList.toggle("hot", !!hot[land[i].getAttribute("data-cc")]);
   }
 
+  // A missile from the attacker's country to TPP, WarGames style: the arc draws itself behind a glowing warhead,
+  // flashes on impact, then fades. Visitors get a calm blue arc. At most 14 in flight so a flood stays readable.
+  var inFlight = 0;
   function arc(cc, kind) {
     var g = $("arcs");
-    if (!g || !S.world) return;
+    if (!g || !S.world || inFlight >= 14) return;
     var p = S.world.centers[cc];
     if (!p) return;
-    var mx = (p[0] + HOME[0]) / 2, my = Math.min(p[1], HOME[1]) - Math.max(30, Math.abs(p[0] - HOME[0]) * 0.25);
-    var path = sv("path", { d: "M" + p[0] + "," + p[1] + " Q" + mx + "," + my + " " + HOME[0] + "," + HOME[1], "class": "arc " + kind }, g);
-    var ring = sv("circle", { cx: p[0], cy: p[1], r: 8, "class": "pulse" }, g);
-    if (kind === "vis") ring.style.stroke = "#42a5ff";
-    setTimeout(function () { g.removeChild(path); g.removeChild(ring); }, 2600);
+    var dx = HOME[0] - p[0], dist = Math.sqrt(dx * dx + (HOME[1] - p[1]) * (HOME[1] - p[1]));
+    var mx = (p[0] + HOME[0]) / 2, my = Math.min(p[1], HOME[1]) - Math.max(40, dist * 0.45);
+    var d = "M" + p[0] + "," + p[1] + " Q" + mx + "," + my + " " + HOME[0] + "," + HOME[1];
+    var trail = sv("path", { d: d, "class": "missile-trail " + kind }, g);
+    var len = trail.getTotalLength();
+    trail.style.strokeDasharray = len + " " + len;
+    trail.style.strokeDashoffset = len;
+    var head = sv("circle", { r: kind === "att" ? 4.5 : 3, "class": "warhead " + kind }, g);
+    var launch = sv("circle", { cx: p[0], cy: p[1], r: 6, "class": "pulse " + kind }, g);
+    var dur = Math.min(2600, 900 + dist * 2.4), t0 = null;
+    inFlight++;
+    function step(now) {
+      if (t0 === null) t0 = now;
+      var k = Math.min(1, (now - t0) / dur), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+      var pt = trail.getPointAtLength(len * e);
+      head.setAttribute("cx", pt.x); head.setAttribute("cy", pt.y);
+      trail.style.strokeDashoffset = len * (1 - e);
+      if (k < 1) { requestAnimationFrame(step); return; }
+      g.removeChild(head);
+      var boom = sv("circle", { cx: HOME[0], cy: HOME[1], r: 6, "class": "impact " + kind }, g);
+      trail.classList.add("fade");
+      setTimeout(function () { [trail, boom, launch].forEach(function (n) { if (n.parentNode) g.removeChild(n); }); inFlight--; }, 1600);
+    }
+    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      trail.style.strokeDashoffset = 0; g.removeChild(head);
+      setTimeout(function () { [trail, launch].forEach(function (n) { if (n.parentNode) g.removeChild(n); }); inFlight--; }, 1500);
+      return;
+    }
+    requestAnimationFrame(step);
   }
 
   // ------------------------------------------------------------------ panels
@@ -246,7 +275,7 @@
     rows.forEach(function (r) {
       var row = el("div", "bar-row");
       var lbl = el("span", "lbl", r.name); lbl.title = r.name;
-      var f = el("i", "fill"); f.style.width = Math.max(4, 100 * r.count / max) + "%"; f.style.setProperty("--c", color);
+      var f = el("i", "fill"); f.style.width = Math.max(4, 100 * r.count / max) + "%"; f.style.setProperty("--c", r.color || color);
       lbl.appendChild(f);
       row.appendChild(lbl); row.appendChild(el("span", "n", String(r.count)));
       box.appendChild(row);
@@ -393,7 +422,7 @@
     var ul = $("health");
     ul.textContent = "";
     var NAMES = { apache_access: "Apache access", web_access: "Apache access", apache_error: "Apache errors", web_error: "Apache errors",
-                  chat_events: "AI + app events", cloudflare: "Cloudflare edge", journald: "Journal (system, SSH, firewall)", journal: "Journal", fail2ban: "fail2ban", postgres: "PostgreSQL" };
+                  chat_events: "AI + app events", cloudflare: "Cloudflare edge", cloudflare_dns: "Cloudflare DNS", journald: "Journal (system, SSH, firewall)", journal: "Journal", fail2ban: "fail2ban", postgres: "PostgreSQL" };
     var done = {};
     Object.keys(h || {}).forEach(function (k) {
       var name = NAMES[k] || k;
@@ -442,7 +471,8 @@
     bars("ai-tech", f.ai_techniques, "#c77dff");
     bars("ai-owasp", f.ai_owasp, "#c77dff");
     bars("top-cc", (f.countries || []).slice(0, 8).map(function (c) {
-      return { name: c.cc + (c.attacks ? " \u00b7 " + c.attacks + " attack" + (c.attacks === 1 ? "" : "s") : " \u00b7 visitors"), count: c.events };
+      return { name: c.cc + (c.attacks ? " \u00b7 " + c.attacks + " attack" + (c.attacks === 1 ? "" : "s") : " \u00b7 visitors"), count: c.events,
+               color: c.attacks ? "#ff5252" : "#42a5ff" };
     }), "#ff5252");
     mapDots(f.countries);
     var incKey = JSON.stringify((f.incidents || []).map(function (i) { return [i.id, i.count, i.note && i.note.assessment]; }));
@@ -450,7 +480,13 @@
 
     var evs = (f.events || []).filter(function (e) { if (S.seen[e.id]) return false; S.seen[e.id] = 1; return true; });
     evs.sort(function (a, b) { return a.ts - b.ts; });
-    if (S.first) evs = evs.slice(-MAX_STREAM);
+    if (S.first) {
+      evs = evs.slice(-MAX_STREAM);
+      // Replay the last few attacks on arrival, so the map shows what's been coming in.
+      evs.filter(function (e) { return e.cc && e.kind === "attack"; }).slice(-8).forEach(function (e, i) {
+        setTimeout(function () { arc(e.cc, "att"); }, 1200 + i * 650);
+      });
+    }
     drip(evs, function (e) {
       push("stream", eventItem(e, false), MAX_STREAM);
       if (e.layer === "ai") push("ai-stream", eventItem(e, true), 60);
@@ -489,7 +525,7 @@
 
   // ------------------------------------------------------------------ attack library
   var LIB_NAMES = { ai: "AI", app: "App", web: "Apache access", web_error: "Apache errors", auth: "SSH + sudo",
-                    network: "Firewall + fail2ban", database: "PostgreSQL", system: "System" };
+                    network: "Firewall + fail2ban", dns: "DNS", edge: "Cloudflare edge", database: "PostgreSQL", system: "System" };
   function library(lib) {
     var tabs = $("lib-tabs"), body = $("lib-body");
     var keys = Object.keys(LIB_NAMES).filter(function (k) { return lib[k]; });
