@@ -29,7 +29,7 @@ body{margin:0;font:11pt/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif
 .cover .k{font-size:9.5pt;letter-spacing:.12em;font-weight:700;color:#ffd7ad}
 .cover h1{font-size:26pt;line-height:1.1;margin:6px 0 6px}
 .cover p{margin:0;color:#fff;font-size:11pt}
-h2{color:var(--blue);font-size:15pt;margin:20px 0 6px;break-after:avoid}
+h2{color:var(--blue);font-size:15pt;margin:14px 0 6px;break-after:avoid}
 h2 .n{display:inline-block;background:var(--orange);color:#fff;border-radius:6px;padding:0 8px;margin-right:8px;font-size:12pt}
 p{margin:4px 0 8px}
 ul,ol{margin:4px 0 8px 18px;padding:0}li{margin:2px 0}
@@ -40,8 +40,10 @@ ul,ol{margin:4px 0 8px 18px;padding:0}li{margin:2px 0}
 table{width:100%;border-collapse:collapse;font-size:10pt;margin:6px 0 10px;break-inside:avoid}
 th{background:var(--blue);color:#fff;text-align:left;padding:6px 8px}
 td{padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
-.sec{break-inside:avoid-page}
-.foot{font-size:8.5pt;color:var(--muted);margin-top:18px;border-top:1px solid var(--line);padding-top:6px}
+.sec{}
+h2+*,h2+p{break-before:avoid}
+p,li{orphans:3;widows:3}
+.foot{font-size:8.5pt;color:var(--muted);margin-top:10px;break-inside:avoid;border-top:1px solid var(--line);padding-top:6px}
 .pb{break-before:page}
 """
 
@@ -182,13 +184,13 @@ def page(p):
     s_meth = sec("Methods (how evidence is gathered)",
                  f'<div class="fig">{svg_methods(p)}<div class="cap">{E(p["methods_cap"])}</div></div>' + ul(p["methods_detail"]) +
                  "<p><b>Evidence rule:</b> a result is given only on evidence that can be checked. What the owner says is a lead, "
-                 "confirmed by examining, observing or testing.</p>", "sec pb")
+                 "confirmed by examining, observing or testing.</p>")
     s_samp = sec("Sampling", p["sampling"])
     s_rate = sec(p["rating_title"], f'<div class="fig">{svg_scores(p)}<div class="cap">{E(p["score_cap"])}</div></div>' + ul(p["rating"]))
     s_steps = sec("Engagement steps", f'<div class="fig">{svg_steps(p)}<div class="cap">Blue: plan. Green: fieldwork. '
                   'Orange: results. Navy: reporting and follow-up.</div></div>' +
                   '<ol style="margin-left:18px">' + "".join(f"<li><b>{E(' '.join(s) if isinstance(s, list) else s)}:</b> {d}</li>"
-                                                            for s, d in p["steps"]) + "</ol>", "sec pb")
+                                                            for s, d in p["steps"]) + "</ol>")
     s_risk = sec("Risks to the assessment and how they are handled", table(["Risk", "How it is handled"], p["risks"]))
     s_conf = sec("Confidentiality", "<p>The system is a public demonstration and the report is published by design. On a client "
                  "engagement, evidence, working papers and the report are confidential to the client and shared only with the "
