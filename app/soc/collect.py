@@ -266,7 +266,7 @@ class Collector:
         e["tactic"] = tactic(e["mitre"])
         e["sig"] = e["id"]
         e["stage"] = stage(e["sig"], outcome, detail)
-        e["id"] = hashlib.sha1(f"{e['ts']}|{e['source']}|{e['id']}|{e['src']}|{detail}".encode()).hexdigest()[:12]
+        e["id"] = hashlib.sha256(f"{e['ts']}|{e['source']}|{e['id']}|{e['src']}|{detail}".encode()).hexdigest()[:12]
         self.new.append(e)
         if self._cur is not None:                        # color the log-wall line this event came from
             self._cur["st"], self._cur["sev"], self._cur["sig"] = e["stage"], e["severity"], e["sig"]
@@ -936,8 +936,10 @@ class Collector:
         for r in rows:
             when = r.get("created_at", "")
             # Several sign-ins can share a second: dedupe on the whole record, not just its time.
-            key = hashlib.sha1(f"{when}|{r.get('ray_id', '')}|{r.get('user_email', '')}|{r.get('ip_address', '')}|{r.get('allowed')}|"
-                               f"{r.get('app_uid', r.get('app_domain', ''))}".encode()).hexdigest()[:16]
+            # Keyed (HMAC with today's private key), so the stored key can't be reversed into an email or address.
+            key = hmac.new(bytes.fromhex(self.state["key"]),
+                           f"{when}|{r.get('ray_id', '')}|{r.get('user_email', '')}|{r.get('ip_address', '')}|{r.get('allowed')}|"
+                           f"{r.get('app_uid', r.get('app_domain', ''))}".encode(), hashlib.sha256).hexdigest()[:16]
             seen = self.state.setdefault("acc_keys", [])
             if key in seen:
                 continue
@@ -1065,7 +1067,7 @@ class Collector:
             if start <= r[1] + 1800 and end >= r[0] - 1800:     # overlaps (or continues) one we already know
                 r[0], r[1] = min(r[0], start), max(r[1], end)
                 return r[2]
-        iid = hashlib.sha1(f"{src}|{start}".encode()).hexdigest()[:10]
+        iid = hashlib.sha256(f"{src}|{start}".encode()).hexdigest()[:10]
         reg[src].append([start, end, iid])
         return iid
 
@@ -1334,7 +1336,7 @@ class Collector:
         feed["seq"] = self.state.get("seq", 0)
         # A fingerprint of the heavy 24-hour aggregates: an open page that already has them gets only what's new.
         # (The timeline shifts as time passes, so it counts by its 15-minute bucket, not its values.)
-        feed["agg_rev"] = hashlib.sha1(json.dumps([feed.get(k) for k in AGGREGATES if k != "timeline"] + [int(self.now // 900)],
+        feed["agg_rev"] = hashlib.sha256(json.dumps([feed.get(k) for k in AGGREGATES if k != "timeline"] + [int(self.now // 900)],
                                                   sort_keys=True, default=str)
                                        .encode()).hexdigest()[:12]
         if save_state:
