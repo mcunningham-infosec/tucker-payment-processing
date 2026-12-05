@@ -15,12 +15,13 @@ Tucker Payment Processing by Michael Cunningham. (c) 2026. Built with AI-assiste
 import json
 import time
 
+from .safejson import SafeJSONResponse
 from fastapi import APIRouter, Response
 
 from . import collect
 from . import library
 
-router = APIRouter()
+router = APIRouter(default_response_class=SafeJSONResponse)
 
 
 _cache = {"mtime": None, "feed": None}

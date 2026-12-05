@@ -408,3 +408,26 @@ and a first install on a database built from production's schema) and said NO-GO
   tab is hidden, and caches the "last run" lookup for 30 seconds; long titles wrap.
 
 Production runs in real time (no delay), the owner's call.
+
+## The live test (Dec 5): Qualys against production
+
+Production moved to e2-medium (4 GB) and the SOC went live in real time, then took a Qualys WAS scan through Cloudflare,
+a Qualys network scan of the origin and a Cipher run at the same time, with a fourth review agent watching the public
+page. Load stayed under 0.15 on two CPUs and the collector under 60 MB. Each attacker got its own incident (Qualys,
+Cipher, a WordPress bot on Cloudflare's own network) and Albert wrote AI notes for each; once, his own output check threw
+out a note that cited a number not in his facts, and the page showed a plain-facts note instead.
+
+What the test found, and what changed:
+- The network scan of the origin saw nothing: Google's firewall lets only Cloudflare (web) and Google's IAP (SSH) in.
+  Those drops never reached the server, so the SOC couldn't see them. A logged catch-all deny rule now records them and
+  the collector reads them from Cloud Logging every 10 seconds, with port-scan detection.
+- Cloudflare had blocked nothing in 24 hours, so the firewall pane was empty: the free managed WAF and Bot Fight Mode
+  go on next.
+- Qualys crawls with a normal Chrome user agent and was being counted as real visitors; any source that attacks no longer
+  counts. My own monitoring (curl polling the public feed) dragged "attacks held" to 87%: a tool fingerprint with no
+  attack in the request no longer counts as getting through.
+- The WAS report: four Level 1 "unencoded characters" and one Level 2 "null byte" finding, all on /api/soc/feed. The
+  framework's validation error echoed the bad parameter back, and the feed carried attacker text with raw < and >. None
+  of it could run (JSON with nosniff, rendered as text), but both are fixed: bad requests get a fixed message, and the
+  SOC's JSON writes < > & as < > &. The one Level 2 cookie note is Cloudflare's own CF_AppSession cookie.
+- Map dots now come from Cloudflare's coordinates rounded to whole degrees (the US dot had been sitting in Alaska).
