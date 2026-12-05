@@ -15,7 +15,12 @@ rm -f /var/www/html/chat.html /var/www/html/assets/welcome.js /var/www/html/asse
 cp deploy/apache-hardening.conf  /etc/apache2/conf-available/tucker-hardening.conf
 cp deploy/apache-cloudflare.conf /etc/apache2/conf-available/tucker-cloudflare.conf
 a2enmod -q remoteip headers >/dev/null
-a2enconf -q tucker-hardening tucker-cloudflare >/dev/null
+# The CSP nonce's server-only secret: made once, kept on the server, never in the repo.
+if [ ! -s /etc/apache2/conf-available/tucker-csp-salt.conf ]; then
+  ( umask 077; echo "SetEnv CSP_SALT $(openssl rand -hex 32)" > /etc/apache2/conf-available/tucker-csp-salt.conf )
+fi
+a2enmod -q unique_id env >/dev/null
+a2enconf -q tucker-hardening tucker-cloudflare tucker-csp-salt >/dev/null
 apache2ctl configtest && systemctl reload apache2
 
 # The SOC for AI's collector runs as its own user (not the web app's). The web app joins its group only to read the
