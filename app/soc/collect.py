@@ -260,7 +260,7 @@ class Collector:
         # The time is rounded DOWN: an event is never stamped later than it happened.
         e = {"ts": int(ts * 1000) / 1000, "layer": layer, "source": source, **L.entry(sig), "detail": detail, "kind": kind,
              "ip": ("internal" if internal else mask_ip(ip)) if ip else "", "geo": geo, "cc": (cc or "")[:2].upper(),
-             "outcome": outcome, "src": src or (self.who(ip) if ip else "")}
+             "outcome": outcome, "src": src or (self.who(ip) if ip else ""), "seen": int(self.now * 10) / 10}
         if kind == "attack" and e["severity"] == "info":       # an informational line is an event, never an attack
             e["kind"] = "event"
         e["tactic"] = tactic(e["mitre"])
@@ -1046,6 +1046,13 @@ class Collector:
                             "sig_ids": sorted({e["sig"] for e in ch}),
                             "outcomes": dict(outcomes), "status": "needs review" if got_through else "contained",
                             "stages": [st for st in STAGES if st in reached or (st == "identify")],
+                            # How fast the SOC worked it: seconds from the first event to when the SOC had it, and
+                            # (when it happened) to the first event that removed the source.
+                            # (A lag over 15 minutes means the collector was catching up on a backlog, e.g. after a
+                            # restart: not a detection time, so it's left out.)
+                            "ttd": (lambda lag: round(lag, 1) if 0 <= lag <= 900 else None)(first.get("seen", first["ts"]) - first["ts"]),
+                            "seen": first.get("seen", first["ts"]),
+                            "tt_eradicate": next((round(e["ts"] - first["ts"]) for e in ch if e.get("stage") == "eradicate"), None),
                             "_events": ch})
         # Recover: the service was reset, patched or restarted after the incident ended.
         recoveries = [e["ts"] for e in events if e.get("stage") == "recover"]
@@ -1129,6 +1136,8 @@ class Collector:
                 continue
             notes[key] = note or {**self._facts_note(inc), "count": inc["count"]}
             notes[key]["count"] = inc["count"]
+            if note:
+                notes[key]["at"] = int(self.now)              # when Albert's (AI) note landed: time to triage
             notes[key]["announced"] = inc["count"] if grown else (old or {}).get("announced", inc["count"])
             if not note and grown and not pending:
                 self.alog("facts", notes[key]["assessment"], inc=key)
@@ -1365,7 +1374,8 @@ Write a short triage note as JSON only:
 Plain English, calm, no hype, no exclamation marks."""
 
 
-AGGREGATES = ("incidents", "timeline", "countries", "top_techniques", "top_owasp", "top_mitre", "ai_techniques", "ai_owasp",
+AI_INJECTION_SIGS = {"AI-001", "AI-002", "AI-003", "AI-004", "AI-005", "AI-006", "AI-007", "AI-008", "AI-009", "AI-012"}
+AGGREGATES = ("ai_kpi", "incidents", "timeline", "countries", "top_techniques", "top_owasp", "top_mitre", "ai_techniques", "ai_owasp",
               "by_severity", "by_layer", "by_stage")
 
 
@@ -1382,7 +1392,20 @@ def build_feed(public: list, incs: list, notes: dict, now: float, health: dict) 
     attack_cc = Counter(e["cc"] for e in attacks if e["cc"])
     visitors = {e["src"] for e in public if e["kind"] == "visitor"}
     sources = {e["src"] for e in attacks if e["src"] and not e["src"].startswith("s:")}
-    strip = lambda e: {k: v for k, v in e.items() if k not in ("src", "why")}
+    strip = lambda e: {k: v for k, v in e.items() if k not in ("src", "why", "seen")}
+    sig = Counter(e["sig"] for e in public)
+    ai_notes = sum(1 for n in notes.values() if n.get("ai"))
+    rejected = sig.get("ALB-001", 0) + sig.get("ALB-002", 0)
+    ttds = sorted(i["ttd"] for i in incs if i.get("ttd") is not None)
+    # The SOC-for-AI scorecard: what the AI's own defenses did in the last 24 hours, and how the AI analyst did.
+    ai_kpi = {"injections_blocked": sum(n for s, n in sig.items() if s in AI_INJECTION_SIGS),
+              "outputs_masked": sig.get("AI-010", 0), "citations_removed": sig.get("AI-011", 0),
+              "spend_guardrails": sig.get("AI-020", 0) + sig.get("AI-021", 0) + sig.get("AI-022", 0),
+              "ai_hunting": sum(n for s, n in sig.items() if s.startswith("AIX-")),
+              "answers_passed": sig.get("AI-040", 0),
+              "albert_notes": ai_notes, "albert_rejected": rejected,
+              "albert_pass_pct": round(100 * ai_notes / (ai_notes + rejected)) if ai_notes + rejected else None,
+              "median_ttd": ttds[len(ttds) // 2] if ttds else None}
     return {
         "published": now, "delay_seconds": DELAY, "window_hours": KEEP // 3600,
         "newest_event": public[-1]["ts"] if public else None,
@@ -1401,8 +1424,12 @@ def build_feed(public: list, incs: list, notes: dict, now: float, health: dict) 
         "ai_owasp": [{"name": n, "count": c} for n, c in Counter(e["owasp"] for e in attacks if e["layer"] == "ai" and e["owasp"]).most_common(8)],
         "countries": [{"cc": c, "events": n, "attacks": attack_cc.get(c, 0)} for c, n in countries.most_common(40)],
         "timeline": timeline,
-        "incidents": [{**{k: v for k, v in i.items() if k != "_events"}, "note": {k: v for k, v in notes.get(i["id"], {}).items() if k != "count"}}
+        "incidents": [{**{k: v for k, v in i.items() if k != "_events"}, "note": {k: v for k, v in notes.get(i["id"], {}).items() if k != "count"},
+                       # Time to triage: from when the SOC had the incident's first event to Albert's note.
+                       "tt_triage": (round(notes[i["id"]]["at"] - max(i["opened"], i.get("seen", i["opened"])))
+                                     if notes.get(i["id"], {}).get("at") else None)}
                       for i in incs],
+        "ai_kpi": ai_kpi,
         "sources": health,
     }
 

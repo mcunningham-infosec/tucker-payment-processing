@@ -23,7 +23,7 @@
   <meta property="og:url" content="https://tuckerpaymentprocessing.com/soc.html">
   <link rel="stylesheet" href="assets/site.css?v=20261127e">
   <link rel="stylesheet" href="assets/chat.css?v=20261127e">
-  <link rel="stylesheet" href="assets/soc.css?v=20261205n">
+  <link rel="stylesheet" href="assets/soc.css?v=20261205p">
 </head>
 <body class="soc-page">
   <!-- Intro: how data flows into the SOC for AI. Drawn by assets/soc.js; skipped with the button or Esc. -->
@@ -121,6 +121,7 @@
     <div class="grid two ai-row">
       <section class="card ai-card" aria-labelledby="ai-h">
         <div class="card-h"><h3 id="ai-h"><span class="pill ai">AI</span> The AI feed: guardrails and outputs</h3><span class="hint">the headline feed of a SOC for AI</span></div>
+        <div id="ai-kpis" class="ai-kpis" aria-label="SOC for AI scorecard, last 24 hours"></div>
         <div class="ai-split">
           <div>
             <h4>Guardrail and output-check verdicts</h4>
@@ -129,8 +130,8 @@
           <div>
             <h4>AI attack techniques seen</h4>
             <div id="ai-tech" class="bars"></div>
-            <h4>OWASP Top 10 for LLM Applications 2026</h4>
-            <div id="ai-owasp" class="bars"></div>
+            <h4>OWASP Top 10 for LLM Applications 2026 <span class="hint">click a box to filter the verdicts</span></h4>
+            <div id="ai-owasp" class="heat" role="group" aria-label="OWASP LLM Top 10 heat map"></div>
           </div>
         </div>
       </section>
@@ -188,7 +189,7 @@
     </div>
 
     <section class="card" aria-labelledby="lib-h">
-      <div class="card-h"><h3 id="lib-h">Attack library</h3><span class="hint">the named signatures each log type is matched against</span></div>
+      <div class="card-h"><h3 id="lib-h">Attack library</h3><span class="hint" id="lib-badge">the named signatures each log type is matched against</span></div>
       <div class="lib-tabs" id="lib-tabs" role="tablist" aria-label="Log types"></div>
       <div id="lib-body" class="lib-body"></div>
     </section>
@@ -207,6 +208,6 @@
   </main>
   </div>
   <footer>Tucker Payment Processing is a fictional company created as a technology demonstration. It does not process real payments. All data is fictional; the attacks and visitors on this page are real. <span class="copyright">&copy; 2026 Michael Cunningham, <a href="https://rootcauseassociates.com" target="_blank" rel="noopener noreferrer">Root Cause Associates</a>. All rights reserved. <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">License</a></span></footer>
-  <script src="assets/soc.js?v=20261205n" defer></script>
+  <script src="assets/soc.js?v=20261205p" defer></script>
 </body>
 </html>
