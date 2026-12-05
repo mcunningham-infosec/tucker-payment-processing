@@ -424,6 +424,7 @@ def test_a_burst_of_incidents_never_stalls_collection(tmp_path, monkeypatch):
         model = "slow"
         def generate(self, *a):
             time.sleep(3)
+            return ModelTurn(text="{}")
     t0 = time.time()
     feed = c.run(sources=False, llm=Slow())
     assert time.time() - t0 < 2.5                          # one call, abandoned at the timeout
@@ -435,3 +436,17 @@ def test_a_burst_of_incidents_never_stalls_collection(tmp_path, monkeypatch):
     c.now += 20
     c.run(sources=False, llm=Slow())
     assert sum(1 for x in c.state["albert_log"] if x["kind"] == "pickup") == pickups   # no re-announcing every pass
+
+
+def test_scanner_speed_folds_repeats_but_keeps_every_line(col):
+    """A scan of thousands of requests becomes a handful of events a minute, with counts; nothing is lost."""
+    lines = [access("185.220.101.9", p, now=col.now, ago=50 - (i % 40) * 1.0)
+             for i, p in enumerate(["/.env", "/wp-login.php", "/.git/config", "/shell.php?cmd=id"] * 500)]
+    col.web_access(lines)
+    attacks = [e for e in col.new if e["src"] == col.who("185.220.101.9")]
+    assert len(attacks) <= collect.FOLD_SOURCE + 5            # 2,000 requests -> a few dozen events at most
+    ev = col.state["evidence"][col.who("185.220.101.9")]
+    assert ev["requests"] == 2000 and ev["attacks"] == 2000    # the evidence counts every request
+    later = [access("185.220.101.9", "/.env", now=col.now + 120, ago=0)]
+    col.web_access(later)
+    assert "more like this" in col.new[-1]["detail"] or "more like this" in col.new[-2]["detail"]
