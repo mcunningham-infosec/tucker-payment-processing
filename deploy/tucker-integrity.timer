@@ -1,0 +1,12 @@
+# Every 5 minutes, starting 5 minutes after boot. A difference must show on two runs in a row to count.
+# Tucker Payment Processing by Michael Cunningham. (c) 2026. Built with AI-assisted development.
+[Unit]
+Description=Tucker Payment Processing file integrity check, every 5 minutes
+
+[Timer]
+OnBootSec=5min
+OnUnitActiveSec=5min
+AccuracySec=30s
+
+[Install]
+WantedBy=timers.target

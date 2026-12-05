@@ -63,6 +63,8 @@ JOURNAL = [  # (identifier, message, expected signature)
     ("systemd", "Failed to write journal: No space left on device", "SYS-009"),
     ("kernel", 'audit: type=1400 apparmor="DENIED" operation="open" profile="x"', "SYS-010"),
     ("systemd", "Created symlink /etc/systemd/system/multi-user.target.wants/evil.service", "SYS-011"),
+    ("tucker-integrity", "INTEGRITY OK: 150 site files and 300 app files vs commit abc1234 (main); matches GitHub", "SYS-012"),
+    ("tucker-integrity", "INTEGRITY MISMATCH (confirmed, alert-only): 1 difference(s): web root: about.html differs", "SYS-013"),
     ("kernel", "[UFW BLOCK] IN=ens4 OUT= SRC=91.1.2.3 DST=10.0.0.2 PROTO=TCP SPT=1 DPT=23", "NET-001"),
     ("kernel", "TCP: request_sock_TCP: Possible SYN flooding on port 443. Sending cookies.", "NET-004"),
     ("kernel", "nf_conntrack: nf_conntrack: table full, dropping packet", "NET-005"),

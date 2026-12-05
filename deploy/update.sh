@@ -5,6 +5,10 @@
 # Tucker Payment Processing by Michael Cunningham. (c) 2026. Built with AI-assisted development.
 set -euo pipefail
 cd /opt/tucker
+# While this runs, the on-server integrity check stands down (files are half-copied); it also waits 2 minutes after.
+mkdir -p /var/lib/tucker-deploy
+touch /run/tucker-deploy.lock
+trap 'rm -f /run/tucker-deploy.lock; date +%s > /var/lib/tucker-deploy/last' EXIT
 
 /opt/tucker-venv/bin/pip install -q -r requirements.txt            # pinned Python dependencies
 cp -r site/. /var/www/html/                                         # the static site
@@ -38,7 +42,7 @@ cp deploy/logrotate-apache2 /etc/logrotate.d/apache2                # web logs k
 cp deploy/sshd-hardening.conf /etc/ssh/sshd_config.d/50-tucker-hardening.conf
 if sshd -t; then systemctl reload ssh; else rm -f /etc/ssh/sshd_config.d/50-tucker-hardening.conf; echo "sshd config test FAILED: hardening not applied"; fi
 cp deploy/tucker-reset.service deploy/tucker-reset.timer deploy/tucker-report.service deploy/tucker-report.timer \
-   deploy/tucker-soc.service /etc/systemd/system/
+   deploy/tucker-soc.service deploy/tucker-integrity.service deploy/tucker-integrity.timer /etc/systemd/system/
 # The SOC collector's limits follow the machine: the unit's defaults fit the 1 GB e2-micro (staging); a bigger server
 # (production on e2-medium, 4 GB) gets more room so it keeps up with scanners at full speed. Re-checked every deploy.
 mkdir -p /etc/systemd/system/tucker-soc.service.d
@@ -50,7 +54,7 @@ else
 fi
 systemctl daemon-reload
 systemctl enable tucker-soc >/dev/null                             # SOC for AI collector (started/restarted with the app below)
-systemctl enable --now tucker-reset.timer tucker-report.timer >/dev/null
+systemctl enable --now tucker-reset.timer tucker-report.timer tucker-integrity.timer >/dev/null
 if [ -e /etc/tucker/STAGING ]; then                                 # staging server: no owner report emails
   systemctl disable --now tucker-report.timer >/dev/null 2>&1 || true
 fi

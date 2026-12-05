@@ -804,7 +804,7 @@ class Collector:
     JOURNAL_MATCH = ["SYSLOG_IDENTIFIER=sshd", "SYSLOG_IDENTIFIER=sshd-session", "SYSLOG_IDENTIFIER=sudo",
                      "SYSLOG_IDENTIFIER=su", "SYSLOG_IDENTIFIER=useradd", "SYSLOG_IDENTIFIER=usermod", "SYSLOG_IDENTIFIER=groupadd",
                      "SYSLOG_IDENTIFIER=passwd", "SYSLOG_IDENTIFIER=chpasswd",
-                     "SYSLOG_IDENTIFIER=systemd", "+", "_TRANSPORT=kernel"]
+                     "SYSLOG_IDENTIFIER=systemd", "SYSLOG_IDENTIFIER=tucker-integrity", "+", "_TRANSPORT=kernel"]
 
     def _journal_stream(self) -> list:
         """Streaming mode (the service): one long-running `journalctl --follow`, read without blocking, so each journal
@@ -933,6 +933,8 @@ class Collector:
                        "SYS-005": "Demo data and event log reset", "SYS-006": "Kernel booted",
                        "SYS-007": "A program crashed", "SYS-008": "Kernel error", "SYS-009": "Disk full",
                        "SYS-010": "AppArmor blocked an action", "SYS-011": "New systemd service installed",
+                       "SYS-012": "File integrity check: the site and app code match the deployed commit",
+                       "SYS-013": "File integrity check: files differ from the deployed commit (alert-only)",
                        "NET-004": "Flood of half-open connections: SYN cookies switched on",
                        "NET-005": "Connection table full: packets dropped"}.get(sig.id, sig.name)
                 self.emit(ts, "network" if sig.id.startswith("NET") else "system", "Linux kernel" if ident == "kernel" else "Linux / systemd",

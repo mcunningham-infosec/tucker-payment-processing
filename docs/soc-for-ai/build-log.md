@@ -518,3 +518,14 @@ grey-on-dark text, and found:
   exact (not every signature has a MITRE or OWASP mapping; the collector has its own user; chat text is never published).
 
 The reviewer's feature ideas are in [todo.md](todo.md); the owner put the two it rated highest on hold.
+
+## The on-server integrity check (Dec 5)
+
+The About page had promised a second tamper check on the server itself; it now exists, in alert-only mode
+(deploy/integrity-check.py, run by tucker-integrity.timer every 5 minutes). It reads, never writes: every file in the
+web root against the repo's site/ folder, every tracked file of the app against the deployed commit, any file the
+deploy didn't put in the web root or in app/, deploy/ or policies/, and whether the deployed commit is on GitHub's
+branch. A difference must show on two runs in a row; update.sh holds a lock while it copies files and the check waits two
+minutes after; GitHub being unreachable is reported, never counted. Results go to the journal as tucker-integrity, where
+the SOC for AI shows them: "File integrity check passed" (hourly, on recovery) and "File integrity mismatch" (critical).
+Taking the site offline on a confirmed difference is the next step, once it has run clean for a while.
