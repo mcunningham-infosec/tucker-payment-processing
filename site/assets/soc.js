@@ -336,7 +336,7 @@
   }
 
   var KIND_LABEL = { pickup: "picked up", lookup: "looked up", thought: "thinking", assessment: "assessment", next_step: "next step",
-                     proposal: "proposal", guardrail: "guardrail", fallback: "fallback", facts: "facts", skip: "skipped", watch: "watching" };
+                     proposal: "proposal", decision: "human decision", guardrail: "guardrail", fallback: "fallback", facts: "facts", skip: "skipped", watch: "watching" };
   function albertItem(x) {
     var li = el("li", "k-" + x.kind + " new");
     li.appendChild(el("time", null, hms(x.ts)));
@@ -346,7 +346,18 @@
     return li;
   }
 
-  function lightIR(stages) {
+  var STAGE_WHY = { eradicate: "Eradicate stays dim until a source is actually removed: a fail2ban ban, Cipher's block rule, or a Cloudflare block the owner approves.",
+                    recover: "Recover lights once the site is reset, patched or restarted after the incident.",
+                    contain: "Contain lights when a defense stopped the attack or it hit nothing usable." };
+  function lightIR(stages, title) {
+    var note = $("ir-note");
+    if (note) {
+      if (!stages) note.textContent = "No incident right now: the key shows the four stages events are colored by.";
+      else {
+        var dim = ["contain", "eradicate", "recover"].filter(function (s) { return stages.indexOf(s) < 0; });
+        note.textContent = "Lit: the stages reached by \u201c" + title + "\u201d. " + dim.map(function (s) { return STAGE_WHY[s]; }).join(" ");
+      }
+    }
     var steps = document.querySelectorAll("#ir .ir-step");
     for (var i = 0; i < steps.length; i++) {
       var k = steps[i].classList[1];
@@ -390,7 +401,22 @@
         c.appendChild(note);
       }
       box.appendChild(c);
-      if (n === 0) lightIR(i.stages);
+      if (n === 0) lightIR(i.stages, i.title);
+    });
+  }
+
+  var STATUS_TEXT = { proposed: "awaiting the owner", approved: "approved, applying", active: "blocked at Cloudflare",
+                      denied: "owner said no", lift_requested: "lifting", removed: "lifted", expired: "expired", failed: "failed" };
+  function responses(list) {
+    var box = $("responses"), ol = $("resp-list");
+    if (!box) return;
+    box.hidden = !list.length;
+    ol.textContent = "";
+    list.slice(0, 6).forEach(function (a) {
+      var li = el("li");
+      li.appendChild(el("span", "st " + a.status, STATUS_TEXT[a.status] || a.status));
+      li.appendChild(document.createTextNode("#" + a.id + " block " + a.target + " \u00b7 " + hm(a.created) + " ET"));
+      ol.appendChild(li);
     });
   }
 
@@ -477,6 +503,7 @@
     mapDots(f.countries);
     var incKey = JSON.stringify((f.incidents || []).map(function (i) { return [i.id, i.count, i.note && i.note.assessment]; }));
     if (incKey !== S.lastInc) { S.lastInc = incKey; incidents(f.incidents); }
+    responses(f.actions || []);
 
     var evs = (f.events || []).filter(function (e) { if (S.seen[e.id]) return false; S.seen[e.id] = 1; return true; });
     evs.sort(function (a, b) { return a.ts - b.ts; });

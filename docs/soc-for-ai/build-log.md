@@ -220,3 +220,32 @@ on the server's real location (Google Cloud, South Carolina).
   They caught two bugs on day one. The site's own `/assets/vendor/` folder matched the PHP-exploit signature (now
   `/vendor/phpunit` only). And on a severity tie the broad first-generation pattern beat the specific one ("command
   injection" instead of "Exchange ProxyShell"); the more specific signature now wins ties.
+
+### Response approvals: Albert proposes, a human decides (Michael's design)
+Michael: "How do I approve a block or action from Albert? Perhaps a Google-login-locked admin page with 2FA?" and "I need
+real details if I am going to be asked to block something... each block request should come with all the evidence that
+supports a block."
+- **Evidence.** The collector keeps a private evidence file on every source that attacks: full IP, network owner (ASN and
+  reverse DNS), Cloudflare's location (city included, owner-only), first and last seen, request and status counts, user
+  agents, pages it viewed like a real browser, and its raw unmasked log lines. Every source also gets a tiny counter,
+  so if a visitor browses first and attacks later, the evidence shows both. (Tests caught that gap on the first run.)
+- **Proposal.** When Albert recommends a block, code decides whether it may be filed: public addresses only, never
+  Cloudflare's ranges, Google's IAP range, the server itself or Cipher, and never twice. Each proposal in
+  `ops.soc_actions` carries the full evidence pack: the case for blocking (attack count, techniques, severity, kill
+  chain, whether anything got through) beside the reasons to hold back (real-browser page views, a mobile or shared
+  network), every technique with its plain-English meaning and OWASP/MITRE mapping, Albert's reasoning, every event,
+  the raw lines, and one-click AbuseIPDB / GreyNoise / Shodan / VirusTotal lookups.
+- **Decision.** `/soc-admin.html` and `/api/soc/admin/*` sit behind Cloudflare Access (Google login with the owner's 2FA,
+  owner's email only). The app also verifies Cloudflare's signed login token on every request: RS256 signature against
+  the team's published keys, audience, issuer, expiry and email. Changes need a same-origin JSON request. Tests cover
+  forged, expired, wrong-audience, wrong-team, wrong-algorithm and wrong-email tokens.
+- **Action.** The web app only records the decision. The collector carries it out with a block-only Cloudflare token
+  (Zone > Firewall Services > Edit) that lives in a file only the collector reads. Blocks expire after 7 days; the
+  owner can lift one early. With no token, an approval fails safely and says why.
+- **Visible.** Each step is a SOC event: approved (`ADM-001`), denied (`ADM-002`), blocked at Cloudflare (`ADM-003`,
+  Eradicate, filed on the attacker's incident so its lifecycle strip lights up), lifted or expired (`ADM-004`, Recover).
+  The public page shows a "Response actions" list with masked addresses and statuses only. Albert's log records
+  each human decision on his proposals.
+- **The dimmed Eradicate question.** Michael asked why Eradicate was dim. It was right (public web attackers are
+  contained, not removed) but unexplained. A caption under the lifecycle graphic now names the incident it shows and
+  says what would light each dim stage.

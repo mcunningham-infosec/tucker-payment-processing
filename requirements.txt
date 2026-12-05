@@ -5,7 +5,8 @@ uvicorn==0.54.0
 psycopg[binary]==3.3.9
 google-genai==3.6.1
 pydantic>=2,<3
-dnspython==2.9.2      # daily report: who owns a visitor's network (public ASN registry via DNS)
+dnspython==2.9.2
+PyJWT==2.15.0         # SOC admin: verifies Cloudflare Access login tokens (RS256 via cryptography, already installed with google-genai)      # daily report: who owns a visitor's network (public ASN registry via DNS)
 # tests
 pytest
 httpx

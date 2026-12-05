@@ -1,0 +1,138 @@
+"""
+admin.py - the owner's SOC admin API: review Albert's block proposals with their evidence, approve or deny, lift blocks.
+
+  GET  /api/soc/admin/me                      who is signed in
+  GET  /api/soc/admin/actions                 open proposals (with full evidence), active blocks, recent history
+  POST /api/soc/admin/actions/{id}/approve    {"note": "..."}  proposed -> approved (the collector then blocks it)
+  POST /api/soc/admin/actions/{id}/deny       {"note": "..."}  proposed -> denied
+  POST /api/soc/admin/actions/{id}/lift       active -> lift_requested (the collector removes the block)
+
+Two locks, both required:
+  1. Cloudflare Access in front of /soc-admin.html and /api/soc/admin/*: Google login (with the owner's 2FA), owner's
+     email only. Nobody else gets a request through to the server.
+  2. This code checks Cloudflare's signed login token (the Cf-Access-Jwt-Assertion header) on every request: RS256
+     signature against the team's published keys, the application's audience tag, the issuer, the expiry and the
+     owner's email. So even a mistake in the Cloudflare setup can't open this API.
+Changes also require a same-origin request with a JSON body (no cross-site form posts).
+The web app never touches Cloudflare: it only records the owner's decision. The collector carries it out.
+
+Settings (in /etc/tucker/tucker.env): SOC_ADMIN_EMAILS (comma list), CF_ACCESS_TEAM (e.g. red-dust-2447),
+CF_ACCESS_AUD (comma list of Access application audience tags).
+
+Tucker Payment Processing by Michael Cunningham. (c) 2026. Built with AI-assisted development.
+"""
+import os
+import time
+
+from fastapi import APIRouter, HTTPException, Request
+from pydantic import BaseModel
+
+from .. import db
+
+router = APIRouter()
+_jwks = {"client": None, "team": None}
+
+
+def _settings():
+    emails = {e.strip().lower() for e in os.environ.get("SOC_ADMIN_EMAILS", "").split(",") if e.strip()}
+    auds = [a.strip() for a in os.environ.get("CF_ACCESS_AUD", "").split(",") if a.strip()]
+    return emails, os.environ.get("CF_ACCESS_TEAM", "").strip(), auds
+
+
+def verify(token: str, key_lookup=None) -> str:
+    """The signed-in owner's email, or raise 403. key_lookup(token) -> signing key (tests pass their own)."""
+    import jwt
+    emails, team, auds = _settings()
+    if not (emails and team and auds):
+        raise HTTPException(403, "Admin is not configured on this server.")
+    if not token:
+        raise HTTPException(403, "Sign in through Cloudflare Access.")
+    issuer = f"https://{team}.cloudflareaccess.com"
+    try:
+        if key_lookup is None:
+            if _jwks["client"] is None or _jwks["team"] != team:
+                _jwks["client"], _jwks["team"] = jwt.PyJWKClient(f"{issuer}/cdn-cgi/access/certs", cache_keys=True, lifespan=3600), team
+            key = _jwks["client"].get_signing_key_from_jwt(token).key
+        else:
+            key = key_lookup(token)
+        claims = jwt.decode(token, key, algorithms=["RS256"], audience=auds, issuer=issuer,
+                            options={"require": ["exp", "iat", "aud", "iss"]})
+    except Exception:       # noqa: BLE001 - any failure is the same answer
+        raise HTTPException(403, "Your sign-in could not be verified.") from None
+    email = str(claims.get("email", "")).lower()
+    if email not in emails:
+        raise HTTPException(403, "This account is not allowed here.")
+    return email
+
+
+def owner(request: Request) -> str:
+    return verify(request.headers.get("Cf-Access-Jwt-Assertion", ""))
+
+
+def _same_origin(request: Request):
+    origin = request.headers.get("origin", "")
+    host = request.headers.get("host", "")
+    if not origin or origin.split("://", 1)[-1] != host:
+        raise HTTPException(403, "Cross-site request refused.")
+
+
+class Decision(BaseModel):
+    note: str = ""
+
+
+def _row(r: dict, full: bool) -> dict:
+    out = {k: (v.timestamp() if hasattr(v, "timestamp") else v) for k, v in r.items() if k != "evidence" or full}
+    return out
+
+
+@router.get("/api/soc/admin/me")
+def me(request: Request):
+    return {"email": owner(request)}
+
+
+@router.get("/api/soc/admin/actions")
+def list_actions(request: Request):
+    owner(request)
+    with db.connect() as c:
+        open_ = c.execute("SELECT * FROM ops.soc_actions WHERE status = 'proposed' ORDER BY id DESC").fetchall()
+        active = c.execute("SELECT * FROM ops.soc_actions WHERE status IN ('approved', 'active', 'lift_requested') "
+                           "ORDER BY id DESC").fetchall()
+        history = c.execute("SELECT * FROM ops.soc_actions WHERE status IN ('denied', 'removed', 'expired', 'failed') "
+                            "ORDER BY id DESC LIMIT 50").fetchall()
+    return {"proposed": [_row(r, True) for r in open_], "active": [_row(r, True) for r in active],
+            "history": [_row(r, False) for r in history], "now": time.time()}
+
+
+def _decide(request: Request, action_id: int, frm: tuple, to: str, note: str):
+    who = owner(request)
+    _same_origin(request)
+    with db.connect() as c:
+        row = c.execute("UPDATE ops.soc_actions SET status = %s, decided_by = %s, decided_at = now(), decision_note = %s "
+                        "WHERE id = %s AND status = ANY(%s) RETURNING id, status",
+                        (to, who, (note or "")[:300], action_id, list(frm))).fetchone()
+    if not row:
+        raise HTTPException(409, "That action isn't waiting for this decision any more.")
+    return {"ok": True, "id": row["id"], "status": row["status"]}
+
+
+@router.post("/api/soc/admin/actions/{action_id}/approve")
+def approve(action_id: int, body: Decision, request: Request):
+    return _decide(request, action_id, ("proposed",), "approved", body.note)
+
+
+@router.post("/api/soc/admin/actions/{action_id}/deny")
+def deny(action_id: int, body: Decision, request: Request):
+    return _decide(request, action_id, ("proposed",), "denied", body.note)
+
+
+@router.post("/api/soc/admin/actions/{action_id}/lift")
+def lift(action_id: int, body: Decision, request: Request):
+    who = owner(request)
+    _same_origin(request)
+    with db.connect() as c:
+        row = c.execute("UPDATE ops.soc_actions SET status = 'lift_requested', decision_note = COALESCE(decision_note, '') || %s "
+                        "WHERE id = %s AND status = 'active' RETURNING id",
+                        (f" | lifted by {who}: {(body.note or '')[:200]}", action_id)).fetchone()
+    if not row:
+        raise HTTPException(409, "That block isn't active.")
+    return {"ok": True, "id": row["id"], "status": "lift_requested"}

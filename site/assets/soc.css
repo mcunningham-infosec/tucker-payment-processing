@@ -135,6 +135,13 @@
 .ir-step.lit .ir-ico { box-shadow:0 0 0 3px rgba(255,255,255,.15), 0 0 18px currentColor; }
 .ir-step.dim { opacity:.35; }
 .ir-arrow { color:#fff; font-size:1rem; flex:none; }
+.ir-note { margin:-4px 0 10px; font-size:.78rem; }
+.responses { margin:0 0 10px; padding:8px 10px; border:1px solid var(--s-line); border-radius:10px; background:#071127; }
+.responses h4 { margin:0 0 6px; }
+.resp-list { list-style:none; margin:0; padding:0; font:.78rem var(--mono); }
+.resp-list li { padding:3px 0; } .resp-list .st { font-weight:800; text-transform:uppercase; margin-right:6px; }
+.resp-list .proposed { color:var(--contain); } .resp-list .active, .resp-list .approved { color:var(--eradicate); }
+.resp-list .denied, .resp-list .removed, .resp-list .expired { color:var(--recover); } .resp-list .failed { color:var(--sev-high); }
 .albert-log { list-style:none; margin:0; padding:0; max-height:420px; overflow:auto; font-size:.82rem; }
 .albert-log li { padding:6px 8px 6px 10px; border-left:2px solid var(--s-line); margin-bottom:4px; }
 .albert-log li.new { animation:slidein .6s ease-out; }

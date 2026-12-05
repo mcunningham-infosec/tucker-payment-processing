@@ -758,6 +758,23 @@ SYSTEM += _sigs(
 )
 
 
+# ---------------------------------------------------------------- Response actions: Albert proposes, a human decides
+ADMIN_EVENTS = {
+    "approved": dict(id="ADM-001", name="Owner approved Albert's block proposal", severity="medium",
+                     why="A human reviewed the evidence and approved the block. Albert can only propose."),
+    "denied": dict(id="ADM-002", name="Owner denied Albert's block proposal", severity="info",
+                   why="A human reviewed the evidence and decided not to block."),
+    "blocked": dict(id="ADM-003", name="Source blocked at Cloudflare (approved by the owner)", severity="high",
+                    owasp="", mitre=("T1595 Active Scanning",),
+                    why="Eradicate: the attacker's address is blocked at Cloudflare's edge for 7 days, so nothing from it "
+                        "reaches the site."),
+    "lifted": dict(id="ADM-004", name="Block lifted", severity="info",
+                   why="Recover: the block ended (it expired, or the owner lifted it early) and the source is watched again."),
+    "failed": dict(id="ADM-005", name="Block could not be applied", severity="medium",
+                   why="The approved block failed at Cloudflare; the admin page shows why."),
+}
+
+
 UA_ATTACKS = {"WEB-110"}
 # When several signatures match at the same severity, the more specific one wins: named exploits and v2 families
 # come later in WEB than the broad first-generation patterns, so later = more specific.
@@ -798,5 +815,6 @@ def catalog() -> dict:
            "auth": [entry(s) for s in AUTH], "network": [entry(s) for s in NETWORK],
            "database": [entry(s) for s in DATABASE], "system": [entry(s) for s in SYSTEM],
            "dns": [entry(v) for v in DNS.values()],
+           "response": [entry(v) for v in ADMIN_EVENTS.values()],
            "edge": list({e["id"]: entry(e) for e in list(EDGE.values()) + [EDGE_OTHER]}.values())}
     return out
