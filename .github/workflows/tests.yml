@@ -22,6 +22,7 @@ jobs:
     env:
       DATABASE_URL: postgresql://tucker_app@localhost:5432/tucker
       STORE_DATABASE_URL: postgresql://tucker_store@localhost:5432/tucker
+      SOC_DATABASE_URL: postgresql://tucker_soc@localhost:5432/tucker
       ADMIN_DATABASE_URL: postgresql://postgres@localhost:5432/tucker
     steps:
       - uses: actions/checkout@v4
