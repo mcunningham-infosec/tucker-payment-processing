@@ -56,6 +56,8 @@ ALBERT_PER_HOUR = int(os.environ.get("SOC_ALBERT_PER_HOUR", "12"))
 ALBERT_PER_DAY = int(os.environ.get("SOC_ALBERT_PER_DAY", "120"))
 ALBERT_PER_PASS = 1            # at most one AI call per 15-second pass: a burst of incidents never stalls collection
 ALBERT_TIMEOUT = float(os.environ.get("SOC_ALBERT_TIMEOUT", "20"))
+FOLD_BURST, FOLD_WINDOW = 3, 60.0     # per source and technique: 3 events a minute, the rest folded into a count
+FOLD_SOURCE = 25                      # per source, all techniques: 25 events a minute
 POLL = float(os.environ.get("SOC_POLL_SECONDS", "0.5"))     # how often log files are checked for new lines
 KEEP = 24 * 3600
 MAX_EVENTS = 6000                     # kept in the private state (24 hours)
@@ -247,6 +249,22 @@ class Collector:
         self.state["albert_log"].append({"ts": round(self.now, 1), "kind": kind, "text": safe(text, 400), "ai": ai, "inc": inc})
         self.state["albert_log"] = [x for x in self.state["albert_log"] if self.now - x["ts"] <= KEEP][-300:]
 
+    def fold(self, key: str, ts: float, burst: int = FOLD_BURST, window: float = FOLD_WINDOW):
+        """Scanner speed: the first few hits of the same technique from the same source in a minute become events;
+        the rest are counted and folded into the next event ("+340 more like this"). Every raw line still reaches the
+        log wall and the evidence file. Returns (emit?, folded_count_to_report)."""
+        f = self.state.setdefault("fold", {})
+        w = f.get(key)
+        if w is None or ts - w[0] > window:
+            folded = w[2] if w else 0
+            f[key] = [ts, 1, 0]
+            return True, folded
+        w[1] += 1
+        if w[1] <= burst:
+            return True, 0
+        w[2] += 1
+        return False, 0
+
     def once(self, key: str, every: float) -> bool:
         """True at most once per `every` seconds for this key (dedupes repeated visitor and info events)."""
         last = self.state["fired"].get(key, 0)
@@ -348,8 +366,15 @@ class Collector:
                              attack=sig is not None, where=(safe(m["city"] or "", 40), safe(m["reg"] or "", 40), safe(m["cc"] or "", 4)))
             if sig is not None:
                 s = L.entry(sig)
+                go_all, folded_all = self.fold(f"{src}|*", ts, burst=FOLD_SOURCE)     # a whole scan: 25 events a minute
+                go, folded = self.fold(f"{src}|{s['id']}", ts) if go_all else (False, 0)
+                if not go:
+                    continue
+                folded += folded_all
                 layer = "ai" if sig in ai_hits else "network" if tactic(s["mitre"]) == "Reconnaissance" else "app"
                 det = f"{method} {safe(path)} -> {status} {outcome}"
+                if folded:
+                    det += f" | +{folded} more like this from the same source in the last minute"
                 if tool is not None and sig is not tool:
                     det += f" | tool: {tool.name.lower()}"
                 self.emit(ts, layer, "Apache web server", sig, det, ip, geo, cc, outcome, src)
@@ -694,7 +719,11 @@ class Collector:
             det = f"{action} at Cloudflare's edge: {r.get('clientRequestHTTPMethodName', '')} {safe(path)}"
             if what is not None:
                 det += f" | tried: {what.name.lower()}"
-            self.emit(ts, "network", "Cloudflare edge", sig, det, ip, cc, cc, "blocked" if held else outcome)
+            go, folded = self.fold(f"{self.who(ip)}|{sig['id']}", ts)
+            if go:
+                if folded:
+                    det += f" | +{folded} more like this in the last minute"
+                self.emit(ts, "network", "Cloudflare edge", sig, det, ip, cc, cc, "blocked" if held else outcome)
             actions.remember(self.state, self.who(ip), ip, ts,
                              safe(f"{when} cloudflare {action} source={source} {ip} {cc} \"{r.get('clientRequestHTTPMethodName', '')} "
                                   f"{path}\" ua=\"{r.get('userAgent', '')}\" ray={r.get('rayName', '')}", 400),
@@ -1106,6 +1135,7 @@ class Collector:
         events.sort(key=lambda e: e["ts"])
         self.state["events"] = events[-MAX_EVENTS:]
         actions.prune(self.state, self.now)
+        self.state["fold"] = {k: v for k, v in self.state.get("fold", {}).items() if self.now - v[0] <= 3 * FOLD_WINDOW}
         cutoff = self.now - DELAY
         for pane, lines in self.newlog.items():
             keep = self.state["logs"].setdefault(pane, []) + lines

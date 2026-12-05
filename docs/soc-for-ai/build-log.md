@@ -302,3 +302,15 @@ Reviewing the limits with that question in mind turned up three real weaknesses,
 A test fires 20 incidents at once at a model that hangs: collection carries on, the critical incident is picked first,
 every incident has a note and nothing is announced twice. Every other limit (events, incidents, log lines, evidence,
 memory, the 150 MB service cap) was already bounded and pruned.
+
+### Scanner speed (Michael: "Albert has to be able to handle scanner speed. We will get hit with scans.")
+- **Benchmark.** 100,000 synthetic scanner requests (Nuclei user agent, every attack in the library plus a wordlist,
+  five sources): the collector reads about 5,500 lines a second. Reading is never the bottleneck, and nothing is
+  dropped: a backlog is read on the next pass.
+- **The real problem was event floods.** 20,000 scanner requests made 4,295 events, enough to wash every other event
+  out of the 24-hour window. Now repeats fold: per source, the first 3 hits of each technique in a minute become events,
+  at most 25 events a minute in total, and the rest are counted into the next event ("+340 more like this from the
+  same source in the last minute"). 100,000 requests now make 140 events. Every raw line still reaches the log wall, and
+  the evidence file counts every request, so a block request shows the true volume.
+- **Albert isn't the bottleneck either.** A scan from one address is one incident and one AI call, however many
+  requests it sends.
