@@ -32,7 +32,8 @@ from . import library as L
 
 FIXED = set(L.SEVERITIES) | {"ai", "app", "system", "network", "contained", "needs review", "unknown",
                              "Reconnaissance", "Initial Access", "Execution", "Credential Access", "Discovery", "Impact",
-                             "Persistence", "Privilege Escalation", "Collection",
+                             "Persistence", "Privilege Escalation", "Collection", "AI Model Access", "Defense Evasion",
+                             "Command and Control", "Exfiltration",
                              "blocked", "refused", "held", "banned", "not found", "static page served (no effect)",
                              "reached the app", "server error", "detected", "challenged", "allowed", "log", "no attack in the request"}
 PLACE = re.compile(r"^[A-Za-z][A-Za-z .,'()-]{0,59}$")
@@ -80,19 +81,23 @@ _UNITS = {w: i for i, w in enumerate("zero one two three four five six seven eig
                                       "fifteen sixteen seventeen eighteen nineteen".split())}
 _TENS = {w: 10 * i for i, w in enumerate("_ _ twenty thirty forty fifty sixty seventy eighty ninety".split()) if w != "_"}
 _SCALES = {"hundred": 100, "thousand": 1000, "million": 1000000}
-_WORDNUM = re.compile(r"\b(?:" + "|".join(sorted(list(_UNITS) + list(_TENS) + list(_SCALES) + ["dozen", "dozens", "a"], key=len, reverse=True))
-                      + r")(?:[\s-]+(?:and[\s-]+)?(?:" + "|".join(sorted(list(_UNITS) + list(_TENS) + list(_SCALES), key=len, reverse=True))
-                      + r"))*\b", re.I)
+_ORD = {"first": 1, "second": 2, "third": 3, "fourth": 4, "fifth": 5, "sixth": 6, "seventh": 7, "eighth": 8, "ninth": 9,
+        "tenth": 10, "eleventh": 11, "twelfth": 12, "thirteenth": 13, "fourteenth": 14, "fifteenth": 15, "sixteenth": 16,
+        "seventeenth": 17, "eighteenth": 18, "nineteenth": 19, "twentieth": 20, "thirtieth": 30, "fortieth": 40,
+        "fiftieth": 50, "sixtieth": 60, "seventieth": 70, "eightieth": 80, "ninetieth": 90, "hundredth": 100, "thousandth": 1000}
+_NUMWORDS = sorted(list(_UNITS) + list(_TENS) + list(_SCALES) + list(_ORD) + ["dozen"], key=len, reverse=True)
+_WORDNUM = re.compile(r"\b(?:an? +(?=(?:hundred|thousand|million|dozen)\b))?(?:" + "|".join(_NUMWORDS) + r")(?:[\s-]+(?:and[\s-]+)?(?:"
+                      + "|".join(_NUMWORDS) + r"))*\b", re.I)
+# Vague quantities that can't be checked against a fact are not allowed either: Albert gives the number or says nothing.
+_VAGUE = re.compile(r"\b(?:dozens|hundreds|thousands|millions)\b|\b\d+(?:\.\d+)? ?(?:k|m|x)\b", re.I)
 
 
 def _word_value(phrase: str):
-    """'nineteen' -> 19, 'two hundred and five' -> 205, 'a dozen' -> 12; None for a lone 'a'."""
+    """'nineteen' -> 19, 'two hundred and five' -> 205, 'a dozen' -> 12, 'nineteenth' -> 19."""
     words = [w for w in re.split(r"[\s-]+", phrase.lower()) if w and w != "and"]
-    if words in (["a"], ["dozens"]):
-        return None
     total = cur = 0
     for w in words:
-        if w == "a":
+        if w in ("a", "an"):
             cur = cur or 1
         elif w == "dozen":
             cur = (cur or 1) * 12
@@ -100,6 +105,9 @@ def _word_value(phrase: str):
             cur += _UNITS[w]
         elif w in _TENS:
             cur += _TENS[w]
+        elif w in _ORD:
+            v = _ORD[w]
+            cur = (cur or 1) * v if v >= 100 else cur + v
         elif w == "hundred":
             cur = (cur or 1) * 100
         else:
@@ -109,12 +117,11 @@ def _word_value(phrase: str):
 
 
 def _numbers(text: str) -> set:
-    """Every number in the text, written as digits or spelled out (Albert can't slip an invented count past as words)."""
-    out = {n.replace(",", "") for n in re.findall(r"\d[\d,]*(?:\.\d+)?", text or "")}
+    """Every count in the text, as digits or spelled out (Albert can't slip an invented count past as words). Digits
+    inside an identifier (T1595, AML.T0051.000, CVE numbers) are names, not counts, and are skipped."""
+    out = {n.replace(",", "") for n in re.findall(r"(?<![A-Za-z0-9.\-])\d[\d,]*(?:\.\d+)?", text or "")}
     for m in _WORDNUM.finditer(text or ""):
-        v = _word_value(m.group(0))
-        if v is not None:
-            out.add(str(v))
+        out.add(str(_word_value(m.group(0))))
     return out
 
 
@@ -156,6 +163,8 @@ def check_output(data, facts: dict) -> tuple:
         if found:
             problems.append("sensitive data in the reply: " + ", ".join(found))
             break
+    if any(_VAGUE.search(t) for t in texts):
+        problems.append("vague quantity (dozens, 9k, 3x): give the number from the facts")
     made_up = sorted({x for t in texts for x in _numbers(t)} - known)
     if made_up:
         problems.append("numbers not in the facts: " + ", ".join(made_up[:4]))

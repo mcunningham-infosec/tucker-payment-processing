@@ -102,11 +102,11 @@
       <p class="muted-line">A live security operations center for this site, with its AI at the center. Real attackers, real visitors, real time.</p>
       <ol class="flow">
         <li><span class="flow-k">Collect</span>A collector follows every log as it's written: the AI's guardrail and output verdicts, Apache, the host firewall and fail2ban, Google Cloud's network firewall, PostgreSQL, SSH and the system journal, plus Cloudflare's edge, DNS and sign-in logs. It runs as its own locked-down user.</li>
-        <li><span class="flow-k">Match</span>Every line is checked against an attack library of 184 named signatures across 13 log types, each mapped to OWASP and MITRE ATT&amp;CK or ATLAS. Every signature is tested to prove it fires.</li>
+        <li><span class="flow-k">Match</span>Every line is checked against an attack library of 184 named signatures across 13 log types, each mapped to OWASP and MITRE ATT&amp;CK or ATLAS where one applies (a few are routine events, like a service restart). Every signature is tested to prove it fires.</li>
         <li><span class="flow-k">Correlate</span>Code groups one source's events into incidents, folds scanner floods into counts and tags each source's network: cloud, Tor or an ordinary internet provider.</li>
         <li class="flow-ai"><span class="flow-k">Albert triages (Google Gemini)</span>He works from what the SOC found, never raw log lines, because attackers write those lines and could aim a prompt injection at him. His input and output are checked like Tucker's.</li>
         <li><span class="flow-k">A human decides</span>Albert can propose a Cloudflare block. Only the owner can approve it, signed in with Google through Cloudflare Access, and every decision is logged.</li>
-        <li><span class="flow-k">Publish, privately</span>Visitor IPs are cut to their first two parts, map dots are rounded to about 100 km, chat text is never read and the owner's own accounts are masked.</li>
+        <li><span class="flow-k">Publish, privately</span>Visitor IPs are cut to their first two parts, map dots are rounded to about 100 km, chat text is never published and the owner's own accounts and network are masked.</li>
       </ol>
       <p class="muted-line">Before it went live, four rounds of independent review agents tried to break it, and it took a Qualys web app scan, a Qualys network scan and a Cipher run at the same time. The whole story is in the <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/docs/soc-for-ai/build-log.md" target="_blank" rel="noopener noreferrer">build log</a>.</p>
     </section>

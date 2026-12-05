@@ -490,3 +490,31 @@ hourly tamper check, which compares every live file to GitHub after removing Clo
 The About page gained a "SOC for AI" section and Albert's limits were updated for his SOC role. The guided tour now
 stops at the SOC between Cipher's Lair and About Us, with Albert as the guide. The page's "How this works" says plainly
 why Albert works from what the SOC found rather than raw log lines: those lines are written by attackers.
+
+## Review round 5 (Dec 5): the final check
+
+A fifth agent reviewed the finished SOC on production (feed, pages at desktop and phone width, the tour, the code and
+the tests). It confirmed the CSP nonce on every page, a still-strict tamper check, the drawer's keyboard handling and no
+grey-on-dark text, and found:
+
+- **Two privacy gaps.** The owner's numeric user ID still showed in one kind of systemd line (`run-user-N.mount`), and
+  Cloudflare Access sign-in lines showed "user=owner" next to his network prefix, which his web visits also showed with
+  his state. Now the collector learns the user ID number and masks it wherever it appears, and his Access sign-in marks
+  that address as his: his lines show `<owner-net>` with no location and his visits are neither visitors nor attacks.
+  Name learning is now tied to the program that writes each pattern (sshd, systemd-logind, sudo, PAM's session line), so
+  a name in any other line is never learned; the broad "looks like a domain" pattern is gone (it hid attackers' guessed
+  names as `<admin>`); SSH key fingerprints are masked.
+- **Old false positives in the 24-hour totals.** Events recorded before earlier fixes (the owner's sudo as "su failed",
+  feed-reading scripts as "got through", his own admin use) are cleaned once on start; a planned reboot is an event,
+  not an attack.
+- **The matrix placed techniques under their event's tactic.** Each technique now sits under its own official tactic:
+  ATT&CK's, and for ATLAS the "achieves" mappings in MITRE's own ATLAS data file. The matrix gained AI Model Access,
+  Defense Evasion, Command and Control and Exfiltration columns.
+- The AI verdict list could load empty when web noise filled the newest 120 events; it now has its own list. Clicking a
+  matrix technique with no match in the stream says so instead of showing nothing.
+- Albert's number check: "a twenty-minute window" no longer reads as 21, digits inside IDs (T1595, CVE numbers) aren't
+  counts, and "9k", "3x", "dozens" and ordinals are checked or refused.
+- Smaller: incidents show a short source tag, the phone swimlane scrolls at full size, and three page claims were made
+  exact (not every signature has a MITRE or OWASP mapping; the collector has its own user; chat text is never published).
+
+The reviewer's feature ideas are in [todo.md](todo.md); the owner put the two it rated highest on hold.

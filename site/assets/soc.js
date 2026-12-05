@@ -34,7 +34,7 @@
       empty: "No AI events yet. Chat with Tucker or Athena, or run Cipher, and watch this pane." }
   ];
 
-  var S = { since: null, rev: null, delay: 0, seen: {}, seenN: 0, world: null, lastInc: null, first: true };
+  var S = { since: null, rev: null, delay: 0, seen: {}, seenN: 0, world: null, lastInc: null, first: true, aiSeen: {} };
   var $ = function (id) { return document.getElementById(id); };
 
   function el(tag, cls, text) {
@@ -368,7 +368,11 @@
       box.appendChild(col);
     });
     var st = $("mfilter-note");
-    if (st) st.textContent = S.mfilter ? "Event stream filtered to " + S.mfilter + ". Click it again to clear." : "";
+    if (st) {
+      var shown = S.mfilter ? Array.prototype.filter.call($("stream").children, function (li) { return !li.hidden; }).length : 0;
+      st.textContent = !S.mfilter ? "" : shown ? "Event stream filtered to " + S.mfilter + ". Click it again to clear."
+        : "None of " + S.mfilter + "'s hits are among the " + $("stream").children.length + " newest events in the stream (the matrix counts the last 24 hours). New ones will show as they arrive. Click it again to clear.";
+    }
   }
   function filterStream() {
     Array.prototype.forEach.call($("stream").children, function (li) {
@@ -437,7 +441,7 @@
     $("drawer-title").textContent = i.title;
     var meta = $("drawer-meta"); meta.textContent = "";
     meta.appendChild(el("span", "sev " + i.severity, i.severity));
-    meta.appendChild(document.createTextNode(" " + hm(i.opened) + " to " + hm(i.last) + " ET · " + i.status + " · " + i.count + " events"));
+    meta.appendChild(document.createTextNode(" " + hm(i.opened) + " to " + hm(i.last) + " ET · " + i.status + " · " + i.count + " events" + (i.tag ? " · source #" + i.tag : "")));
     if (i.net) meta.appendChild(el("span", "netchip " + i.net[0], netLabel(i.net[0], i.net[1])));
     var lc = $("drawer-lc"); lc.textContent = "";
     ["identify", "contain", "eradicate", "recover"].forEach(function (s) { lc.appendChild(el("span", s + ((i.stages || []).indexOf(s) >= 0 ? " on" : ""), s)); });
@@ -477,7 +481,8 @@
     if (!chain.length) return;
     var lanes = [];
     chain.forEach(function (e) { if (lanes.indexOf(e.tactic) < 0) lanes.push(e.tactic); });
-    var ORDER = ["Reconnaissance", "Initial Access", "Execution", "Persistence", "Privilege Escalation", "Credential Access", "Discovery", "Collection", "Impact", "Other"];
+    var ORDER = ["Reconnaissance", "Initial Access", "AI Model Access", "Execution", "Persistence", "Privilege Escalation", "Defense Evasion",
+                 "Credential Access", "Discovery", "Collection", "Command and Control", "Exfiltration", "Impact", "Other"];
     lanes.sort(function (a, b) { return ORDER.indexOf(a) - ORDER.indexOf(b); });
     var W = 900, L = 170, lh = 34, H = lanes.length * lh + 30;
     svg.setAttribute("viewBox", "0 0 " + W + " " + H);
@@ -631,7 +636,7 @@
       var c = el("article", "inc " + i.severity);
       var r1 = el("div", "row1");
       r1.appendChild(el("span", "sev " + i.severity, i.severity));
-      r1.appendChild(document.createTextNode(" " + hm(i.opened) + " to " + hm(i.last) + " ET · " + i.status));
+      r1.appendChild(document.createTextNode(" " + hm(i.opened) + " to " + hm(i.last) + " ET · " + i.status + (i.tag ? " · source #" + i.tag : "")));
       c.appendChild(r1);
       c.appendChild(el("h4", null, i.title));
       var lc = el("div", "lc");
@@ -795,6 +800,11 @@
     S.incs = f.incidents || [];
     if (D.open && D.inc) { var cur = S.incs.filter(function (x) { return x.id === D.inc.id; })[0]; if (cur) { D.inc = cur; drawerDraw(cur); } }
     if (f.saved) savedTile(f.saved);
+    // The AI verdict list is filled from its own 24-hour list, so web noise never pushes it empty.
+    (f.ai_events || []).filter(function (e) { return !S.aiSeen[e.id]; }).sort(function (a, b) { return a.ts - b.ts; }).forEach(function (e) {
+      S.aiSeen[e.id] = 1; push("ai-stream", eventItem(e, true), 60);
+    });
+    if (S.filter) filterAi();
     netChips(f.nets);
     if (f.mitre_matrix) matrix(f.mitre_matrix);
     flow(f.flow);
@@ -817,7 +827,7 @@
     }
     drip(evs, function (e) {
       push("stream", eventItem(e, false), MAX_STREAM);
-      if (e.layer === "ai") { push("ai-stream", eventItem(e, true), 60); if (S.filter) filterAi(); }
+      if (e.layer === "ai" && !S.aiSeen[e.id]) { S.aiSeen[e.id] = 1; push("ai-stream", eventItem(e, true), 60); if (S.filter) filterAi(); }
       if (!S.first && (e.cc || e.ll) && (e.kind === "attack" || e.kind === "visitor")) arc(e, e.kind === "attack" ? "att" : "vis");
     });
     var logs = f.logs || {};

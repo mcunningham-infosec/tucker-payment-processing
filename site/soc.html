@@ -23,7 +23,7 @@
   <meta property="og:url" content="https://tuckerpaymentprocessing.com/soc.html">
   <link rel="stylesheet" href="assets/site.css?v=20261127e">
   <link rel="stylesheet" href="assets/chat.css?v=20261127e">
-  <link rel="stylesheet" href="assets/soc.css?v=20261205s">
+  <link rel="stylesheet" href="assets/soc.css?v=20261205t">
   <link rel="stylesheet" href="assets/tour.css?v=20261205a">
 </head>
 <body class="soc-page">
@@ -228,13 +228,13 @@
     <section class="card how" aria-labelledby="how-h">
       <h3 id="how-h">How this works</h3>
       <ol>
-        <li><strong>Collect.</strong> A collector follows every log as it is written: the AI's guardrail and output-check events, Apache's access and error logs, the host firewall and fail2ban, Google Cloud's network firewall, PostgreSQL, SSH and sudo, the system journal, and Cloudflare's edge, DNS and sign-in logs. It runs as the app's own unprivileged user with read-only access to those logs, and this page picks up new lines every two seconds.</li>
+        <li><strong>Collect.</strong> A collector follows every log as it is written: the AI's guardrail and output-check events, Apache's access and error logs, the host firewall and fail2ban, Google Cloud's network firewall, PostgreSQL, SSH and sudo, the system journal, and Cloudflare's edge, DNS and sign-in logs. It runs as its own locked-down user with read-only access to those logs, and this page picks up new lines every two seconds.</li>
         <li><strong>Match.</strong> Each line is checked against the attack library for its log type. Each signature names the technique and maps it to OWASP and MITRE ATT&amp;CK or ATLAS. Code does the matching.</li>
         <li><strong>Correlate.</strong> Code groups one source's events into incidents and applies behaviour rules (directory brute force, floods, several techniques from one source).</li>
         <li><strong>Triage.</strong> Albert, the AI SOC Analyst, triages each serious incident: what the attacker was after, how far they got and what a human should do next. The SOC reads every log line; Albert works from what it found in them (the techniques, counts, outcomes, kill-chain steps and the library's explanation of each attack), not the raw lines. That's deliberate. Raw log lines are written by attackers (their URLs, user agents and form fields), and feeding them straight to an AI is how you prompt-inject the analyst. So the SOC guards its own AI like it guards Tucker and Athena: checks on what goes in, checks on what comes out, and no power to act. Anything he proposes, like a Cloudflare block, needs a human's approval.</li>
         <li><strong>Publish.</strong> This page is live: the server's own logs show up within a second or two, and Cloudflare's edge and DNS events as soon as Cloudflare releases them (usually under a minute).</li>
       </ol>
-      <p><strong>Privacy:</strong> visitor IPs are cut to their first two parts and locations to region and country; map dots use Cloudflare's coordinates rounded to whole degrees (about 100 km), never a town or street. Chat text is never read; AI events are verdicts and labels only. The SOC keeps 24 hours of events; the web logs themselves are kept two days. Details in the <a href="policy-data-retention.html">Data Retention Policy</a>.</p>
+      <p><strong>Privacy:</strong> visitor IPs are cut to their first two parts and locations to region and country; map dots use Cloudflare's coordinates rounded to whole degrees (about 100 km), never a town or street. Chat text is never published or sent to Albert; AI events are verdicts and labels only. The SOC keeps 24 hours of events; the web logs themselves are kept two days. Details in the <a href="policy-data-retention.html">Data Retention Policy</a>.</p>
     </section>
   </main>
   </div>
