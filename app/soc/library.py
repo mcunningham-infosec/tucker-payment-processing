@@ -14,6 +14,7 @@ Log types (one catalog each):
   web_error - the Apache error log: denied paths, malformed or slow requests
   auth      - SSH and sudo (journald)
   network   - the host firewall (ufw / kernel) and fail2ban
+  edge      - Cloudflare's security events (WAF, rate limits, bots, DDoS), read from Cloudflare's GraphQL API
   database  - the PostgreSQL server log
   system    - systemd services, memory and patching (journald)
 
@@ -326,6 +327,60 @@ SYSTEM = _sigs(
          why="The server booted. Expected after kernel patches; anything else is worth asking about."),
 )
 
+# ---------------------------------------------------------------- Edge: Cloudflare security events (WAF, bots, rate limits)
+# Keyed by Cloudflare's "source" (which defense acted). The request itself is still matched against the WEB catalog,
+# so a blocked SQL injection shows as both: what was tried (WEB-001) and where it was stopped (EDGE-xxx).
+EDGE = {
+    "waf": dict(id="EDGE-001", name="Cloudflare WAF managed rule", severity="high",
+                owasp="A03:2021 Injection", mitre=("T1190 Exploit Public-Facing Application",),
+                why="Cloudflare's managed web application firewall matched a known attack and acted before it reached the server."),
+    "firewallManaged": dict(id="EDGE-001", name="Cloudflare WAF managed rule", severity="high",
+                            owasp="A03:2021 Injection", mitre=("T1190 Exploit Public-Facing Application",),
+                            why="Cloudflare's managed web application firewall matched a known attack and acted before it reached the server."),
+    "firewallCustom": dict(id="EDGE-002", name="Cloudflare custom firewall rule", severity="medium",
+                           owasp="A05:2021 Security Misconfiguration", mitre=("T1595 Active Scanning",),
+                           why="One of the site's own Cloudflare rules matched and acted."),
+    "firewallrules": dict(id="EDGE-002", name="Cloudflare custom firewall rule", severity="medium",
+                          owasp="A05:2021 Security Misconfiguration", mitre=("T1595 Active Scanning",),
+                          why="One of the site's own Cloudflare rules matched and acted."),
+    "ratelimit": dict(id="EDGE-003", name="Cloudflare rate limit", severity="high",
+                      owasp="", mitre=("T1499.002 Service Exhaustion Flood",),
+                      why="Too many requests too fast from one source; Cloudflare slowed or stopped it at the edge."),
+    "securitylevel": dict(id="EDGE-004", name="Cloudflare IP reputation challenge", severity="medium",
+                          owasp="", mitre=("T1595 Active Scanning",),
+                          why="The address has a bad reputation across Cloudflare's network, so it was challenged."),
+    "bic": dict(id="EDGE-005", name="Cloudflare browser integrity check", severity="medium",
+                owasp="", mitre=("T1595 Active Scanning",),
+                why="The request's headers looked like a bot pretending to be a browser."),
+    "botfight": dict(id="EDGE-006", name="Cloudflare Bot Fight Mode", severity="medium",
+                     owasp="", mitre=("T1595 Active Scanning",),
+                     why="Cloudflare identified automated traffic and challenged it."),
+    "l7ddos": dict(id="EDGE-007", name="Cloudflare HTTP DDoS protection", severity="critical",
+                   owasp="", mitre=("T1498 Network Denial of Service",),
+                   why="Cloudflare's DDoS protection mitigated a flood of requests."),
+    "hot": dict(id="EDGE-008", name="Cloudflare hotlink / scrape protection", severity="low",
+                why="Another site tried to embed or scrape this site's content."),
+    "validation": dict(id="EDGE-009", name="Cloudflare request validation", severity="medium",
+                       owasp="A06:2021 Vulnerable and Outdated Components", mitre=("T1190 Exploit Public-Facing Application",),
+                       why="A malformed request was dropped at the edge."),
+    "ip": dict(id="EDGE-011", name="Source blocked at Cloudflare (IP rule)", severity="high",
+               owasp="", mitre=("T1595 Active Scanning",),
+               why="An IP access rule blocks this address outright: the eradicate step for a persistent attacker, "
+                   "added by a human (Albert can only propose it)."),
+    "iprange": dict(id="EDGE-011", name="Source blocked at Cloudflare (IP rule)", severity="high",
+                    owasp="", mitre=("T1595 Active Scanning",),
+                    why="An IP access rule blocks this address outright: the eradicate step for a persistent attacker, "
+                        "added by a human (Albert can only propose it)."),
+}
+EDGE_OTHER = dict(id="EDGE-010", name="Cloudflare security action", severity="medium", owasp="", mitre=("T1595 Active Scanning",),
+                  why="A Cloudflare security feature acted on this request before it reached the server.")
+
+
+def edge(source: str) -> dict:
+    """The library entry for the Cloudflare feature that acted (by its 'source' name, any case)."""
+    return EDGE.get(source, None) or EDGE.get((source or "").lower(), None) or EDGE_OTHER
+
+
 CATALOGS = {"web": WEB, "web_error": WEB_ERROR, "auth": AUTH, "network": NETWORK, "database": DATABASE,
             "system": SYSTEM, "ai_techniques": AI_TECHNIQUES}
 
@@ -357,5 +412,6 @@ def catalog() -> dict:
            "web": [entry(s) for s in WEB] + [entry(WEB_METHOD)] + [entry(v) for v in WEB_BEHAVIOR.values()],
            "web_error": [entry(s) for s in WEB_ERROR],
            "auth": [entry(s) for s in AUTH], "network": [entry(s) for s in NETWORK],
-           "database": [entry(s) for s in DATABASE], "system": [entry(s) for s in SYSTEM]}
+           "database": [entry(s) for s in DATABASE], "system": [entry(s) for s in SYSTEM],
+           "edge": list({e["id"]: entry(e) for e in list(EDGE.values()) + [EDGE_OTHER]}.values())}
     return out

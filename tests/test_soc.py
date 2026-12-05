@@ -237,3 +237,25 @@ def test_world_map_has_the_countries_attacks_come_from():
     w = json.loads((ROOT / "site/assets/soc-world.json").read_text())
     for cc in ("US", "DE", "CN", "RU", "NL", "BR", "IN"):
         assert cc in w["centers"]
+
+
+def test_cloudflare_edge_events(col, monkeypatch):
+    col.health.clear()
+    monkeypatch.delenv("CF_API_TOKEN", raising=False)
+    col.cloudflare()
+    assert col.health["cloudflare"].startswith("not connected")
+    col.cloudflare([
+        {"datetime": "2026-12-05T13:00:00Z", "action": "block", "source": "waf", "ruleId": "abc", "rayName": "8f1",
+         "clientIP": "203.0.113.77", "clientCountryName": "NL", "clientRequestHTTPMethodName": "GET",
+         "clientRequestPath": "/index.html", "clientRequestQuery": "?id=1%20union%20select%201", "userAgent": "sqlmap"},
+        {"datetime": "2026-12-05T13:00:05Z", "action": "block", "source": "ip", "ruleId": "r2", "rayName": "8f2",
+         "clientIP": "203.0.113.77", "clientCountryName": "NL", "clientRequestHTTPMethodName": "GET",
+         "clientRequestPath": "/", "clientRequestQuery": "", "userAgent": "x"},
+    ])
+    col.now = time.time() + 1
+    feed = col.run(sources=False)
+    waf = next(e for e in feed["events"] if e["sig"] == "EDGE-001")
+    assert waf["stage"] == "contain" and waf["ip"] == "203.0.*.*" and "sql injection probe" in waf["detail"]
+    assert next(e for e in feed["events"] if e["sig"] == "EDGE-011")["stage"] == "eradicate"
+    assert all("203.0.113.77" not in x["t"] for x in feed["logs"]["firewall"])
+    assert col.state["cf_since"] == "2026-12-05T13:00:05Z"

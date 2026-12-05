@@ -22,8 +22,8 @@
   var PANES = [
     { key: "apache", title: "Apache", src: "/var/log/apache2/access.log + error.log",
       empty: "Waiting for web traffic." },
-    { key: "firewall", title: "Firewall", src: "kernel [UFW] + fail2ban",
-      empty: "Quiet is normal here: Google Cloud's firewall only lets Cloudflare (web) and Google's IAP (SSH) reach the server, so the host firewall rarely sees anything. Cloud firewall and Cloudflare WAF logs are the next sources to add." },
+    { key: "firewall", title: "Firewall", src: "Cloudflare edge + kernel [UFW] + fail2ban",
+      empty: "Cloudflare's edge blocks show here about a minute after they happen (Cloudflare's own delay). The host firewall itself is usually quiet: Google Cloud's firewall only lets Cloudflare (web) and Google's IAP (SSH) reach the server." },
     { key: "database", title: "Database", src: "postgresql-16-main.log",
       empty: "No database messages yet. Query text and parameter values are never shown." },
     { key: "system", title: "System", src: "journald: systemd, sshd, sudo, kernel",
@@ -393,7 +393,7 @@
     var ul = $("health");
     ul.textContent = "";
     var NAMES = { apache_access: "Apache access", web_access: "Apache access", apache_error: "Apache errors", web_error: "Apache errors",
-                  chat_events: "AI + app events", journald: "Journal (system, SSH, firewall)", journal: "Journal", fail2ban: "fail2ban", postgres: "PostgreSQL" };
+                  chat_events: "AI + app events", cloudflare: "Cloudflare edge", journald: "Journal (system, SSH, firewall)", journal: "Journal", fail2ban: "fail2ban", postgres: "PostgreSQL" };
     var done = {};
     Object.keys(h || {}).forEach(function (k) {
       var name = NAMES[k] || k;
