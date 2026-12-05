@@ -1,0 +1,59 @@
+# The SOC for AI's collector (app/soc/collect.py): follows the site's logs as they are written, matches each line against
+# the attack library and publishes the feed the SOC for AI page reads (/api/soc/feed).
+#
+# Security notes:
+# - Runs as the app's own unprivileged user. Two extra groups give READ-ONLY access to the logs it watches:
+#   adm (Apache, PostgreSQL, fail2ban log files) and systemd-journal (SSH, sudo, kernel firewall, systemd messages).
+# - Its database access is the app's own: SELECT/INSERT on the ops tables only (it reads ops.chat_events).
+# - Private state (24 hours of events, kept with IPs only as keyed hashes) lives in /var/lib/tucker-soc, mode 700.
+#   The public feed lives in memory (/run/tucker-soc), where the app's API reads it.
+# - The universal display delay is SOC_DELAY_SECONDS in /etc/tucker/tucker.env (0 = real time); the API enforces it too.
+# Tucker Payment Processing by Michael Cunningham. (c) 2026. Built with AI-assisted development.
+
+[Unit]
+Description=Tucker Payment Processing SOC for AI collector
+After=network.target postgresql.service
+Wants=postgresql.service
+
+[Service]
+User=tucker_app
+Group=tucker_app
+SupplementaryGroups=adm systemd-journal
+WorkingDirectory=/opt/tucker
+EnvironmentFile=/etc/tucker/tucker.env
+ExecStart=/opt/tucker-venv/bin/python -m app.soc.collect
+Restart=always
+RestartSec=5
+StateDirectory=tucker-soc
+StateDirectoryMode=0700
+RuntimeDirectory=tucker-soc
+RuntimeDirectoryMode=0750
+RuntimeDirectoryPreserve=yes
+
+# --- Sandboxing ---
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+RestrictNamespaces=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+LockPersonality=true
+CapabilityBoundingSet=
+AmbientCapabilities=
+SystemCallArchitectures=native
+UMask=0027
+# Small and polite on the 1 GB server.
+MemoryMax=150M
+CPUQuota=25%
+Nice=10
+
+[Install]
+WantedBy=multi-user.target

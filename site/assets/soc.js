@@ -1,0 +1,535 @@
+/*
+ * soc.js - the SOC for AI page (soc.html).
+ *
+ * Reads /api/soc/feed once in full, then every 2 seconds asks only for what's new (?since=), so log lines and events
+ * stream in as they happen (after the server's universal delay, if one is set). Everything shown is built with
+ * textContent (never as HTML), because request paths and user agents in the logs are written by attackers.
+ * Also draws the intro (how data flows into the SOC for AI) and the world map. No third-party code; the page runs
+ * under the site's strict Content Security Policy.
+ *
+ * Tucker Payment Processing by Michael Cunningham. (c) 2026. Built with AI-assisted development.
+ */
+(function () {
+  "use strict";
+
+  var SVGNS = "http://www.w3.org/2000/svg";
+  var POLL_MS = 2000;
+  var MAX_STREAM = 120, MAX_LINES = 300, MAX_ALBERT = 120;
+  var LAYER = { ai: "AI", app: "App", system: "System", network: "Network" };
+  var LAYER_COLOR = { ai: "#c77dff", app: "#2de2e6", system: "#ff9e57", network: "#8fa8ff" };
+  var STAGE_COLOR = { identify: "#3ddc84", contain: "#ffcc33", eradicate: "#ff5252", recover: "#42a5ff" };
+  var HOME = [275, 167];                                   // the server: us-east1, South Carolina (lon -81, lat 34)
+  var PANES = [
+    { key: "apache", title: "Apache", src: "/var/log/apache2/access.log + error.log",
+      empty: "Waiting for web traffic." },
+    { key: "firewall", title: "Firewall", src: "kernel [UFW] + fail2ban",
+      empty: "Quiet is normal here: Google Cloud's firewall only lets Cloudflare (web) and Google's IAP (SSH) reach the server, so the host firewall rarely sees anything. Cloud firewall and Cloudflare WAF logs are the next sources to add." },
+    { key: "database", title: "Database", src: "postgresql-16-main.log",
+      empty: "No database messages yet. Query text and parameter values are never shown." },
+    { key: "system", title: "System", src: "journald: systemd, sshd, sudo, kernel",
+      empty: "Waiting for system messages." },
+    { key: "ai", title: "AI", src: "ops.chat_events (guardrails + output checks)", ai: true,
+      empty: "No AI events yet. Chat with Tucker or Athena, or run Cipher, and watch this pane." }
+  ];
+
+  var S = { since: null, delay: 0, seen: {}, world: null, lastInc: null, first: true };
+  var $ = function (id) { return document.getElementById(id); };
+
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  function sv(tag, attrs, parent) {
+    var e = document.createElementNS(SVGNS, tag);
+    for (var k in attrs) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+  var fmt = {};
+  try {
+    fmt.time = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false });
+    fmt.hm = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" });
+  } catch (e) { /* very old browser: local time below */ }
+  function hms(ts) { var d = new Date(ts * 1000); return fmt.time ? fmt.time.format(d) : d.toLocaleTimeString(); }
+  function hm(ts) { var d = new Date(ts * 1000); return fmt.hm ? fmt.hm.format(d) : d.toLocaleTimeString(); }
+
+  // ------------------------------------------------------------------ intro: data flowing into the SOC for AI
+  var SOURCES = [
+    { t: "AI chatbots", s: "Tucker and Athena (Gemini)", l: "ai" },
+    { t: "AI guardrails + outputs", s: "injection, masking, spend, citations", l: "ai" },
+    { t: "Web server", s: "Apache access + error logs", l: "app" },
+    { t: "App + store API", s: "identity checks, orders, tampering", l: "app" },
+    { t: "Database", s: "PostgreSQL server log", l: "system" },
+    { t: "Linux server", s: "systemd, SSH, sudo, kernel", l: "system" },
+    { t: "Network", s: "Cloudflare, firewall, fail2ban", l: "network" }
+  ];
+  var OUTPUTS = [
+    { t: "Threats", s: "matched to the attack library" },
+    { t: "Guardrail alerts", s: "what the AI's defenses caught" },
+    { t: "Incidents", s: "grouped, triaged by Albert" },
+    { t: "Reports", s: "owner's nightly email" },
+    { t: "Analytics", s: "OWASP, MITRE ATT&CK + ATLAS" }
+  ];
+  var PIPE = [
+    { t: "Collector", s: "follows every log, live" },
+    { t: "Attack library", s: "named signatures per log type" },
+    { t: "Correlation", s: "behaviour rules, incidents" },
+    { t: "Albert, AI SOC Analyst", s: "triage from labels + counts", c: "albert" },
+    { t: "Human approval", s: "blocks are proposed, not done", c: "human" }
+  ];
+
+  function drawFlow() {
+    var svg = $("flow");
+    if (!svg || svg.childNodes.length) return;
+    var defs = sv("defs", {}, svg);
+    var g = sv("linearGradient", { id: "netgrad", x1: "0", x2: "1" }, defs);
+    sv("stop", { offset: "0", "stop-color": "#42a5ff", "stop-opacity": ".55" }, g);
+    sv("stop", { offset: "1", "stop-color": "#42a5ff", "stop-opacity": "0" }, g);
+    // The internet: where visitors and attackers come from.
+    sv("rect", { x: 0, y: 30, width: 26, height: 540, rx: 6, "class": "net-band fadein" }, svg);
+    var nl = sv("text", { x: 18, y: 300, "class": "net-label fadein", transform: "rotate(-90 18 300)", "text-anchor": "middle" }, svg);
+    nl.textContent = "THE INTERNET";
+
+    var hub = { x: 430, y: 70, w: 340, h: 470 };
+    var nodeW = 250, nodeH = 58, gap = 18, top = 40;
+    SOURCES.forEach(function (n, i) {
+      var y = top + i * (nodeH + gap) + 6, x = 60;
+      var cy = y + nodeH / 2, tx = hub.x, ty = hub.y + 60 + i * ((hub.h - 120) / (SOURCES.length - 1));
+      var d = "M" + (x + nodeW) + "," + cy + " C" + (x + nodeW + 90) + "," + cy + " " + (tx - 90) + "," + ty + " " + tx + "," + ty;
+      wire(svg, d, LAYER_COLOR[n.l], i * 0.35, "w" + i);
+      if (i === 0 || i === 2 || i === 6) {                   // visitors and attackers arrive from the internet
+        var d2 = "M26," + cy + " L" + x + "," + cy;
+        wire(svg, d2, "#42a5ff", 0.2 + i * 0.2, "in" + i, true);
+      }
+      var gg = sv("g", { "class": "node fadein" }, svg);
+      gg.style.animationDelay = (0.15 * i) + "s";
+      sv("rect", { x: x, y: y, width: nodeW, height: nodeH, rx: 12, stroke: LAYER_COLOR[n.l] }, gg);
+      sv("rect", { x: x, y: y, width: 6, height: nodeH, rx: 3, fill: LAYER_COLOR[n.l] }, gg);
+      var t = sv("text", { x: x + 18, y: y + 25, "class": "t1" }, gg); t.textContent = n.t;
+      var s = sv("text", { x: x + 18, y: y + 44, "class": "t2" }, gg); s.textContent = n.s;
+    });
+    // The hub: the SOC for AI and its pipeline.
+    var hg = sv("g", { "class": "hub fadein" }, svg);
+    hg.style.animationDelay = "0.5s";
+    sv("rect", { x: hub.x, y: hub.y, width: hub.w, height: hub.h, rx: 22, "class": "hub-box" }, hg);
+    var ht = sv("text", { x: hub.x + hub.w / 2, y: hub.y + 44, "text-anchor": "middle", "class": "hub-title" }, hg);
+    var a = sv("tspan", {}, ht); a.textContent = "SOC ";
+    var b = sv("tspan", { "class": "for" }, ht); b.textContent = "for";
+    var c = sv("tspan", {}, ht); c.textContent = " AI";
+    var sy = hub.y + 66, sh = 62, sg = 16;
+    PIPE.forEach(function (p, i) {
+      var y = sy + i * (sh + sg);
+      var pg = sv("g", { "class": "stage fadein " + (p.c || "") }, hg);
+      pg.style.animationDelay = (0.8 + i * 0.25) + "s";
+      sv("rect", { x: hub.x + 30, y: y, width: hub.w - 60, height: sh, rx: 10 }, pg);
+      var t1 = sv("text", { x: hub.x + hub.w / 2, y: y + 26, "text-anchor": "middle" }, pg); t1.textContent = p.t;
+      var t2 = sv("text", { x: hub.x + hub.w / 2, y: y + 45, "text-anchor": "middle", "class": "sub" }, pg); t2.textContent = p.s;
+      if (i < PIPE.length - 1) sv("path", { d: "M" + (hub.x + hub.w / 2) + "," + (y + sh) + " L" + (hub.x + hub.w / 2) + "," + (y + sh + sg), "class": "inner" }, hg);
+    });
+    // Outputs.
+    var ox = 940, ow = 230, oh = 62, og = 30, otop = 70;
+    OUTPUTS.forEach(function (o, i) {
+      var y = otop + i * (oh + og), cy = y + oh / 2;
+      var fy = hub.y + 80 + i * ((hub.h - 160) / (OUTPUTS.length - 1));
+      var d = "M" + (hub.x + hub.w) + "," + fy + " C" + (hub.x + hub.w + 80) + "," + fy + " " + (ox - 80) + "," + cy + " " + ox + "," + cy;
+      wire(svg, d, "#ff5252", 1.2 + i * 0.3, "o" + i);
+      var og2 = sv("g", { "class": "out fadein" }, svg);
+      og2.style.animationDelay = (1.4 + i * 0.2) + "s";
+      sv("rect", { x: ox, y: y, width: ow, height: oh, rx: 12 }, og2);
+      var t1 = sv("text", { x: ox + 16, y: y + 27, "class": "t1" }, og2); t1.textContent = o.t;
+      var t2 = sv("text", { x: ox + 16, y: y + 46, "class": "t2" }, og2); t2.textContent = o.s;
+    });
+  }
+
+  function wire(svg, d, color, delay, id, short) {
+    sv("path", { d: d, "class": "wire-base", stroke: color }, svg);
+    var w = sv("path", { d: d, "class": "wire", stroke: color, id: "flow-" + id }, svg);
+    w.style.animationDelay = (-delay) + "s";
+    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    // Packets of data travelling along the wire.
+    for (var k = 0; k < (short ? 1 : 2); k++) {
+      var dot = sv("circle", { r: short ? 3 : 4, fill: color, cx: -50, cy: -50 }, svg);   // off-screen until it starts moving
+      var am = sv("animateMotion", { dur: (short ? 1.4 : 2.6) + "s", repeatCount: "indefinite", begin: (delay + k * 1.3) + "s" }, dot);
+      sv("mpath", { href: "#flow-" + id }, am);
+    }
+  }
+
+  function showIntro(force) {
+    var box = $("intro");
+    var seen = false;
+    try { seen = sessionStorage.getItem("soc_intro_seen") === "1"; } catch (e) { /* storage blocked: show it */ }
+    if (seen && !force) return;
+    drawFlow();
+    box.hidden = false;
+    box.classList.remove("out");
+    $("intro-go").focus();
+  }
+  function hideIntro() {
+    var box = $("intro");
+    if (box.hidden) return;
+    box.classList.add("out");
+    try { sessionStorage.setItem("soc_intro_seen", "1"); } catch (e) { /* fine */ }
+    setTimeout(function () { box.hidden = true; }, 600);
+  }
+
+  // ------------------------------------------------------------------ world map
+  function drawMap(world) {
+    var svg = $("map");
+    for (var lon = -150; lon <= 180; lon += 30) sv("path", { d: "M" + ((lon + 180) / 360 * 1000) + ",0 V470", "class": "grat" }, svg);
+    [60, 30, 0, -30].forEach(function (lat) { var y = (84 - lat) / 141 * 470; sv("path", { d: "M0," + y + " H1000", "class": "grat" }, svg); });
+    var land = sv("g", { id: "land" }, svg);
+    world.countries.forEach(function (c) { sv("path", { d: c.d, "class": "land", "data-cc": c.cc }, land); });
+    sv("g", { id: "arcs" }, svg);
+    sv("g", { id: "dots" }, svg);
+    var hg = sv("g", {}, svg);
+    sv("circle", { cx: HOME[0], cy: HOME[1], r: 9, "class": "home-ring" }, hg);
+    sv("circle", { cx: HOME[0], cy: HOME[1], r: 4.5, "class": "home" }, hg);
+    var t = sv("text", { x: HOME[0] + 10, y: HOME[1] + 16 }, hg); t.textContent = "TPP";
+  }
+
+  function mapDots(countries) {
+    var g = $("dots");
+    if (!g || !S.world) return;
+    while (g.firstChild) g.removeChild(g.firstChild);
+    var hot = {};
+    (countries || []).forEach(function (c) {
+      var p = S.world.centers[c.cc];
+      if (!p) return;
+      var r = Math.min(14, 3 + Math.sqrt(c.events) * 1.3);
+      sv("circle", { cx: p[0], cy: p[1], r: r, "class": c.attacks ? "dot-att" : "dot-vis" }, g);
+      if (c.attacks) hot[c.cc] = 1;
+    });
+    var land = document.querySelectorAll("#land path");
+    for (var i = 0; i < land.length; i++) land[i].classList.toggle("hot", !!hot[land[i].getAttribute("data-cc")]);
+  }
+
+  function arc(cc, kind) {
+    var g = $("arcs");
+    if (!g || !S.world) return;
+    var p = S.world.centers[cc];
+    if (!p) return;
+    var mx = (p[0] + HOME[0]) / 2, my = Math.min(p[1], HOME[1]) - Math.max(30, Math.abs(p[0] - HOME[0]) * 0.25);
+    var path = sv("path", { d: "M" + p[0] + "," + p[1] + " Q" + mx + "," + my + " " + HOME[0] + "," + HOME[1], "class": "arc " + kind }, g);
+    var ring = sv("circle", { cx: p[0], cy: p[1], r: 8, "class": "pulse" }, g);
+    if (kind === "vis") ring.style.stroke = "#42a5ff";
+    setTimeout(function () { g.removeChild(path); g.removeChild(ring); }, 2600);
+  }
+
+  // ------------------------------------------------------------------ panels
+  function kpis(k) {
+    var box = $("kpis");
+    var tiles = [
+      ["events", "events, last 24 h", "#8fa8ff"], ["attacks", "attacks matched", "#ff5252"],
+      ["ai_guardrail", "AI guardrail + output hits", "#c77dff"], ["attack_sources", "attacking sources", "#ff7a45"],
+      ["visitors", "real visitors", "#42a5ff"], ["incidents", "incidents", "#ffcc33"], ["held_pct", "attacks held", "#3ddc84"]
+    ];
+    tiles.forEach(function (t) {
+      var id = "kpi-" + t[0], tile = $(id);
+      if (!tile) {
+        tile = el("div", "kpi"); tile.id = id; tile.style.setProperty("--accent", t[2]);
+        tile.appendChild(el("b", null, "0")); tile.appendChild(el("span", null, t[1]));
+        box.appendChild(tile);
+      }
+      var v = k[t[0]] == null ? "-" : (t[0] === "held_pct" ? k[t[0]] + "%" : Number(k[t[0]]).toLocaleString());
+      var b = tile.querySelector("b");
+      if (b.textContent !== v) { b.textContent = v; tile.classList.remove("flash"); void tile.offsetWidth; tile.classList.add("flash"); }
+    });
+  }
+
+  function bars(id, rows, color) {
+    var box = $(id);
+    box.textContent = "";
+    if (!rows || !rows.length) { box.appendChild(el("div", "empty", "Nothing yet.")); return; }
+    var max = Math.max.apply(null, rows.map(function (r) { return r.count; }));
+    rows.forEach(function (r) {
+      var row = el("div", "bar-row");
+      var lbl = el("span", "lbl", r.name); lbl.title = r.name;
+      var f = el("i", "fill"); f.style.width = Math.max(4, 100 * r.count / max) + "%"; f.style.setProperty("--c", color);
+      lbl.appendChild(f);
+      row.appendChild(lbl); row.appendChild(el("span", "n", String(r.count)));
+      box.appendChild(row);
+    });
+  }
+
+  function eventItem(e, compact) {
+    var li = el("li", "st-" + (e.stage || "identify") + " new");
+    var r1 = el("span", "row1");
+    r1.appendChild(el("time", null, hms(e.ts)));
+    var p = el("span", "pill " + e.layer, LAYER[e.layer] || e.layer); r1.appendChild(p);
+    r1.appendChild(el("span", "sev " + e.severity, e.severity));
+    r1.appendChild(el("span", "nm", e.name));
+    li.appendChild(r1);
+    if (e.detail) li.appendChild(el("span", "det", e.detail));
+    var meta = [e.source, e.ip, e.geo, e.id ? e.sig : null].filter(Boolean);
+    if (!compact) { if (e.owasp) meta.push(e.owasp); if (e.mitre && e.mitre.length) meta.push(e.mitre[0]); }
+    else if (e.owasp) meta.push(e.owasp);
+    li.appendChild(el("span", "meta", meta.join(" · ")));
+    return li;
+  }
+
+  function push(listId, node, max) {
+    var list = $(listId);
+    var emp = list.querySelector(".empty"); if (emp) emp.remove();
+    list.insertBefore(node, list.firstChild);
+    while (list.children.length > max) list.removeChild(list.lastChild);
+  }
+
+  function logPanes() {
+    var wall = $("logwall");
+    PANES.forEach(function (p) {
+      var pane = el("div", "pane" + (p.ai ? " ai-pane" : ""));
+      var h = el("div", "pane-h");
+      var left = el("span");
+      var lights = el("span", "lights"); lights.appendChild(el("i")); lights.appendChild(el("i")); lights.appendChild(el("i"));
+      left.appendChild(lights); left.appendChild(document.createTextNode(p.title + " log"));
+      h.appendChild(left); h.appendChild(el("span", "src", p.src));
+      var pre = el("pre"); pre.id = "log-" + p.key; pre.tabIndex = 0;
+      pre.setAttribute("aria-label", p.title + " log lines");
+      pane.appendChild(h); pane.appendChild(pre);
+      var note = el("div", "note", p.empty); note.id = "lognote-" + p.key;
+      pane.appendChild(note);
+      wall.appendChild(pane);
+    });
+  }
+
+  function logLine(pane, x) {
+    var pre = $("log-" + pane);
+    if (!pre) return;
+    var note = $("lognote-" + pane); if (note && pane !== "firewall") note.hidden = true;
+    var atBottom = pre.scrollHeight - pre.scrollTop - pre.clientHeight < 30;
+    var s = el("span", "new" + (x.st ? " st-" + x.st : ""), x.t);
+    if (x.sig) s.title = x.sig + " (" + x.sev + ")";
+    pre.appendChild(s);
+    while (pre.children.length > MAX_LINES) pre.removeChild(pre.firstChild);
+    if (atBottom || S.first) pre.scrollTop = pre.scrollHeight;
+  }
+
+  var KIND_LABEL = { pickup: "picked up", lookup: "looked up", thought: "thinking", assessment: "assessment", next_step: "next step",
+                     proposal: "proposal", fallback: "fallback", facts: "facts", skip: "skipped", watch: "watching" };
+  function albertItem(x) {
+    var li = el("li", "k-" + x.kind + " new");
+    li.appendChild(el("time", null, hms(x.ts)));
+    li.appendChild(el("span", "tagk", KIND_LABEL[x.kind] || x.kind));
+    if (x.ai) { li.appendChild(el("span", "ai-mark", "AI")); li.appendChild(document.createTextNode(" ")); }
+    li.appendChild(document.createTextNode(x.text));
+    return li;
+  }
+
+  function lightIR(stages) {
+    var steps = document.querySelectorAll("#ir .ir-step");
+    for (var i = 0; i < steps.length; i++) {
+      var k = steps[i].classList[1];
+      var on = !stages || stages.indexOf(k) >= 0;
+      steps[i].classList.toggle("lit", !!stages && on);
+      steps[i].classList.toggle("dim", !!stages && !on);
+    }
+  }
+
+  function incidents(list) {
+    var box = $("incidents");
+    box.textContent = "";
+    if (!list || !list.length) { box.appendChild(el("div", "empty", "No incidents in the last 24 hours. Single blocked probes are events, not incidents.")); lightIR(null); return; }
+    list.forEach(function (i, n) {
+      var c = el("article", "inc " + i.severity);
+      var r1 = el("div", "row1");
+      r1.appendChild(el("span", "sev " + i.severity, i.severity));
+      r1.appendChild(document.createTextNode(" " + hm(i.opened) + " to " + hm(i.last) + " ET · " + i.status));
+      c.appendChild(r1);
+      c.appendChild(el("h4", null, i.title));
+      var lc = el("div", "lc");
+      ["identify", "contain", "eradicate", "recover"].forEach(function (s) {
+        lc.appendChild(el("span", s + ((i.stages || []).indexOf(s) >= 0 ? " on" : ""), s));
+      });
+      c.appendChild(lc);
+      var chips = el("div", "chips");
+      (i.techniques || []).forEach(function (t) { chips.appendChild(el("span", "chip", t[0] + " ×" + t[1])); });
+      (i.tactics || []).forEach(function (t) { chips.appendChild(el("span", "chip", "MITRE: " + t)); });
+      (i.owasp || []).forEach(function (t) { chips.appendChild(el("span", "chip", t)); });
+      c.appendChild(chips);
+      if (i.note && i.note.assessment) {
+        var note = el("div", "note");
+        var p1 = el("p");
+        var who = el("strong", null, "Albert: ");
+        p1.appendChild(who);
+        if (i.note.ai) { p1.appendChild(el("span", "ai-mark", "AI")); p1.appendChild(document.createTextNode(" ")); }
+        else p1.appendChild(document.createTextNode("(plain facts, no AI) "));
+        p1.appendChild(document.createTextNode(i.note.assessment));
+        note.appendChild(p1);
+        if (i.note.next_step) note.appendChild(el("p", null, "Next step: " + i.note.next_step));
+        c.appendChild(note);
+      }
+      box.appendChild(c);
+      if (n === 0) lightIR(i.stages);
+    });
+  }
+
+  function timeline(t) {
+    var svg = $("timeline");
+    if (!t || !t.length) return;
+    svg.textContent = "";
+    var W = 600, H = 200, L = 30, B = 22, bw = (W - L) / t.length;
+    var max = Math.max(1, Math.max.apply(null, t.map(function (b) { return b.ai + b.app + b.system + b.network; })));
+    sv("line", { x1: L, y1: H - B, x2: W, y2: H - B, "class": "axis" }, svg);
+    var tx = sv("text", { x: 2, y: 12 }, svg); tx.textContent = String(max);
+    t.forEach(function (b, i) {
+      var y = H - B;
+      ["network", "app", "system", "ai"].forEach(function (k) {
+        if (!b[k]) return;
+        var h = (H - B - 6) * b[k] / max;
+        y -= h;
+        sv("rect", { x: L + i * bw + 0.5, y: y, width: Math.max(1, bw - 1), height: h, fill: LAYER_COLOR[k] }, svg);
+      });
+    });
+    [["24h ago", L], ["12h", L + (W - L) / 2], ["now", W - 22]].forEach(function (a) { var x = sv("text", { x: a[1], y: H - 6 }, svg); x.textContent = a[0]; });
+    var lg = $("tl-legend");
+    if (!lg.children.length) Object.keys(LAYER).forEach(function (k) {
+      var s = el("span"); var i = el("i"); i.style.background = LAYER_COLOR[k]; s.appendChild(i); s.appendChild(document.createTextNode(LAYER[k])); lg.appendChild(s);
+    });
+  }
+
+  function health(h) {
+    var ul = $("health");
+    ul.textContent = "";
+    var NAMES = { apache_access: "Apache access", web_access: "Apache access", apache_error: "Apache errors", web_error: "Apache errors",
+                  chat_events: "AI + app events", journald: "Journal (system, SSH, firewall)", journal: "Journal", fail2ban: "fail2ban", postgres: "PostgreSQL" };
+    var done = {};
+    Object.keys(h || {}).forEach(function (k) {
+      var name = NAMES[k] || k;
+      if (done[name]) return;
+      done[name] = 1;
+      var li = el("li", /unavailable|error/.test(h[k]) ? "bad" : (/empty/.test(h[k]) ? "idle" : ""), name + ": " + h[k]);
+      ul.appendChild(li);
+    });
+  }
+
+  function status(f) {
+    var live = document.querySelector(".live");
+    var d = f.delay_seconds || 0;
+    S.delay = d;
+    live.textContent = "";
+    live.appendChild(el("span", "dot"));
+    live.appendChild(document.createTextNode(d ? " DELAYED · " + (d >= 120 ? Math.round(d / 60) + " min" : d + " s") : " REAL TIME"));
+    live.classList.toggle("rt", !d);
+    var hd = $("how-delay");
+    if (hd) hd.textContent = d ? "currently " + (d >= 120 ? Math.round(d / 60) + " minutes" : d + " seconds") : "currently none: real time";
+    var inote = $("intro-note");
+    if (inote) inote.textContent = "Real data from this site's own logs, " + (d ? "shown " + (d >= 120 ? Math.round(d / 60) + " minutes" : d + " seconds") + " late" : "in real time") + ". Visitor IPs show only their first two parts.";
+    var as = $("asof");
+    if (f.offline) as.textContent = f.offline;
+    else if (f.stale) as.textContent = "Collector paused: last update " + hms(f.published) + " ET";
+    else as.textContent = d ? "Showing activity up to " + hms((f.server_now || f.published) - d) + " ET" : "Updated " + hms(f.server_now || f.published) + " ET";
+  }
+
+  // ------------------------------------------------------------------ streaming
+  // New items arrive in batches every 2 seconds; they're dripped in, oldest first, across the next 2 seconds so the
+  // page moves the way the logs do.
+  function drip(items, fn) {
+    if (!items.length) return;
+    if (S.first || items.length > 60) { items.forEach(fn); return; }
+    var step = Math.min(250, POLL_MS / items.length);
+    items.forEach(function (x, i) { setTimeout(function () { fn(x); }, i * step); });
+  }
+
+  function apply(f) {
+    status(f);
+    if (f.kpi) kpis(f.kpi);
+    health(f.sources);
+    if (f.timeline) timeline(f.timeline);
+    bars("top-tech", f.top_techniques, "#ff7a45");
+    bars("top-mitre", f.top_mitre, "#8fa8ff");
+    bars("ai-tech", f.ai_techniques, "#c77dff");
+    bars("ai-owasp", f.ai_owasp, "#c77dff");
+    bars("top-cc", (f.countries || []).slice(0, 8).map(function (c) {
+      return { name: c.cc + (c.attacks ? " \u00b7 " + c.attacks + " attack" + (c.attacks === 1 ? "" : "s") : " \u00b7 visitors"), count: c.events };
+    }), "#ff5252");
+    mapDots(f.countries);
+    var incKey = JSON.stringify((f.incidents || []).map(function (i) { return [i.id, i.count, i.note && i.note.assessment]; }));
+    if (incKey !== S.lastInc) { S.lastInc = incKey; incidents(f.incidents); }
+
+    var evs = (f.events || []).filter(function (e) { if (S.seen[e.id]) return false; S.seen[e.id] = 1; return true; });
+    evs.sort(function (a, b) { return a.ts - b.ts; });
+    if (S.first) evs = evs.slice(-MAX_STREAM);
+    drip(evs, function (e) {
+      push("stream", eventItem(e, false), MAX_STREAM);
+      if (e.layer === "ai") push("ai-stream", eventItem(e, true), 60);
+      if (!S.first && e.cc && (e.kind === "attack" || e.kind === "visitor")) arc(e.cc, e.kind === "attack" ? "att" : "vis");
+    });
+    var logs = f.logs || {};
+    Object.keys(logs).forEach(function (pane) {
+      var lines = logs[pane].slice().sort(function (a, b) { return a.ts - b.ts; });
+      if (S.first) lines = lines.slice(-MAX_LINES);
+      drip(lines, function (x) { logLine(pane, x); });
+    });
+    var al = (f.albert_log || []).slice().sort(function (a, b) { return a.ts - b.ts; });
+    drip(al, function (x) { push("albert-log", albertItem(x), MAX_ALBERT); });
+
+    var newest = S.since || 0;
+    (f.events || []).forEach(function (e) { if (e.ts > newest) newest = e.ts; });
+    Object.keys(logs).forEach(function (k) { logs[k].forEach(function (x) { if (x.ts > newest) newest = x.ts; }); });
+    (f.albert_log || []).forEach(function (x) { if (x.ts > newest) newest = x.ts; });
+    S.since = newest || (f.server_now ? f.server_now - 1 : null);
+    if (S.first) {
+      ["stream", "ai-stream", "albert-log"].forEach(function (id) {
+        if (!$(id).children.length) $(id).appendChild(el("li", "empty", "Nothing yet in the last 24 hours."));
+      });
+    }
+    S.first = false;
+  }
+
+  function poll() {
+    var url = "/api/soc/feed" + (S.since != null ? "?since=" + encodeURIComponent(S.since) : "");
+    fetch(url, { cache: "no-store", credentials: "omit" })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(apply)
+      .catch(function () { $("asof").textContent = "Reconnecting…"; })
+      .then(function () { setTimeout(poll, document.hidden ? POLL_MS * 5 : POLL_MS); });
+  }
+
+  // ------------------------------------------------------------------ attack library
+  var LIB_NAMES = { ai: "AI", app: "App", web: "Apache access", web_error: "Apache errors", auth: "SSH + sudo",
+                    network: "Firewall + fail2ban", database: "PostgreSQL", system: "System" };
+  function library(lib) {
+    var tabs = $("lib-tabs"), body = $("lib-body");
+    var keys = Object.keys(LIB_NAMES).filter(function (k) { return lib[k]; });
+    function show(k) {
+      Array.prototype.forEach.call(tabs.children, function (b) { b.setAttribute("aria-selected", b.dataset.k === k ? "true" : "false"); });
+      body.textContent = "";
+      var t = el("table"), th = el("thead"), tr = el("tr");
+      ["ID", "Signature", "Severity", "OWASP", "MITRE", "What the attacker is doing"].forEach(function (h) { tr.appendChild(el("th", null, h)); });
+      th.appendChild(tr); t.appendChild(th);
+      var tb = el("tbody");
+      lib[k].forEach(function (s) {
+        var r = el("tr");
+        r.appendChild(el("td", null, s.id)); r.appendChild(el("td", null, s.name));
+        var sev = el("td"); sev.appendChild(el("span", "sev " + s.severity, s.severity)); r.appendChild(sev);
+        r.appendChild(el("td", null, s.owasp || "-")); r.appendChild(el("td", null, (s.mitre || []).join(", ") || "-"));
+        r.appendChild(el("td", null, s.why));
+        tb.appendChild(r);
+      });
+      t.appendChild(tb); body.appendChild(t);
+    }
+    keys.forEach(function (k, i) {
+      var b = el("button", null, LIB_NAMES[k] + " (" + lib[k].length + ")");
+      b.type = "button"; b.dataset.k = k; b.setAttribute("role", "tab");
+      b.addEventListener("click", function () { show(k); });
+      tabs.appendChild(b);
+    });
+    if (keys.length) show(keys[0]);
+  }
+
+  // ------------------------------------------------------------------ start
+  function init() {
+    $("intro-go").addEventListener("click", hideIntro);
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") hideIntro(); });
+    $("replay").addEventListener("click", function () { showIntro(true); });
+    showIntro(false);
+    logPanes();
+    fetch("assets/soc-world.json").then(function (r) { return r.json(); })
+      .then(function (w) { S.world = w; drawMap(w); }).catch(function () { /* the map is decoration */ })
+      .then(poll);
+    fetch("/api/soc/library").then(function (r) { return r.json(); }).then(library).catch(function () { /* optional */ });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
+})();

@@ -9,6 +9,8 @@ Endpoints:
   POST /api/quote           - price a cart on the server (the browser never sets prices)
   GET  /api/shoppers        - demo customers a visitor can shop as (number and name only)
   POST /api/checkout        - price + simulated charge to Tucker's card on file; the order is saved via demo.place_order()
+  GET  /api/soc/feed        - the SOC for AI's public feed (15 minutes delayed, see app/soc/)
+  GET  /api/soc/library     - the SOC's attack library (signatures per log type)
 The only cookie is the session id: HttpOnly (JavaScript can't read it), Secure (HTTPS only),
 SameSite=Lax, and it expires when the browser closes.
 
@@ -86,6 +88,9 @@ def _set_cookie(response: Response, sid: str):
 
 from .cipher import api as cipher_api   # noqa: E402  (needs the helpers defined above)
 app.include_router(cipher_api.setup(lambda: get_llm(), client_ip, COOKIE, _set_cookie))
+
+from .soc import api as soc_api     # noqa: E402
+app.include_router(soc_api.router)
 
 
 @app.get("/api/health")

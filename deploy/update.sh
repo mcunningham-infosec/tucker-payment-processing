@@ -24,8 +24,10 @@ cp deploy/logrotate-apache2 /etc/logrotate.d/apache2                # web logs k
 # so a bad file can never lock anyone out; on a failed test the new file is removed again.
 cp deploy/sshd-hardening.conf /etc/ssh/sshd_config.d/50-tucker-hardening.conf
 if sshd -t; then systemctl reload ssh; else rm -f /etc/ssh/sshd_config.d/50-tucker-hardening.conf; echo "sshd config test FAILED: hardening not applied"; fi
-cp deploy/tucker-reset.service deploy/tucker-reset.timer deploy/tucker-report.service deploy/tucker-report.timer /etc/systemd/system/
+cp deploy/tucker-reset.service deploy/tucker-reset.timer deploy/tucker-report.service deploy/tucker-report.timer \
+   deploy/tucker-soc.service /etc/systemd/system/
 systemctl daemon-reload
+systemctl enable tucker-soc >/dev/null                             # SOC for AI collector (started/restarted with the app below)
 systemctl enable --now tucker-reset.timer tucker-report.timer >/dev/null
 if [ -e /etc/tucker/STAGING ]; then                                 # staging server: no owner report emails
   systemctl disable --now tucker-report.timer >/dev/null 2>&1 || true
@@ -43,13 +45,14 @@ if [ "$APP_REV" != "$(cat "$STAMP" 2>/dev/null || true)" ]; then
     echo "Waiting for a Cipher attack run to finish before restarting the app..."
     sleep 5
   done
-  systemctl restart tucker
+  systemctl restart tucker tucker-soc
   echo "$APP_REV" > "$STAMP"
   sleep 3
 else
   echo "App code unchanged: no restart"
 fi
-systemctl is-active apache2 tucker
+systemctl is-active --quiet tucker-soc || systemctl start tucker-soc     # first deploy, or it was stopped
+systemctl is-active apache2 tucker tucker-soc
 # (no "| head" here: with pipefail, head closing the pipe early made the script report a false failure)
 systemctl list-timers tucker-report.timer tucker-reset.timer --no-pager --no-legend
 echo "Deploy OK"
