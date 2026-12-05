@@ -771,6 +771,13 @@ SYSTEM += _sigs(
     dict(id="SYS-011", name="New systemd service installed", severity="medium", pattern=r"Created symlink /etc/systemd/system/.*\.(service|timer)",
          owasp="", mitre=("T1543.002 Create or Modify System Process: Systemd Service",),
          why="A service was added to start at boot: normal during a deploy, and a common way for malware to stay."),
+    dict(id="SYS-012", name="File integrity check passed", severity="info", pattern=r"^INTEGRITY OK:",
+         owasp="", mitre=(),
+         why="The server's own check found every site file and the app's code byte for byte identical to the deployed commit."),
+    dict(id="SYS-013", name="File integrity mismatch", severity="critical", pattern=r"^INTEGRITY MISMATCH",
+         owasp="A08:2021 Software and Data Integrity Failures", mitre=("T1565.001 Data Manipulation: Stored Data Manipulation",),
+         why="A file on the server no longer matches the code published on GitHub, confirmed on two checks in a row: "
+             "a defaced page, a planted script or a changed app file. Alert-only for now."),
 )
 
 
