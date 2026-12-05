@@ -41,7 +41,7 @@ LOCAL = {"127.0.0.1", "::1"}                           # Cipher's own attack tra
 
 # Apache "combined" format plus the Cloudflare location fields we append (deploy/apache-cloudflare.conf).
 LINE = re.compile(r'^(?P<ip>\S+) \S+ \S+ \[(?P<t>[^\]]+)\] "(?P<m>[A-Z]+) (?P<path>\S+)[^"]*" (?P<st>\d{3}) \S+ '
-                  r'"(?P<ref>[^"]*)" "(?P<ua>[^"]*)"(?: cf="(?P<cc>[^|"]*)\|(?P<reg>[^|"]*)\|(?P<city>[^|"]*)(?:\|[^|"]*\|[^|"]*)?")?')
+                  r'"(?P<ref>[^"]*)" "(?P<ua>[^"]*)"(?: cf="(?P<cc>[^|"]*)\|(?P<reg>[^|"]*)\|(?P<city>[^|"]*)(?:\|[^|"]*\|[^|"]*(?:\|[^|"]*)?)?")?')
 PAGE = re.compile(r"^/(?:$|[\w-]+\.html$)")             # real page views (not images, scripts or API calls)
 BOT_UA = re.compile(r"bot|crawl|spider|slurp|curl|wget|python|scan|httpx|go-http|zgrab|masscan|nmap|headless|preview", re.I)
 SCAN_PATH = re.compile(r"\.(php|asp|aspx|jsp|cgi|env|git|bak|sql|ini|yml)\b|wp-|/admin|/\.(?!well-known)", re.I)

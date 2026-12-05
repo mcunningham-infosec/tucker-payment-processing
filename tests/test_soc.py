@@ -580,3 +580,24 @@ def test_web_error_floods_are_folded(col):
     lines = [f"[{stamp}] [core:error] [pid 1] [client 203.0.113.7:4000] AH10244: invalid URI path (/cgi-bin/.%2e/x)"] * 60
     col.web_error(lines)
     assert 0 < len(col.new) <= 10
+
+
+def test_network_class_matrix_flow_and_time_saved(col):
+    """Round 1's additions: network chips (cloud/Tor/ISP from Cloudflare's ASN), the ATT&CK/ATLAS matrix, the last-hour
+    flow, time saved (an assumption, labelled) and the incident drill-down's chain."""
+    from app.soc import collect
+    stamp = __import__("datetime").datetime.fromtimestamp(col.now - 30).astimezone().strftime("%d/%b/%Y:%H:%M:%S %z")
+    lines = [f'45.9.1.{i} - - [{stamp}] "GET /.env HTTP/1.1" 404 10 "-" "curl/8" cf="DE|Hesse|Frankfurt|50.11|8.68|16509"'
+             for i in range(3)]
+    lines += [f'45.9.1.9 - - [{stamp}] "GET /wp-login.php HTTP/1.1" 404 10 "-" "curl/8" cf="T1|||||"']
+    col.web_access(lines)
+    nets = {e.get("net") for e in col.new}
+    assert "cloud" in nets and "tor" in nets
+    assert any(e.get("org") == "Amazon" for e in col.new)
+    feed = col.run(sources=False)
+    assert feed["nets"].get("cloud") == 3 and feed["nets"].get("tor") == 1
+    assert feed["flow"]["total"] >= 4 and all(len(x) == 4 for x in feed["flow"]["links"])
+    assert any(t["techniques"] for t in feed["mitre_matrix"])
+    assert feed["saved"]["minutes"] >= 4 and feed["saved"]["per_event"] == collect.MANUAL_MIN_EVENT
+    for i in feed["incidents"]:
+        assert i["chain"] and "ip" not in i["chain"][0]
