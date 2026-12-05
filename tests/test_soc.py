@@ -459,3 +459,35 @@ def test_scanner_speed_folds_repeats_but_keeps_every_line(col):
     later = [access("185.220.101.9", "/.env", now=col.now + 120, ago=0)]
     col.web_access(later)
     assert "more like this" in col.new[-1]["detail"] or "more like this" in col.new[-2]["detail"]
+
+
+def test_cloud_firewall_drops_reach_the_soc(col):
+    """Google Cloud's network firewall drops never reach the server: the SOC reads them from Cloud Logging."""
+    import datetime as _dt
+    rows = [{"timestamp": _dt.datetime.fromtimestamp(col.now - 30 + p, _dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ"),
+             "jsonPayload": {"connection": {"src_ip": "45.8.8.8", "src_port": 50000, "dest_port": 3000 + p, "protocol": 6},
+                             "disposition": "DENIED", "rule_details": {"reference": "network:default/firewall:deny-all-ingress-logged"},
+                             "remote_location": {"country": "Germany"}}} for p in range(11)]
+    col.gcp_firewall(rows)
+    sigs = [e["sig"] for e in col.new]
+    assert sigs.count("NET-006") == 1 and sigs.count("NET-007") == 1          # one drop event per 5 minutes, one scan event
+    assert len(col.newlog["firewall"]) == 11 and "45.8.*.*" in col.newlog["firewall"][0]["t"]
+    assert "45.8.8.8" not in json.dumps(col.newlog) and all(e["ip"] == "45.8.*.*" for e in col.new)
+
+
+def test_a_script_fetching_a_normal_page_is_not_an_attack_that_got_through(col):
+    """curl or a scanner fetching a public page: its name matches a tool fingerprint, but nothing in the request is an
+    attack, so it must not drag down "attacks held"."""
+    col.web_access([access("160.79.1.2", "/api/soc/feed", status=200, ua="curl/8.5.0", now=col.now, ago=5)])
+    feed = col.run(sources=False)
+    e = [x for x in feed["events"] if x["sig"] == "WEB-031"][0]
+    assert e["outcome"] == "no attack in the request" and e["stage"] == "contain" and feed["kpi"]["held_pct"] == 100
+
+
+def test_map_points_use_cloudflare_coordinates_rounded(col):
+    line = access("203.0.113.9", "/.env", now=col.now, ago=5).replace('cf="DE|Hesse|Frankfurt"', 'cf="US|New Jersey|Howell|40.1789|-74.2219"')
+    col.web_access([line, access("198.51.100.7", "/wp-login.php", now=col.now, ago=4)])
+    feed = col.run(sources=False)
+    assert {"ll": [40, -74], "events": 1, "attacks": 1} in feed["points"]
+    assert "40.17" not in json.dumps(feed) and "Howell" not in json.dumps(feed)          # only whole degrees, no city
+    assert any(c["cc"] == "DE" for c in feed["countries_noll"])                             # no coordinates: the country

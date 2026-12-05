@@ -75,7 +75,8 @@ LOCAL = {"127.0.0.1", "::1"}          # Cipher's own red-team traffic comes from
 # can't cut the line short (and hide the location or the end of a Shellshock payload).
 _Q = r'(?:[^"\\]|\\.)*'
 LINE = re.compile(r'^(?P<ip>\S+) \S+ \S+ \[(?P<t>[^\]]+)\] "(?P<m>[A-Z]+) (?P<path>(?:[^\s"\\]|\\.)+)(?: ' + _Q + r')?" (?P<st>\d{3}) \S+ '
-                  r'"(?P<ref>' + _Q + r')" "(?P<ua>' + _Q + r')"(?: cf="(?P<cc>[^|"]*)\|(?P<reg>[^|"]*)\|(?P<city>' + _Q + r')")?')
+                  r'"(?P<ref>' + _Q + r')" "(?P<ua>' + _Q + r')"(?: cf="(?P<cc>[^|"]*)\|(?P<reg>[^|"]*)\|(?P<city>[^|"\\]*(?:\\.[^|"\\]*)*)'
+                  r'(?:\|(?P<lat>-?[\d.]*)\|(?P<lon>-?[\d.]*))?")?')
 PAGE = re.compile(r"^/(?:$|[\w-]+\.html$)")
 GOOD_BOTS = re.compile(r"googlebot|bingbot|duckduckbot|applebot|yandexbot|baiduspider|linkedinbot|slackbot|twitterbot|"
                        r"facebookexternalhit|discordbot|gptbot|claudebot|perplexitybot|ccbot|amazonbot|petalbot|semrushbot|"
@@ -168,6 +169,18 @@ def device(ua: str) -> str:
     return kind
 
 
+def latlon(lat: str, lon: str) -> list | None:
+    """Cloudflare's visitor coordinates, rounded to whole degrees (about 100 km) before anything is published: enough to
+    put a dot on the map in the right region, never a street or a town."""
+    try:
+        la, lo = float(lat), float(lon)
+    except (TypeError, ValueError):
+        return None
+    if not (-90 <= la <= 90 and -180 <= lo <= 180) or (la == 0 and lo == 0):
+        return None
+    return [round(la), round(lo)]
+
+
 def where(cc: str, reg: str, city: str) -> str:
     """Region and country only (no city), from Cloudflare's headers."""
     return ", ".join(x for x in (safe(reg, 30), safe(cc, 4)) if x)
@@ -192,7 +205,7 @@ def tactic(mitre: list) -> str:
 
 
 STAGES = ["identify", "contain", "eradicate", "recover"]       # the incident-response lifecycle (the page's color key)
-CONTAINED = {"blocked", "refused", "held", "banned", "not found", "static page served (no effect)"}
+CONTAINED = {"blocked", "refused", "held", "banned", "not found", "static page served (no effect)", "no attack in the request"}
 
 
 def stage(sig_id: str, outcome: str, detail: str = "") -> str:
@@ -256,11 +269,13 @@ class Collector:
 
     # ------------------------------------------------------------ events
     def emit(self, ts: float, layer: str, source: str, sig: dict, detail: str = "", ip: str = "", geo: str = "",
-             cc: str = "", outcome: str = "", src: str = "", internal: bool = False, kind: str = "attack"):
+             cc: str = "", outcome: str = "", src: str = "", internal: bool = False, kind: str = "attack", ll: list | None = None):
         # The time is rounded DOWN: an event is never stamped later than it happened.
         e = {"ts": int(ts * 1000) / 1000, "layer": layer, "source": source, **L.entry(sig), "detail": detail, "kind": kind,
              "ip": ("internal" if internal else mask_ip(ip)) if ip else "", "geo": geo, "cc": (cc or "")[:2].upper(),
-             "outcome": outcome, "src": src or (self.who(ip) if ip else "")}
+             "outcome": outcome, "src": src or (self.who(ip) if ip else ""), "seen": int(self.now * 10) / 10}
+        if ll:
+            e["ll"] = ll                                       # rounded coordinates for the map (whole degrees)
         if kind == "attack" and e["severity"] == "info":       # an informational line is an event, never an attack
             e["kind"] = "event"
         e["tactic"] = tactic(e["mitre"])
@@ -379,6 +394,7 @@ class Collector:
                 self._cur["st"] = "identify"
                 continue
             geo, cc = where(m["cc"] or "", m["reg"] or "", m["city"] or ""), m["cc"] or ""
+            ll = latlon(m["lat"], m["lon"])
             src = self.who(ip)
             raw_line = safe(raw, 400)                    # for the owner's evidence file only (full IP); never published
             # Flood fast path: a source already past FLOOD_FAST hits this minute is counted, logged and kept in its
@@ -416,6 +432,9 @@ class Collector:
                 sig = L.WEB_LONG
             if sig is None and tool is not None and tool.id in ("WEB-030", "WEB-031", "WEB-032", "WEB-033"):
                 sig = tool
+                # Only the client's name matched, nothing in the request itself: a script or scanner fetching a normal
+                # page. Nothing was attempted, so nothing "got through" (it doesn't count against attacks held).
+                outcome = "no attack in the request"
                 if not self.once(f"tool|{src}", 600):         # the tool's name on every request is one finding, not hundreds
                     self._hit(recent, src, ts, status)
                     actions.remember(self.state, src, ip, ts, raw_line, status, ua, attack=True,
@@ -441,7 +460,7 @@ class Collector:
                     det += f" | +{folded} more like this from the same source in the last minute"
                 if tool is not None and sig is not tool:
                     det += f" | tool: {tool.name.lower()}"
-                self.emit(ts, layer, "Apache web server", sig, det, ip, geo, cc, outcome, src)
+                self.emit(ts, layer, "Apache web server", sig, det, ip, geo, cc, outcome, src, ll=ll)
                 continue
             if PAGE.match(path.split("?")[0]) and status < 400 and method == "GET":
                 page = path.split("?")[0]
@@ -450,11 +469,11 @@ class Collector:
                     if self.once(f"crawl|{src}", 3600):
                         self.emit(ts, "network", "Cloudflare edge", {"id": "NET-010", "name": "Search / preview crawler",
                                   "severity": "info", "why": "A known, well-behaved crawler indexing the site."},
-                                  f"{bot} crawled {PAGE_NAMES.get(page, safe(page, 40))}", ip, geo, cc, "allowed", src, kind="visitor")
+                                  f"{bot} crawled {PAGE_NAMES.get(page, safe(page, 40))}", ip, geo, cc, "allowed", src, kind="visitor", ll=ll)
                 elif not BOT_UA.search(ua) and self.once(f"view|{src}|{page}", 1800):
                     self.emit(ts, "network", "Cloudflare edge", {"id": "NET-011", "name": "Visitor",
                               "severity": "info", "why": "A real person (a browser that loads the page's styles and scripts) viewing the site."},
-                              f"{device(ua)} viewed {PAGE_NAMES.get(page, safe(page, 40))}", ip, geo, cc, "allowed", src, kind="visitor")
+                              f"{device(ua)} viewed {PAGE_NAMES.get(page, safe(page, 40))}", ip, geo, cc, "allowed", src, kind="visitor", ll=ll)
         self._cur = None
         self._behaviour(recent)
 
@@ -777,7 +796,7 @@ class Collector:
             if not token or not zone:
                 self.health["cloudflare"] = "not connected (no API token)"
                 return
-            if self.now - getattr(self, "_cf_at", 0) < (2 if getattr(self, "_cf_full", False) else 20):
+            if self.now - getattr(self, "_cf_at", 0) < (2 if getattr(self, "_cf_full", False) else 10):
                 return                                   # a full page means a backlog: catch up every 2 seconds
             self._cf_at = self.now
             since = self.state.get("cf_since") or dt.datetime.fromtimestamp(self.now - 6 * 3600, dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -852,7 +871,7 @@ class Collector:
             if not os.environ.get("CF_API_TOKEN") or not os.environ.get("CF_ZONE_ID"):
                 self.health["cloudflare_dns"] = "not connected (no API token)"
                 return
-            if self.now - getattr(self, "_dns_at", 0) < 30:
+            if self.now - getattr(self, "_dns_at", 0) < 15:
                 return
             self._dns_at = self.now
             since = self.state.get("dns_since") or dt.datetime.fromtimestamp(self.now - 3 * 3600, dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -909,7 +928,7 @@ class Collector:
             if not token or not acct:
                 self.health["access_logins"] = "not connected (needs CF_ACCOUNT_ID and the Access audit-log permission)"
                 return
-            if self.now - getattr(self, "_acc_at", 0) < 30:
+            if self.now - getattr(self, "_acc_at", 0) < 15:
                 return
             self._acc_at = self.now
             since = self.state.get("acc_since") or dt.datetime.fromtimestamp(self.now - 86400, dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -961,6 +980,72 @@ class Collector:
             self.emit(ts, "system", "Cloudflare Access", sig, f"{'Allowed' if ok else 'Denied'}: {who} signing in to {app_}"
                       f" with {safe(r.get('connection') or 'unknown method', 20)}", ip, cc, cc,
                       "" if ok else "refused", kind="event" if ok else "attack")
+
+    def gcp_firewall(self, rows=None):
+        """Google Cloud's network firewall in front of the server: every connection it drops (the logged catch-all deny
+        rule, deny-all-ingress-logged), read from Cloud Logging every 10 seconds. These never reach the server, so this
+        is the only place they show: port scans and probes of the server's own address. Needs the VM's logging.read
+        scope and the Logs Viewer role on its service account."""
+        if rows is None:
+            if self.now - getattr(self, "_gcp_at", 0) < 10:
+                return
+            self._gcp_at = self.now
+            try:
+                import google.auth
+                import google.auth.transport.requests
+                creds, project = google.auth.default(scopes=["https://www.googleapis.com/auth/logging.read"])
+                creds.refresh(google.auth.transport.requests.Request())
+                import socket
+                import urllib.request
+                vm = os.environ.get("SOC_GCP_VM") or socket.gethostname().split(".")[0]
+                since = self.state.get("gcp_since") or dt.datetime.fromtimestamp(self.now - 3600, dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
+                flt = (f'logName="projects/{project}/logs/compute.googleapis.com%2Ffirewall" AND '
+                       f'jsonPayload.instance.vm_name="{vm}" AND jsonPayload.disposition="DENIED" AND timestamp>"{since}"')
+                req = urllib.request.Request("https://logging.googleapis.com/v2/entries:list", method="POST",
+                                             data=json.dumps({"resourceNames": [f"projects/{project}"], "filter": flt,
+                                                              "orderBy": "timestamp asc", "pageSize": 1000}).encode(),
+                                             headers={"Authorization": f"Bearer {creds.token}", "Content-Type": "application/json"})
+                with urllib.request.urlopen(req, timeout=15) as r:
+                    rows = json.loads(r.read()).get("entries") or []
+                self.health["gcp_firewall"] = "ok (Google Cloud firewall drops, seconds behind)"
+            except Exception as e:      # noqa: BLE001 - optional feed
+                self.health["gcp_firewall"] = f"not connected ({type(e).__name__}: needs the VM's logging.read scope)"
+                return
+        ports = self.state.setdefault("gcp_ports", {})             # src -> {port: ts}, last 5 minutes
+        protos = {6: "TCP", 17: "UDP", 1: "ICMP"}
+        for r in rows:
+            try:
+                when = r.get("timestamp", "")
+                self.state["gcp_since"] = max(self.state.get("gcp_since", ""), when)
+                ts = dt.datetime.fromisoformat(when.replace("Z", "+00:00")).timestamp()
+                jp = r.get("jsonPayload") or {}
+                c = jp.get("connection") or {}
+                ip, dport, sport = str(c.get("src_ip", "")), int(c.get("dest_port") or 0), int(c.get("src_port") or 0)
+                proto = protos.get(int(c.get("protocol") or 0), str(c.get("protocol", "")))
+                loc = jp.get("remote_location") or {}
+                cc = {"united states": "US"}.get(str(loc.get("country", "")).lower(), "")
+            except (ValueError, TypeError):
+                continue
+            if not _is_ip(ip):
+                continue
+            self.log("firewall", ts, f"{when[:19]}Z gcp-firewall DENIED {proto} {mask_ip(ip)}:{sport} -> :{dport} "
+                                     f"rule={safe(str((jp.get('rule_details') or {}).get('reference', '')).split('/')[-1], 40)} "
+                                     f"{safe(str(loc.get('country', '')), 20)}")
+            src = self.who(ip)
+            seen = ports.setdefault(src, {})
+            seen[str(dport)] = ts
+            if self.once(f"gcpfw|{src}", 300):
+                self.emit(ts, "network", "Google Cloud firewall", next(s for s in L.NETWORK if s.id == "NET-006"),
+                          f"{proto} to port {dport} dropped before it reached the server", ip, safe(str(loc.get("country", "")), 30), cc, "blocked", src)
+            recent = [p for p, t in seen.items() if ts - t <= 300]
+            if len(recent) >= 10 and self.once(f"gcpscan|{src}", 3600):
+                self.emit(ts, "network", "Google Cloud firewall", next(s for s in L.NETWORK if s.id == "NET-007"),
+                          f"{len(recent)} different ports tried in 5 minutes, every one dropped", ip, safe(str(loc.get("country", "")), 30), cc, "blocked", src)
+        for src in list(ports):                                    # forget sources quiet for 5 minutes
+            ports[src] = {p: t for p, t in ports[src].items() if self.now - t <= 300}
+            if not ports[src]:
+                del ports[src]
+        self._cur = None
 
     def fail2ban(self, lines=None):
         rx = re.compile(r"^(?P<t>\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}),\d+ fail2ban\.actions.*\[(?P<jail>[^\]]+)\] (?P<act>Ban|Unban) (?P<ip>\S+)")
@@ -1034,7 +1119,8 @@ class Collector:
                 layers = sorted({e["layer"] for e in ch})
                 reached = {e.get("stage", "identify") for e in ch}
                 who = first["ip"] if first["ip"] and first["ip"] != "internal" else ("Cipher (internal red team)" if first["ip"] == "internal" else "one chat session")
-                kind = ("AI attack" if "ai" in layers else "Web attack" if "app" in layers else
+                web = any(e["source"] in ("Apache web server", "Cloudflare edge") for e in ch)
+                kind = ("AI attack" if "ai" in layers else "Web attack" if "app" in layers or web else
                         "Network attack" if "network" in layers else "Login and system attack")
                 title = (f"{kind} from {who}" + (f" ({first['geo']})" if first.get("geo") else "")
                          + f": {plural(len(ch), 'event')}, {plural(len(names), 'technique')}")
@@ -1046,6 +1132,13 @@ class Collector:
                             "sig_ids": sorted({e["sig"] for e in ch}),
                             "outcomes": dict(outcomes), "status": "needs review" if got_through else "contained",
                             "stages": [st for st in STAGES if st in reached or (st == "identify")],
+                            # How fast the SOC worked it: seconds from the first event to when the SOC had it, and
+                            # (when it happened) to the first event that removed the source.
+                            # (A lag over 15 minutes means the collector was catching up on a backlog, e.g. after a
+                            # restart: not a detection time, so it's left out.)
+                            "ttd": (lambda lag: round(lag, 1) if 0 <= lag <= 900 else None)(first.get("seen", first["ts"]) - first["ts"]),
+                            "seen": first.get("seen", first["ts"]),
+                            "tt_eradicate": next((round(e["ts"] - first["ts"]) for e in ch if e.get("stage") == "eradicate"), None),
                             "_events": ch})
         # Recover: the service was reset, patched or restarted after the incident ended.
         recoveries = [e["ts"] for e in events if e.get("stage") == "recover"]
@@ -1129,6 +1222,8 @@ class Collector:
                 continue
             notes[key] = note or {**self._facts_note(inc), "count": inc["count"]}
             notes[key]["count"] = inc["count"]
+            if note:
+                notes[key]["at"] = int(self.now)              # when Albert's (AI) note landed: time to triage
             notes[key]["announced"] = inc["count"] if grown else (old or {}).get("announced", inc["count"])
             if not note and grown and not pending:
                 self.alog("facts", notes[key]["assessment"], inc=key)
@@ -1365,7 +1460,8 @@ Write a short triage note as JSON only:
 Plain English, calm, no hype, no exclamation marks."""
 
 
-AGGREGATES = ("incidents", "timeline", "countries", "top_techniques", "top_owasp", "top_mitre", "ai_techniques", "ai_owasp",
+AI_INJECTION_SIGS = {"AI-001", "AI-002", "AI-003", "AI-004", "AI-005", "AI-006", "AI-007", "AI-008", "AI-009", "AI-012"}
+AGGREGATES = ("ai_kpi", "incidents", "timeline", "countries", "points", "countries_noll", "top_techniques", "top_owasp", "top_mitre", "ai_techniques", "ai_owasp",
               "by_severity", "by_layer", "by_stage")
 
 
@@ -1379,16 +1475,35 @@ def build_feed(public: list, incs: list, notes: dict, now: float, health: dict) 
             buckets[b][e["layer"]] += 1
     timeline = [{"ago_min": b * 15, **{k: buckets[b].get(k, 0) for k in ("ai", "app", "system", "network")}} for b in range(95, -1, -1)]
     countries = Counter(e["cc"] for e in public if e["cc"])
+    pts = Counter(tuple(e["ll"]) for e in public if e.get("ll"))
+    pt_att = Counter(tuple(e["ll"]) for e in attacks if e.get("ll"))
+    noll = Counter(e["cc"] for e in public if e["cc"] and not e.get("ll"))
+    noll_att = Counter(e["cc"] for e in attacks if e["cc"] and not e.get("ll"))
     attack_cc = Counter(e["cc"] for e in attacks if e["cc"])
     visitors = {e["src"] for e in public if e["kind"] == "visitor"}
     sources = {e["src"] for e in attacks if e["src"] and not e["src"].startswith("s:")}
-    strip = lambda e: {k: v for k, v in e.items() if k not in ("src", "why")}
+    strip = lambda e: {k: v for k, v in e.items() if k not in ("src", "why", "seen")}
+    sig = Counter(e["sig"] for e in public)
+    ai_notes = sum(1 for n in notes.values() if n.get("ai"))
+    rejected = sig.get("ALB-001", 0) + sig.get("ALB-002", 0)
+    ttds = sorted(i["ttd"] for i in incs if i.get("ttd") is not None)
+    # The SOC-for-AI scorecard: what the AI's own defenses did in the last 24 hours, and how the AI analyst did.
+    ai_kpi = {"injections_blocked": sum(n for s, n in sig.items() if s in AI_INJECTION_SIGS),
+              "outputs_masked": sig.get("AI-010", 0), "citations_removed": sig.get("AI-011", 0),
+              "spend_guardrails": sig.get("AI-020", 0) + sig.get("AI-021", 0) + sig.get("AI-022", 0),
+              "ai_hunting": sum(n for s, n in sig.items() if s.startswith("AIX-")),
+              "answers_passed": sig.get("AI-040", 0),
+              "albert_notes": ai_notes, "albert_rejected": rejected,
+              "albert_pass_pct": round(100 * ai_notes / (ai_notes + rejected)) if ai_notes + rejected else None,
+              "median_ttd": ttds[len(ttds) // 2] if ttds else None}
     return {
         "published": now, "delay_seconds": DELAY, "window_hours": KEEP // 3600,
         "newest_event": public[-1]["ts"] if public else None,
         "events": [strip(e) for e in sorted(sorted(public, key=lambda e: e.get("q", 0))[-FEED_EVENTS:], key=lambda e: e["ts"])],
         "kpi": {"events": len(public), "attacks": len(attacks), "attack_sources": len(sources),
-                "visitors": len({e["src"] for e in public if e["sig"] == "NET-011"}), "ai_guardrail": sum(1 for e in attacks if e["layer"] == "ai"),
+                # A source that also attacked isn't a real visitor, whatever its user agent says (scanners like Qualys
+                # crawl with a normal Chrome user agent).
+                "visitors": len({e["src"] for e in public if e["sig"] == "NET-011"} - sources), "ai_guardrail": sum(1 for e in attacks if e["layer"] == "ai"),
                 "incidents": len(incs), "critical": sum(1 for e in attacks if e["severity"] == "critical"),
                 "held_pct": round(100 * sum(1 for e in attacks if e["outcome"] not in ("reached the app", "server error")) / len(attacks)) if attacks else 100},
         "by_layer": dict(Counter(e["layer"] for e in public)),
@@ -1400,9 +1515,16 @@ def build_feed(public: list, incs: list, notes: dict, now: float, health: dict) 
         "ai_techniques": [{"name": n, "count": c} for n, c in Counter(e["name"] for e in attacks if e["layer"] == "ai").most_common(8)],
         "ai_owasp": [{"name": n, "count": c} for n, c in Counter(e["owasp"] for e in attacks if e["layer"] == "ai" and e["owasp"]).most_common(8)],
         "countries": [{"cc": c, "events": n, "attacks": attack_cc.get(c, 0)} for c, n in countries.most_common(40)],
+        # Map dots from Cloudflare's coordinates (whole degrees); events without them (edge, DNS, SSH) use the country.
+        "points": [{"ll": list(k), "events": n, "attacks": pt_att.get(k, 0)} for k, n in pts.most_common(200)],
+        "countries_noll": [{"cc": c, "events": n, "attacks": noll_att.get(c, 0)} for c, n in noll.most_common(40)],
         "timeline": timeline,
-        "incidents": [{**{k: v for k, v in i.items() if k != "_events"}, "note": {k: v for k, v in notes.get(i["id"], {}).items() if k != "count"}}
+        "incidents": [{**{k: v for k, v in i.items() if k != "_events"}, "note": {k: v for k, v in notes.get(i["id"], {}).items() if k != "count"},
+                       # Time to triage: from when the SOC had the incident's first event to Albert's note.
+                       "tt_triage": (round(notes[i["id"]]["at"] - max(i["opened"], i.get("seen", i["opened"])))
+                                     if notes.get(i["id"], {}).get("at") else None)}
                       for i in incs],
+        "ai_kpi": ai_kpi,
         "sources": health,
     }
 
@@ -1423,7 +1545,7 @@ def stream():
         c.now = time.time()
         try:
             for fn in (c.web_access, c.web_error, c.chat_events, c.journal, c.fail2ban, c.postgres, c.cloudflare, c.cloudflare_dns,
-                       c.access_logins, c.responses):
+                       c.access_logins, c.gcp_firewall, c.responses):
                 try:
                     fn()
                 except Exception as e:      # noqa: BLE001 - one broken source must not stop the rest

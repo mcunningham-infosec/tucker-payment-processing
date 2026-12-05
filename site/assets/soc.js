@@ -22,8 +22,8 @@
   var PANES = [
     { key: "apache", title: "Apache", src: "/var/log/apache2/access.log + error.log",
       empty: "Waiting for web traffic." },
-    { key: "firewall", title: "Firewall", src: "Cloudflare edge + kernel [UFW] + fail2ban",
-      empty: "Cloudflare's edge blocks show here about a minute after they happen (Cloudflare's own delay). The host firewall itself is usually quiet: Google Cloud's firewall only lets Cloudflare (web) and Google's IAP (SSH) reach the server." },
+    { key: "firewall", title: "Firewall", src: "Google Cloud firewall + Cloudflare edge + fail2ban",
+      empty: "Two firewalls feed this pane. Google Cloud's network firewall drops anything aimed straight at the server's own address (port scans, probes) and shows here within seconds. Cloudflare's edge blocks show about a minute after they happen (Cloudflare's own delay). An empty pane means nothing was blocked: Cloudflare let everything through and nobody probed the server directly." },
     { key: "database", title: "Database", src: "postgresql-16-main.log",
       empty: "No database messages yet. Query text and parameter values are never shown." },
     { key: "dns", title: "DNS", src: "Cloudflare DNS analytics (about 1 minute behind)",
@@ -194,17 +194,28 @@
     var t = sv("text", { x: HOME[0] + 10, y: HOME[1] + 16 }, hg); t.textContent = "TPP";
   }
 
-  function mapDots(countries) {
+  // Map position: Cloudflare's coordinates (rounded to whole degrees on the server) when the event has them,
+  // otherwise the country's center. Same equirectangular frame as the map (84N to 57S).
+  function where(ll, cc) {
+    if (ll && S.world) return [Math.round((ll[1] + 180) / 360 * S.world.w), Math.round((84 - ll[0]) / 141 * S.world.h)];
+    return S.world ? S.world.centers[cc] : null;
+  }
+  function mapDots(points, countries) {
     var g = $("dots");
     if (!g || !S.world) return;
     while (g.firstChild) g.removeChild(g.firstChild);
     var hot = {};
-    (countries || []).forEach(function (c) {
+    (countries || []).forEach(function (c) {          // events with no coordinates: one dot on the country
       var p = S.world.centers[c.cc];
       if (!p) return;
-      var r = Math.min(14, 3 + Math.sqrt(c.events) * 1.3);
+      var r = Math.min(12, 3 + Math.sqrt(c.events) * 1.1);
       sv("circle", { cx: p[0], cy: p[1], r: r, "class": c.attacks ? "dot-att" : "dot-vis" }, g);
       if (c.attacks) hot[c.cc] = 1;
+    });
+    (points || []).forEach(function (c) {             // where Cloudflare places the visitor (about 100 km)
+      var p = where(c.ll);
+      var r = Math.min(10, 2.5 + Math.sqrt(c.events) * 1.1);
+      sv("circle", { cx: p[0], cy: p[1], r: r, "class": c.attacks ? "dot-att" : "dot-vis" }, g);
     });
     var land = document.querySelectorAll("#land path");
     for (var i = 0; i < land.length; i++) land[i].classList.toggle("hot", !!hot[land[i].getAttribute("data-cc")]);
@@ -213,10 +224,10 @@
   // A missile from the attacker's country to TPP, WarGames style: the arc draws itself behind a glowing warhead,
   // flashes on impact, then fades. Visitors get a calm blue arc. At most 14 in flight so a flood stays readable.
   var inFlight = 0;
-  function arc(cc, kind) {
+  function arc(e, kind) {
     var g = $("arcs");
     if (!g || !S.world || inFlight >= 14) return;
-    var p = S.world.centers[cc];
+    var p = where(e.ll, e.cc);
     if (!p) return;
     var dx = HOME[0] - p[0], dist = Math.sqrt(dx * dx + (HOME[1] - p[1]) * (HOME[1] - p[1]));
     var mx = (p[0] + HOME[0]) / 2, my = Math.min(p[1], HOME[1]) - Math.max(40, dist * 0.45);
@@ -287,6 +298,7 @@
 
   function eventItem(e, compact) {
     var li = el("li", "st-" + (e.stage || "identify") + " new");
+    if (e.owasp) li.dataset.owasp = e.owasp.split(" ")[0].split(":")[0];     // e.g. "LLM01", for the heat-map filter
     var r1 = el("span", "row1");
     r1.appendChild(el("time", null, hms(e.ts)));
     var p = el("span", "pill " + e.layer, LAYER[e.layer] || e.layer); r1.appendChild(p);
@@ -299,6 +311,48 @@
     else if (e.owasp) meta.push(e.owasp);
     li.appendChild(el("span", "meta", meta.join(" · ")));
     return li;
+  }
+
+  function dur(s) {
+    s = Math.max(0, Math.round(s * 10) / 10);
+    return s < 60 ? s + " s" : s < 3600 ? Math.round(s / 60) + " min" : Math.round(s / 360) / 10 + " h";
+  }
+
+  // The SOC-for-AI scorecard: what the AI's own defenses did, and how the AI analyst did.
+  function aiKpis(k) {
+    var box = $("ai-kpis"); if (!box) return;
+    box.textContent = "";
+    [["injections_blocked", "prompt injections blocked before the AI"], ["outputs_masked", "AI answers masked (card, SSN, secret)"],
+     ["spend_guardrails", "spend and rate guardrails fired"], ["ai_hunting", "probes hunting for AI APIs"],
+     ["albert_pass_pct", "of Albert's notes passed his own guardrails"], ["median_ttd", "median time to detect an incident"]].forEach(function (t) {
+      var v = k[t[0]];
+      var s = v == null ? "-" : t[0] === "albert_pass_pct" ? v + "%" : t[0] === "median_ttd" ? dur(v) : Number(v).toLocaleString();
+      var d = el("div", "ai-kpi"); d.appendChild(el("b", null, s)); d.appendChild(el("span", null, t[1])); box.appendChild(d);
+    });
+  }
+
+  // OWASP LLM Top 10 heat map: one box per category (names from the attack library), shaded by hits; a click filters
+  // the AI verdict stream to that category.
+  function heat(rows) {
+    S.heatRows = rows;
+    var box = $("ai-owasp"); if (!box || !S.llm) return;
+    var counts = {}; (rows || []).forEach(function (r) { counts[r.name.split(" ")[0].split(":")[0]] = r.count; });
+    var max = Math.max.apply(null, [1].concat(Object.keys(counts).map(function (k) { return counts[k]; })));
+    box.textContent = "";
+    S.llm.forEach(function (c) {
+      var n = counts[c.code] || 0;
+      var b = el("button", "hcell" + (S.filter === c.code ? " on" : "") + (n ? "" : " zero"));
+      b.type = "button"; b.setAttribute("aria-pressed", S.filter === c.code ? "true" : "false");
+      b.style.setProperty("--h", n ? (0.25 + 0.75 * n / max).toFixed(2) : "0");
+      b.appendChild(el("b", null, c.code)); b.appendChild(el("span", null, c.name)); b.appendChild(el("i", null, n ? String(n) : "0"));
+      b.addEventListener("click", function () { S.filter = S.filter === c.code ? null : c.code; filterAi(); heat(rows); });
+      box.appendChild(b);
+    });
+  }
+  function filterAi() {
+    Array.prototype.forEach.call($("ai-stream").children, function (li) {
+      li.hidden = !!(S.filter && li.dataset && li.dataset.owasp && li.dataset.owasp !== S.filter) || !!(S.filter && li.dataset && !li.dataset.owasp);
+    });
   }
 
   function push(listId, node, max) {
@@ -400,6 +454,11 @@
       (i.tactics || []).forEach(function (t) { chips.appendChild(el("span", "chip", "MITRE: " + t)); });
       (i.owasp || []).forEach(function (t) { chips.appendChild(el("span", "chip", t)); });
       c.appendChild(chips);
+      var tm = [];
+      if (i.ttd != null) tm.push("detected in " + dur(i.ttd));
+      if (i.tt_triage != null) tm.push("triaged by Albert in " + dur(i.tt_triage));
+      if (i.tt_eradicate != null) tm.push("source removed in " + dur(i.tt_eradicate));
+      if (tm.length) c.appendChild(el("p", "timing", "\u23F1 " + tm.join(" \u00b7 ")));
       if (i.note && i.note.assessment) {
         var note = el("div", "note");
         var p1 = el("p");
@@ -528,12 +587,13 @@
     bars("top-tech", f.top_techniques, "#ff7a45");
     bars("top-mitre", f.top_mitre, "#8fa8ff");
     bars("ai-tech", f.ai_techniques, "#c77dff");
-    bars("ai-owasp", f.ai_owasp, "#c77dff");
+    heat(f.ai_owasp);
+    if (f.ai_kpi) aiKpis(f.ai_kpi);
     bars("top-cc", (f.countries || []).slice(0, 8).map(function (c) {
       return { name: c.cc + (c.attacks ? " \u00b7 " + c.attacks + " attack" + (c.attacks === 1 ? "" : "s") : " \u00b7 visitors"), count: c.events,
                color: c.attacks ? "#ff5252" : "#42a5ff" };
     }), "#ff5252");
-    mapDots(f.countries);
+    mapDots(f.points, f.countries_noll || f.countries);
     var incKey = JSON.stringify((f.incidents || []).map(function (i) { return [i.id, i.count, i.note && i.note.assessment]; }));
     if (incKey !== S.lastInc) { S.lastInc = incKey; incidents(f.incidents); }
   }
@@ -550,13 +610,13 @@
       evs = evs.slice(-MAX_STREAM);
       // Replay the last few attacks on arrival, so the map shows what's been coming in.
       evs.filter(function (e) { return e.cc && e.kind === "attack"; }).slice(-8).forEach(function (e, i) {
-        setTimeout(function () { arc(e.cc, "att"); }, 1200 + i * 650);
+        setTimeout(function () { arc(e, "att"); }, 1200 + i * 650);
       });
     }
     drip(evs, function (e) {
       push("stream", eventItem(e, false), MAX_STREAM);
-      if (e.layer === "ai") push("ai-stream", eventItem(e, true), 60);
-      if (!S.first && e.cc && (e.kind === "attack" || e.kind === "visitor")) arc(e.cc, e.kind === "attack" ? "att" : "vis");
+      if (e.layer === "ai") { push("ai-stream", eventItem(e, true), 60); if (S.filter) filterAi(); }
+      if (!S.first && (e.cc || e.ll) && (e.kind === "attack" || e.kind === "visitor")) arc(e, e.kind === "attack" ? "att" : "vis");
     });
     var logs = f.logs || {};
     Object.keys(logs).forEach(function (pane) {
@@ -714,8 +774,9 @@
   }
 
   // ------------------------------------------------------------------ attack library
-  var LIB_NAMES = { ai: "AI", app: "App", web: "Apache access", web_error: "Apache errors", auth: "SSH + sudo",
-                    network: "Firewall + fail2ban", dns: "DNS", edge: "Cloudflare edge", database: "PostgreSQL", system: "System" };
+  var LIB_NAMES = { ai: "AI", ai_infra: "AI infrastructure", app: "App", logins: "Logins", web: "Apache access", web_error: "Apache errors",
+                    auth: "SSH + sudo", network: "Firewall + fail2ban", dns: "DNS", edge: "Cloudflare edge", database: "PostgreSQL",
+                    system: "System", response: "Response actions" };
   function library(lib) {
     var tabs = $("lib-tabs"), body = $("lib-body");
     var keys = Object.keys(LIB_NAMES).filter(function (k) { return lib[k]; });
@@ -743,6 +804,24 @@
       tabs.appendChild(b);
     });
     if (keys.length) show(keys[0]);
+    // Arrow keys move between the tabs.
+    tabs.addEventListener("keydown", function (e) {
+      var bs = Array.prototype.slice.call(tabs.children), i = bs.indexOf(document.activeElement);
+      if (i < 0 || (e.key !== "ArrowRight" && e.key !== "ArrowLeft")) return;
+      var n = bs[(i + (e.key === "ArrowRight" ? 1 : bs.length - 1)) % bs.length]; n.focus(); n.click(); e.preventDefault();
+    });
+    // Coverage badge: how many signatures, and that the test suite fires every one of them end to end.
+    var total = keys.reduce(function (a, k) { return a + lib[k].length; }, 0);
+    var badge = $("lib-badge");
+    if (badge) badge.textContent = total + " signatures across " + keys.length + " log types \u00b7 every one fire-tested end to end by the test suite";
+    // The OWASP LLM Top 10 categories, straight from the library (for the heat map).
+    var seen = {};
+    keys.forEach(function (k) { lib[k].forEach(function (s) {
+      var m = /^(LLM\d\d):\d{4} (.+)$/.exec(s.owasp || "");
+      if (m && !seen[m[1]]) seen[m[1]] = m[2];
+    }); });
+    S.llm = Object.keys(seen).sort().map(function (c) { return { code: c, name: seen[c] }; });
+    heat(S.heatRows);
   }
 
   // ------------------------------------------------------------------ start
@@ -753,9 +832,21 @@
     $("match-btn").addEventListener("click", matchOpen);
     $("match-close").addEventListener("click", matchClose);
     document.addEventListener("keydown", function (e) { if (e.key === "Escape" && M.open) matchClose(); matchTrap(e); });
-    showIntro(false);
+    // Wallboard mode (soc.html?wall=1): for a big screen or a video. No intro, no site chrome, and Red vs Blue opens
+    // by itself while Cipher is attacking.
+    var wall = /[?&]wall=1\b/.test(location.search);
+    if (wall) {
+      document.body.classList.add("wall");
+      (function watch() {
+        fetch("/api/soc/match", { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (m) {
+          if (m.status === "live" && !M.open) matchOpen();
+          if (m.status !== "live" && M.open && M.auto) matchClose();
+          M.auto = m.status === "live";
+        }).catch(function () {}).then(function () { setTimeout(watch, 15000); });
+      })();
+    } else showIntro(false);
     logPanes();
-    fetch("assets/soc-world.json").then(function (r) { return r.json(); })
+    fetch("assets/soc-world.json?v=20261205").then(function (r) { return r.json(); })
       .then(function (w) { S.world = w; drawMap(w); }).catch(function () { /* the map is decoration */ })
       .then(poll);
     fetch("/api/soc/library").then(function (r) { return r.json(); }).then(library).catch(function () { /* optional */ });
