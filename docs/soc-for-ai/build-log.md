@@ -123,3 +123,23 @@ The first visit in a browser session opens on a full-screen data-flow diagram, m
 drawn for this one: the internet feeding seven TPP log sources, which flow into the SOC for AI (collector, attack
 library, correlation, Albert, human approval) and out to threats, guardrail alerts, incidents, reports and analytics.
 The wires are animated SVG (dashes plus moving packets), so nothing breaks the site's strict Content Security Policy.
+
+### First deploy to staging
+`update.sh` installed and started `tucker-soc`. First look: 29 MB of memory, `journalctl --follow` running, and the feed
+filled from the last 24 hours on its first pass. The first live feed caught a bug: informational lines (the owner's
+own SSH login, sudo during the deploy) were counted as "attacks" in the totals. Fixed: anything at info severity
+is an event, never an attack.
+
+### Cloudflare's edge (Michael's call: "Let's get the Cloudflare API token")
+Most attacks never reach the server: Cloudflare stops them first, so the host's own logs undercount. The collector now
+reads Cloudflare's security events (WAF, rate limits, bot and DDoS protection, IP rules) from Cloudflare's GraphQL API.
+- Token: read-only, one permission (Zone > Analytics > Read), one zone. It sits in `/etc/tucker/tucker.env` with the
+  other secrets, never in the repository, and the owner pastes it in himself.
+- Each event is matched twice: by the Cloudflare feature that acted (an `EDGE-xxx` library entry) and by what the
+  request tried (the web catalog), so a blocked SQL injection reads "blocked at Cloudflare's edge | tried: SQL
+  injection probe".
+- Cloudflare blocks are Contain. A Cloudflare IP rule (a human blocking a source outright, the step Albert can only
+  propose) is Eradicate.
+- The one source that can't be instant: Cloudflare makes security events queryable about a minute after they
+  happen. The collector asks every 20 seconds, and the page's source list says the feed runs about a minute behind.
+- They land in the Firewall pane, which until now was mostly quiet.

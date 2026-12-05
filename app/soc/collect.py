@@ -162,7 +162,7 @@ CONTAINED = {"blocked", "refused", "held", "banned", "not found", "static page s
 def stage(sig_id: str, outcome: str, detail: str = "") -> str:
     """Which incident-response stage this event shows: Identify (detected, observed), Contain (a defense stopped
     it), Eradicate (the source itself was banned or shut down) or Recover (reset, patched, restarted)."""
-    if sig_id in ("NET-002",) or (sig_id == "APP-020" and "blocked" in detail):
+    if sig_id in ("NET-002",) or (sig_id == "APP-020" and "blocked" in detail) or sig_id == "EDGE-011":
         return "eradicate"
     if sig_id in ("NET-003", "SYS-003", "SYS-004", "SYS-005"):
         return "recover"
@@ -217,6 +217,8 @@ class Collector:
         e = {"ts": round(ts, 3), "layer": layer, "source": source, **L.entry(sig), "detail": detail, "kind": kind,
              "ip": ("internal" if internal else mask_ip(ip)) if ip else "", "geo": geo, "cc": (cc or "")[:2].upper(),
              "outcome": outcome, "src": src or (self.who(ip) if ip else "")}
+        if kind == "attack" and e["severity"] == "info":       # an informational line is an event, never an attack
+            e["kind"] = "event"
         e["tactic"] = tactic(e["mitre"])
         e["sig"] = e["id"]
         e["stage"] = stage(e["sig"], outcome, detail)
@@ -576,6 +578,62 @@ class Collector:
                        "SYS-005": "Demo data and event log reset", "SYS-006": "Kernel booted"}[sig.id]
                 self.emit(ts, "system", "Linux / systemd", sig, det, kind="attack" if SEV_RANK[sig.severity] >= 2 else "event")
 
+    # Cloudflare's GraphQL API: security events at the edge (requests that never reached the server). Needs a token with
+    # Zone > Analytics > Read for this zone only (CF_API_TOKEN, CF_ZONE_ID in /etc/tucker/tucker.env).
+    CF_QUERY = """query($zone: String!, $since: Time!) { viewer { zones(filter: {zoneTag: $zone}) {
+      firewallEventsAdaptive(filter: {datetime_gt: $since}, limit: 500, orderBy: [datetime_ASC]) {
+        datetime action source ruleId rayName clientIP clientCountryName clientRequestHTTPMethodName
+        clientRequestPath clientRequestQuery userAgent } } } }"""
+
+    def cloudflare(self, rows=None):
+        """Cloudflare security events (WAF, rate limits, bot and DDoS protection). Cloudflare makes them queryable
+        within about a minute, so this source asks every 20 seconds and is the one feed that can't be instant."""
+        if rows is None:
+            token, zone = os.environ.get("CF_API_TOKEN", ""), os.environ.get("CF_ZONE_ID", "")
+            if not token or not zone:
+                self.health["cloudflare"] = "not connected (no API token)"
+                return
+            if self.now - getattr(self, "_cf_at", 0) < 20:
+                return
+            self._cf_at = self.now
+            since = self.state.get("cf_since") or dt.datetime.fromtimestamp(self.now - 6 * 3600, dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+            try:
+                import urllib.request
+                req = urllib.request.Request("https://api.cloudflare.com/client/v4/graphql", method="POST",
+                                             data=json.dumps({"query": self.CF_QUERY, "variables": {"zone": zone, "since": since}}).encode(),
+                                             headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"})
+                with urllib.request.urlopen(req, timeout=15) as r:
+                    data = json.loads(r.read())
+                if data.get("errors"):
+                    self.health["cloudflare"] = "error: " + safe(str(data["errors"][0].get("message", "")), 80)
+                    return
+                zones = (data.get("data") or {}).get("viewer", {}).get("zones") or [{}]
+                rows = zones[0].get("firewallEventsAdaptive") or []
+                self.health["cloudflare"] = "ok (about 1 minute behind: Cloudflare's own delay)"
+            except Exception as e:      # noqa: BLE001 - the edge feed is optional; the rest keeps going
+                self.health["cloudflare"] = f"unavailable ({type(e).__name__})"
+                return
+        for r in rows:
+            when = r.get("datetime", "")
+            self.state["cf_since"] = max(self.state.get("cf_since", ""), when)
+            try:
+                ts = dt.datetime.fromisoformat(when.replace("Z", "+00:00")).timestamp()
+            except ValueError:
+                continue
+            ip, path = r.get("clientIP", ""), (r.get("clientRequestPath") or "") + (r.get("clientRequestQuery") or "")
+            action, source = r.get("action", ""), r.get("source", "")
+            cc = (r.get("clientCountryName") or "")[:2].upper()
+            self.log("firewall", ts, f"{when} cloudflare {action.upper()} source={source} rule={safe(r.get('ruleId') or '-', 36)} "
+                                     f"{mask_ip(ip)} {cc} \"{r.get('clientRequestHTTPMethodName', '')} {safe(path, 70)}\" ray={safe(r.get('rayName', ''), 20)}")
+            what = max([s for s in L.WEB if s.on == "target" and s.rx.search(decode(path))], key=lambda h: SEV_RANK[h.severity], default=None)
+            sig = L.edge(source)
+            held = action in ("block", "drop", "challenge", "jschallenge", "managed_challenge", "challenge_solved", "connectionClose")
+            outcome = {"block": "blocked", "drop": "blocked", "connectionClose": "blocked"}.get(action, "challenged" if "challenge" in action else action)
+            det = f"{action} at Cloudflare's edge: {r.get('clientRequestHTTPMethodName', '')} {safe(path)}"
+            if what is not None:
+                det += f" | tried: {what.name.lower()}"
+            self.emit(ts, "network", "Cloudflare edge", sig, det, ip, cc, cc, "blocked" if held else outcome)
+
     def fail2ban(self, lines=None):
         rx = re.compile(r"^(?P<t>\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}),\d+ fail2ban\.actions.*\[(?P<jail>[^\]]+)\] (?P<act>Ban|Unban) (?P<ip>\S+)")
         for raw in lines if lines is not None else self.tail(F2B_LOG, "fail2ban"):
@@ -752,7 +810,7 @@ class Collector:
         if self.state.get("key_day") != today:
             self.state["key_day"], self.state["key"] = today, secrets.token_hex(16)
         if sources:
-            for fn in (self.web_access, self.web_error, self.chat_events, self.journal, self.fail2ban, self.postgres):
+            for fn in (self.web_access, self.web_error, self.chat_events, self.journal, self.fail2ban, self.postgres, self.cloudflare):
                 try:
                     fn()
                 except Exception as e:      # noqa: BLE001 - one broken source must not stop the rest
@@ -857,7 +915,7 @@ def stream():
     while True:
         c.now = time.time()
         try:
-            for fn in (c.web_access, c.web_error, c.chat_events, c.journal, c.fail2ban, c.postgres):
+            for fn in (c.web_access, c.web_error, c.chat_events, c.journal, c.fail2ban, c.postgres, c.cloudflare):
                 try:
                     fn()
                 except Exception as e:      # noqa: BLE001 - one broken source must not stop the rest
