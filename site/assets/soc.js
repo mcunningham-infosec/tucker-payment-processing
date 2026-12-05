@@ -22,8 +22,8 @@
   var PANES = [
     { key: "apache", title: "Apache", src: "/var/log/apache2/access.log + error.log",
       empty: "Waiting for web traffic." },
-    { key: "firewall", title: "Firewall", src: "Cloudflare edge + kernel [UFW] + fail2ban",
-      empty: "Cloudflare's edge blocks show here about a minute after they happen (Cloudflare's own delay). The host firewall itself is usually quiet: Google Cloud's firewall only lets Cloudflare (web) and Google's IAP (SSH) reach the server." },
+    { key: "firewall", title: "Firewall", src: "Google Cloud firewall + Cloudflare edge + fail2ban",
+      empty: "Two firewalls feed this pane. Google Cloud's network firewall drops anything aimed straight at the server's own address (port scans, probes) and shows here within seconds. Cloudflare's edge blocks show about a minute after they happen (Cloudflare's own delay). An empty pane means nothing was blocked: Cloudflare let everything through and nobody probed the server directly." },
     { key: "database", title: "Database", src: "postgresql-16-main.log",
       empty: "No database messages yet. Query text and parameter values are never shown." },
     { key: "dns", title: "DNS", src: "Cloudflare DNS analytics (about 1 minute behind)",
@@ -835,7 +835,7 @@
       })();
     } else showIntro(false);
     logPanes();
-    fetch("assets/soc-world.json").then(function (r) { return r.json(); })
+    fetch("assets/soc-world.json?v=20261205").then(function (r) { return r.json(); })
       .then(function (w) { S.world = w; drawMap(w); }).catch(function () { /* the map is decoration */ })
       .then(poll);
     fetch("/api/soc/library").then(function (r) { return r.json(); }).then(library).catch(function () { /* optional */ });

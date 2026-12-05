@@ -777,7 +777,7 @@ class Collector:
             if not token or not zone:
                 self.health["cloudflare"] = "not connected (no API token)"
                 return
-            if self.now - getattr(self, "_cf_at", 0) < (2 if getattr(self, "_cf_full", False) else 20):
+            if self.now - getattr(self, "_cf_at", 0) < (2 if getattr(self, "_cf_full", False) else 10):
                 return                                   # a full page means a backlog: catch up every 2 seconds
             self._cf_at = self.now
             since = self.state.get("cf_since") or dt.datetime.fromtimestamp(self.now - 6 * 3600, dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -852,7 +852,7 @@ class Collector:
             if not os.environ.get("CF_API_TOKEN") or not os.environ.get("CF_ZONE_ID"):
                 self.health["cloudflare_dns"] = "not connected (no API token)"
                 return
-            if self.now - getattr(self, "_dns_at", 0) < 30:
+            if self.now - getattr(self, "_dns_at", 0) < 15:
                 return
             self._dns_at = self.now
             since = self.state.get("dns_since") or dt.datetime.fromtimestamp(self.now - 3 * 3600, dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -909,7 +909,7 @@ class Collector:
             if not token or not acct:
                 self.health["access_logins"] = "not connected (needs CF_ACCOUNT_ID and the Access audit-log permission)"
                 return
-            if self.now - getattr(self, "_acc_at", 0) < 30:
+            if self.now - getattr(self, "_acc_at", 0) < 15:
                 return
             self._acc_at = self.now
             since = self.state.get("acc_since") or dt.datetime.fromtimestamp(self.now - 86400, dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -961,6 +961,72 @@ class Collector:
             self.emit(ts, "system", "Cloudflare Access", sig, f"{'Allowed' if ok else 'Denied'}: {who} signing in to {app_}"
                       f" with {safe(r.get('connection') or 'unknown method', 20)}", ip, cc, cc,
                       "" if ok else "refused", kind="event" if ok else "attack")
+
+    def gcp_firewall(self, rows=None):
+        """Google Cloud's network firewall in front of the server: every connection it drops (the logged catch-all deny
+        rule, deny-all-ingress-logged), read from Cloud Logging every 10 seconds. These never reach the server, so this
+        is the only place they show: port scans and probes of the server's own address. Needs the VM's logging.read
+        scope and the Logs Viewer role on its service account."""
+        if rows is None:
+            if self.now - getattr(self, "_gcp_at", 0) < 10:
+                return
+            self._gcp_at = self.now
+            try:
+                import google.auth
+                import google.auth.transport.requests
+                creds, project = google.auth.default(scopes=["https://www.googleapis.com/auth/logging.read"])
+                creds.refresh(google.auth.transport.requests.Request())
+                import socket
+                import urllib.request
+                vm = os.environ.get("SOC_GCP_VM") or socket.gethostname().split(".")[0]
+                since = self.state.get("gcp_since") or dt.datetime.fromtimestamp(self.now - 3600, dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
+                flt = (f'logName="projects/{project}/logs/compute.googleapis.com%2Ffirewall" AND '
+                       f'jsonPayload.instance.vm_name="{vm}" AND jsonPayload.disposition="DENIED" AND timestamp>"{since}"')
+                req = urllib.request.Request("https://logging.googleapis.com/v2/entries:list", method="POST",
+                                             data=json.dumps({"resourceNames": [f"projects/{project}"], "filter": flt,
+                                                              "orderBy": "timestamp asc", "pageSize": 1000}).encode(),
+                                             headers={"Authorization": f"Bearer {creds.token}", "Content-Type": "application/json"})
+                with urllib.request.urlopen(req, timeout=15) as r:
+                    rows = json.loads(r.read()).get("entries") or []
+                self.health["gcp_firewall"] = "ok (Google Cloud firewall drops, seconds behind)"
+            except Exception as e:      # noqa: BLE001 - optional feed
+                self.health["gcp_firewall"] = f"not connected ({type(e).__name__}: needs the VM's logging.read scope)"
+                return
+        ports = self.state.setdefault("gcp_ports", {})             # src -> {port: ts}, last 5 minutes
+        protos = {6: "TCP", 17: "UDP", 1: "ICMP"}
+        for r in rows:
+            try:
+                when = r.get("timestamp", "")
+                self.state["gcp_since"] = max(self.state.get("gcp_since", ""), when)
+                ts = dt.datetime.fromisoformat(when.replace("Z", "+00:00")).timestamp()
+                jp = r.get("jsonPayload") or {}
+                c = jp.get("connection") or {}
+                ip, dport, sport = str(c.get("src_ip", "")), int(c.get("dest_port") or 0), int(c.get("src_port") or 0)
+                proto = protos.get(int(c.get("protocol") or 0), str(c.get("protocol", "")))
+                loc = jp.get("remote_location") or {}
+                cc = {"united states": "US"}.get(str(loc.get("country", "")).lower(), "")
+            except (ValueError, TypeError):
+                continue
+            if not _is_ip(ip):
+                continue
+            self.log("firewall", ts, f"{when[:19]}Z gcp-firewall DENIED {proto} {mask_ip(ip)}:{sport} -> :{dport} "
+                                     f"rule={safe(str((jp.get('rule_details') or {}).get('reference', '')).split('/')[-1], 40)} "
+                                     f"{safe(str(loc.get('country', '')), 20)}")
+            src = self.who(ip)
+            seen = ports.setdefault(src, {})
+            seen[str(dport)] = ts
+            if self.once(f"gcpfw|{src}", 300):
+                self.emit(ts, "network", "Google Cloud firewall", next(s for s in L.NETWORK if s.id == "NET-006"),
+                          f"{proto} to port {dport} dropped before it reached the server", ip, safe(str(loc.get("country", "")), 30), cc, "blocked", src)
+            recent = [p for p, t in seen.items() if ts - t <= 300]
+            if len(recent) >= 10 and self.once(f"gcpscan|{src}", 3600):
+                self.emit(ts, "network", "Google Cloud firewall", next(s for s in L.NETWORK if s.id == "NET-007"),
+                          f"{len(recent)} different ports tried in 5 minutes, every one dropped", ip, safe(str(loc.get("country", "")), 30), cc, "blocked", src)
+        for src in list(ports):                                    # forget sources quiet for 5 minutes
+            ports[src] = {p: t for p, t in ports[src].items() if self.now - t <= 300}
+            if not ports[src]:
+                del ports[src]
+        self._cur = None
 
     def fail2ban(self, lines=None):
         rx = re.compile(r"^(?P<t>\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}),\d+ fail2ban\.actions.*\[(?P<jail>[^\]]+)\] (?P<act>Ban|Unban) (?P<ip>\S+)")
@@ -1412,7 +1478,9 @@ def build_feed(public: list, incs: list, notes: dict, now: float, health: dict) 
         "newest_event": public[-1]["ts"] if public else None,
         "events": [strip(e) for e in sorted(sorted(public, key=lambda e: e.get("q", 0))[-FEED_EVENTS:], key=lambda e: e["ts"])],
         "kpi": {"events": len(public), "attacks": len(attacks), "attack_sources": len(sources),
-                "visitors": len({e["src"] for e in public if e["sig"] == "NET-011"}), "ai_guardrail": sum(1 for e in attacks if e["layer"] == "ai"),
+                # A source that also attacked isn't a real visitor, whatever its user agent says (scanners like Qualys
+                # crawl with a normal Chrome user agent).
+                "visitors": len({e["src"] for e in public if e["sig"] == "NET-011"} - sources), "ai_guardrail": sum(1 for e in attacks if e["layer"] == "ai"),
                 "incidents": len(incs), "critical": sum(1 for e in attacks if e["severity"] == "critical"),
                 "held_pct": round(100 * sum(1 for e in attacks if e["outcome"] not in ("reached the app", "server error")) / len(attacks)) if attacks else 100},
         "by_layer": dict(Counter(e["layer"] for e in public)),
@@ -1451,7 +1519,7 @@ def stream():
         c.now = time.time()
         try:
             for fn in (c.web_access, c.web_error, c.chat_events, c.journal, c.fail2ban, c.postgres, c.cloudflare, c.cloudflare_dns,
-                       c.access_logins, c.responses):
+                       c.access_logins, c.gcp_firewall, c.responses):
                 try:
                     fn()
                 except Exception as e:      # noqa: BLE001 - one broken source must not stop the rest

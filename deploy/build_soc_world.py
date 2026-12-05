@@ -62,6 +62,10 @@ def main():
         if len(iso) == 2 and u.get("area", 0) > best.get(iso, -1):     # the biggest piece of each country gets the dot
             best[iso] = u.get("area", 0)
             centers[iso] = list(xy(*u["rep"]))
+    # Countries split into states/provinces put their dot on the biggest piece, which is the wrong place for the US
+    # (Alaska), Canada (Nunavut) and Russia (Sakha). Their dots go where most of their people (and traffic) are.
+    for iso, (lon, lat) in {"US": (-98.5, 39.5), "CA": (-100.0, 54.0), "RU": (50.0, 57.0)}.items():
+        centers[iso] = list(xy(lon, lat))
     out = {"w": W, "h": H, "countries": paths, "centers": centers,
            "source": "Natural Earth 1:50m (public domain), simplified"}
     p = ROOT / "site/assets/soc-world.json"

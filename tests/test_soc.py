@@ -459,3 +459,17 @@ def test_scanner_speed_folds_repeats_but_keeps_every_line(col):
     later = [access("185.220.101.9", "/.env", now=col.now + 120, ago=0)]
     col.web_access(later)
     assert "more like this" in col.new[-1]["detail"] or "more like this" in col.new[-2]["detail"]
+
+
+def test_cloud_firewall_drops_reach_the_soc(col):
+    """Google Cloud's network firewall drops never reach the server: the SOC reads them from Cloud Logging."""
+    import datetime as _dt
+    rows = [{"timestamp": _dt.datetime.fromtimestamp(col.now - 30 + p, _dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ"),
+             "jsonPayload": {"connection": {"src_ip": "45.8.8.8", "src_port": 50000, "dest_port": 3000 + p, "protocol": 6},
+                             "disposition": "DENIED", "rule_details": {"reference": "network:default/firewall:deny-all-ingress-logged"},
+                             "remote_location": {"country": "Germany"}}} for p in range(11)]
+    col.gcp_firewall(rows)
+    sigs = [e["sig"] for e in col.new]
+    assert sigs.count("NET-006") == 1 and sigs.count("NET-007") == 1          # one drop event per 5 minutes, one scan event
+    assert len(col.newlog["firewall"]) == 11 and "45.8.*.*" in col.newlog["firewall"][0]["t"]
+    assert "45.8.8.8" not in json.dumps(col.newlog) and all(e["ip"] == "45.8.*.*" for e in col.new)
