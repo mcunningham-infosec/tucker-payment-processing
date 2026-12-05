@@ -666,3 +666,17 @@ def test_albert_number_check_round5():
     for bad in ("About 9k probes.", "Dozens of probes.", "The nineteenth probe got through."):
         note, _ = g.check_output({"assessment": bad, "next_step": ""}, facts)
         assert note is None, bad
+
+
+def test_owner_network_learned_from_saved_access_lines(tmp_path, monkeypatch):
+    """Lines saved before round 5: the owner's prefix is learned from them on start, and his old events dropped."""
+    from app.soc import collect
+    monkeypatch.setenv("SOC_ALBERT", "0")
+    st = {"logs": {"firewall": [{"ts": time.time() - 60, "t": "2026-12-05T18:00:00Z cloudflare-access ALLOW login app=tpp.com/soc-admin.html user=owner 24.47.*.* US via=google", "st": "", "sev": "", "sig": ""}],
+                   "apache": [{"ts": time.time() - 50, "t": '24.47.*.* [05/Dec/2026:13:00:00 -0500] "GET /soc.html" 200 "Mozilla" cf=US|New Jersey', "st": "", "sev": "", "sig": ""}]},
+          "events": [{"ts": time.time() - 50, "ip": "24.47.*.*", "sig": "WEB-013", "kind": "attack", "outcome": "reached the app"}]}
+    (tmp_path / "state.json").write_text(json.dumps(st))
+    c = collect.Collector(tmp_path, time.time())
+    text = " ".join(x["t"] for p in c.state["logs"].values() for x in p)
+    assert "24.47" not in text and "New Jersey" not in text and "<owner-net>" in text
+    assert not c.state["events"]
