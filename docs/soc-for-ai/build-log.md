@@ -331,3 +331,32 @@ memory, the 150 MB service cap) was already bounded and pruned.
   the app, 150 MB of memory, at most 20 MB of log read per half-second pass (a backlog waits; it isn't dropped).
 - Benchmarks here (a much bigger machine than the server): one flooding scanner about 16,900 lines a second, 200 scanners
   at once about 10,900. The server's own numbers are below.
+
+## Review round 1 (Dec 5): an independent agent tried to break it
+
+A separate review agent, with no part in building the SOC, attacked a copy of it: reproduction scripts, floods, botnet
+simulations, hostile input and screenshots at desktop and phone width. It found no XSS. Fixed from its report:
+
+- **Late events reached open pages only after a reload.** The page now asks for "everything published after sequence
+  number N" instead of "after time T", so Cloudflare's minute-late edge and DNS events and anything released by the
+  delay still stream in. The 24-hour aggregates are only re-sent when they change (an idle poll went from ~30 KB to a
+  few KB).
+- **Memory under flood.** Behaviour rules now keep 10-second counters per source instead of one entry per request,
+  and only sources that sent something are re-checked. Evidence keeps the first 10 and latest 30 raw lines per source,
+  for at most 600 sources. A 30-minute flood at 200 requests a second: 121 MB → 44 MB. A 1,500-source botnet:
+  196 MB → 72 MB (the limit is 150 MB). An idle pass at 5,000 sources: 3.2 s → under 1 ms.
+- **Albert skipped the 3rd and later incidents in a burst.** Incidents held back only by the one-call-per-pass limit
+  are now queued and get their turn, worst first. A late answer from a timed-out AI call can no longer write into the
+  collector from another thread.
+- **Privilege separation.** The collector now runs as its own Linux user and database login (tucker_soc). The web
+  app's login can only read actions and record a decision through one database function (ops.soc_decide), so even a
+  compromised web app can't file a proposal or change a target. The collector re-checks every approved row before it
+  acts, and SOC_NEVER_BLOCK lists addresses it will never block.
+- **Stable incident IDs** (a registry instead of a hash of the first event), no single-probe "critical" incidents
+  (contained incidents are rated high at most), no incidents for pseudo-sources (Albert, DNS resolvers).
+- Smaller fixes: escaped quotes in user agents, SSH address parsing, null rows from Cloudflare, PostgreSQL log time
+  zone, orphaned Cloudflare rules after a timeout, lift retries with backoff, a denied address isn't re-proposed for a
+  day, a clean save on restart, Albert's output guard also rejects defanged links and "approve everything" wording.
+- Page: phone layouts for the approvals page and the lifecycle strip, two-click confirm on approve and bulk approve,
+  white text on every dimmed state, a timeline with a scale, a PAUSED badge when the collector stops, repeated Albert
+  lines collapse into a count, the intro's data packets ride their wires.

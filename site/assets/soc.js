@@ -34,7 +34,7 @@
       empty: "No AI events yet. Chat with Tucker or Athena, or run Cipher, and watch this pane." }
   ];
 
-  var S = { since: null, delay: 0, seen: {}, world: null, lastInc: null, first: true };
+  var S = { since: null, rev: null, delay: 0, seen: {}, seenN: 0, world: null, lastInc: null, first: true };
   var $ = function (id) { return document.getElementById(id); };
 
   function el(tag, cls, text) {
@@ -152,8 +152,11 @@
     if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     // Packets of data travelling along the wire.
     for (var k = 0; k < (short ? 1 : 2); k++) {
-      var dot = sv("circle", { r: short ? 3 : 4, fill: color, cx: -50, cy: -50 }, svg);   // off-screen until it starts moving
-      var am = sv("animateMotion", { dur: (short ? 1.4 : 2.6) + "s", repeatCount: "indefinite", begin: (delay + k * 1.3) + "s" }, dot);
+      // At 0,0 (the motion path supplies the position) and hidden until its motion starts.
+      var dot = sv("circle", { r: short ? 3 : 4, fill: color, cx: 0, cy: 0, visibility: "hidden" }, svg);
+      var begin = (delay + k * 1.3) + "s";
+      sv("set", { attributeName: "visibility", to: "visible", begin: begin }, dot);
+      var am = sv("animateMotion", { dur: (short ? 1.4 : 2.6) + "s", repeatCount: "indefinite", begin: begin }, dot);
       sv("mpath", { href: "#flow-" + id }, am);
     }
   }
@@ -368,8 +371,17 @@
   }
 
   function incidents(list) {
-    var box = $("incidents");
+    var box = $("incidents"), more = $("inc-more");
     box.textContent = "";
+    // The 6 most recent show; the rest are one click away (25 full cards made a phone page 18,000 pixels tall).
+    if (more) {
+      more.hidden = !list || list.length <= 6 || !box.classList.contains("clamp");
+      more.textContent = "Show all " + (list ? list.length : 0) + " incidents";
+      if (!more.dataset.wired) {
+        more.dataset.wired = "1";
+        more.addEventListener("click", function () { box.classList.remove("clamp"); more.hidden = true; });
+      }
+    }
     if (!list || !list.length) { box.appendChild(el("div", "empty", "No incidents in the last 24 hours. Single blocked probes are events, not incidents.")); lightIR(null); return; }
     list.forEach(function (i, n) {
       var c = el("article", "inc " + i.severity);
@@ -426,10 +438,15 @@
     var svg = $("timeline");
     if (!t || !t.length) return;
     svg.textContent = "";
-    var W = 600, H = 200, L = 30, B = 22, bw = (W - L) / t.length;
+    var W = 600, H = 220, L = 46, B = 26, bw = (W - L) / t.length;
     var max = Math.max(1, Math.max.apply(null, t.map(function (b) { return b.ai + b.app + b.system + b.network; })));
     sv("line", { x1: L, y1: H - B, x2: W, y2: H - B, "class": "axis" }, svg);
-    var tx = sv("text", { x: 2, y: 12 }, svg); tx.textContent = String(max);
+    // Y axis: events per 15 minutes, with the top and the middle marked.
+    [[max, 6], [Math.round(max / 2), (H - B + 6) / 2]].forEach(function (g) {
+      if (g[1] !== 6) sv("line", { x1: L, y1: g[1], x2: W, y2: g[1], "class": "grid" }, svg);
+      var tx = sv("text", { x: L - 6, y: g[1] + 11, "text-anchor": "end" }, svg); tx.textContent = String(g[0]);
+    });
+    var zx = sv("text", { x: L - 6, y: H - B + 4, "text-anchor": "end" }, svg); zx.textContent = "0";
     t.forEach(function (b, i) {
       var y = H - B;
       ["network", "app", "system", "ai"].forEach(function (k) {
@@ -439,7 +456,9 @@
         sv("rect", { x: L + i * bw + 0.5, y: y, width: Math.max(1, bw - 1), height: h, fill: LAYER_COLOR[k] }, svg);
       });
     });
-    [["24h ago", L], ["12h", L + (W - L) / 2], ["now", W - 22]].forEach(function (a) { var x = sv("text", { x: a[1], y: H - 6 }, svg); x.textContent = a[0]; });
+    [["24h ago", L, "start"], ["12h", L + (W - L) / 2, "middle"], ["now", W, "end"]].forEach(function (a) {
+      var x = sv("text", { x: a[1], y: H - 4, "text-anchor": a[2] }, svg); x.textContent = a[0];
+    });
     var lg = $("tl-legend");
     if (!lg.children.length) Object.keys(LAYER).forEach(function (k) {
       var s = el("span"); var i = el("i"); i.style.background = LAYER_COLOR[k]; s.appendChild(i); s.appendChild(document.createTextNode(LAYER[k])); lg.appendChild(s);
@@ -467,8 +486,10 @@
     S.delay = d;
     live.textContent = "";
     live.appendChild(el("span", "dot"));
-    live.appendChild(document.createTextNode(d ? " DELAYED · " + (d >= 120 ? Math.round(d / 60) + " min" : d + " s") : " REAL TIME"));
-    live.classList.toggle("rt", !d);
+    var down = !!(f.offline || f.stale);
+    live.appendChild(document.createTextNode(down ? " PAUSED" : d ? " DELAYED · " + (d >= 120 ? Math.round(d / 60) + " min" : d + " s") : " REAL TIME"));
+    live.classList.toggle("rt", !d && !down);
+    live.classList.toggle("down", down);
     var hd = $("how-delay");
     if (hd) hd.textContent = d ? "currently " + (d >= 120 ? Math.round(d / 60) + " minutes" : d + " seconds") : "currently none: real time";
     var inote = $("intro-note");
@@ -493,6 +514,14 @@
     status(f);
     if (f.kpi) kpis(f.kpi);
     health(f.sources);
+    if (f.agg_rev) S.rev = f.agg_rev;
+    // The 24-hour aggregates only come when they changed (the server leaves them out otherwise).
+    if (f.incidents !== undefined || f.timeline !== undefined) aggregates(f);
+    responses(f.actions || []);
+    stream(f);
+  }
+
+  function aggregates(f) {
     if (f.timeline) timeline(f.timeline);
     bars("top-tech", f.top_techniques, "#ff7a45");
     bars("top-mitre", f.top_mitre, "#8fa8ff");
@@ -505,9 +534,15 @@
     mapDots(f.countries);
     var incKey = JSON.stringify((f.incidents || []).map(function (i) { return [i.id, i.count, i.note && i.note.assessment]; }));
     if (incKey !== S.lastInc) { S.lastInc = incKey; incidents(f.incidents); }
-    responses(f.actions || []);
+  }
 
-    var evs = (f.events || []).filter(function (e) { if (S.seen[e.id]) return false; S.seen[e.id] = 1; return true; });
+  function stream(f) {
+    var evs = (f.events || []).filter(function (e) {
+      if (S.seen[e.id]) return false;
+      S.seen[e.id] = 1; S.seenN++;
+      return true;
+    });
+    if (S.seenN > 5000) { S.seen = {}; S.seenN = 0; }        // a wallboard open for days: the cursor already prevents repeats
     evs.sort(function (a, b) { return a.ts - b.ts; });
     if (S.first) {
       evs = evs.slice(-MAX_STREAM);
@@ -528,13 +563,22 @@
       drip(lines, function (x) { logLine(pane, x); });
     });
     var al = (f.albert_log || []).slice().sort(function (a, b) { return a.ts - b.ts; });
-    drip(al, function (x) { push("albert-log", albertItem(x), MAX_ALBERT); });
+    drip(al, function (x) {
+      // The same line again (a queue of incidents waiting for Albert) becomes a count on the last one, not a new line.
+      var key = x.kind + "|" + x.text.replace(/\d+/g, "#");
+      if (S.lastAl && S.lastAl.key === key && S.lastAl.li.parentNode) {
+        S.lastAl.n++;
+        S.lastAl.count.textContent = " \u00d7" + S.lastAl.n;
+        return;
+      }
+      var li = albertItem(x), count = el("span", "repeat", "");
+      li.appendChild(count);
+      S.lastAl = { key: key, li: li, n: 1, count: count };
+      push("albert-log", li, MAX_ALBERT);
+    });
 
-    var newest = S.since || 0;
-    (f.events || []).forEach(function (e) { if (e.ts > newest) newest = e.ts; });
-    Object.keys(logs).forEach(function (k) { logs[k].forEach(function (x) { if (x.ts > newest) newest = x.ts; }); });
-    (f.albert_log || []).forEach(function (x) { if (x.ts > newest) newest = x.ts; });
-    S.since = newest || (f.server_now ? f.server_now - 1 : null);
+    // The server's cursor: the publish sequence number of the last item sent. Late arrivals get newer numbers.
+    if (f.cursor != null) S.since = f.cursor;
     if (S.first) {
       ["stream", "ai-stream", "albert-log"].forEach(function (id) {
         if (!$(id).children.length) $(id).appendChild(el("li", "empty", "Nothing yet in the last 24 hours."));
@@ -544,7 +588,7 @@
   }
 
   function poll() {
-    var url = "/api/soc/feed" + (S.since != null ? "?since=" + encodeURIComponent(S.since) : "");
+    var url = "/api/soc/feed" + (S.since != null ? "?since=" + encodeURIComponent(S.since) + (S.rev ? "&rev=" + encodeURIComponent(S.rev) : "") : "");
     fetch(url, { cache: "no-store", credentials: "same-origin" })
       .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
       .then(apply)

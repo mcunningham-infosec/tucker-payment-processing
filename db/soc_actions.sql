@@ -31,5 +31,47 @@ CREATE TABLE IF NOT EXISTS ops.soc_actions (
     error          TEXT
 );
 CREATE INDEX IF NOT EXISTS soc_actions_status ON ops.soc_actions (status);
-GRANT SELECT, INSERT, UPDATE, DELETE ON ops.soc_actions TO tucker_app;   -- DELETE: rows are purged 30 days after they resolve
-GRANT USAGE ON SEQUENCE ops.soc_actions_id_seq TO tucker_app;
+ALTER TABLE ops.soc_actions ADD COLUMN IF NOT EXISTS retry_at TIMESTAMPTZ;   -- a failed lift is retried after this
+
+-- Who may do what (privilege separation):
+--   tucker_soc    the collector (its own Linux user and database login). The only role that can file a proposal,
+--                 mark it carried out, or delete old rows. It also reads the event log and records Albert's AI spend.
+--   tucker_app    the public web app. Can only READ actions, and change one ONLY through ops.soc_decide(), which
+--                 allows nothing but the owner's decision: proposed -> approved/denied, active -> lift_requested.
+--                 So even a fully compromised web app can't write a proposal of its own (say, "block 104.16.0.1")
+--                 or touch the target of an existing one.
+--   soc_decider   NOLOGIN owner of ops.soc_decide().
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'tucker_soc')  THEN CREATE ROLE tucker_soc LOGIN;    END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'soc_decider') THEN CREATE ROLE soc_decider NOLOGIN; END IF;
+END $$;
+REVOKE ALL ON ops.soc_actions FROM tucker_app, tucker_soc, soc_decider;
+GRANT USAGE ON SCHEMA ops TO tucker_soc, soc_decider;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ops.soc_actions TO tucker_soc;
+GRANT USAGE ON SEQUENCE ops.soc_actions_id_seq TO tucker_soc;
+GRANT SELECT ON ops.chat_events TO tucker_soc;
+GRANT SELECT, INSERT ON ops.ai_usage TO tucker_soc;
+GRANT USAGE ON SEQUENCE ops.ai_usage_id_seq TO tucker_soc;
+GRANT SELECT ON ops.soc_actions TO tucker_app;
+GRANT SELECT, UPDATE (status, decided_by, decided_at, decision_note) ON ops.soc_actions TO soc_decider;
+
+CREATE OR REPLACE FUNCTION ops.soc_decide(p_id BIGINT, p_decision TEXT, p_who TEXT, p_note TEXT)
+RETURNS TEXT LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, ops AS $f$
+DECLARE r TEXT;
+BEGIN
+  IF p_decision IN ('approved', 'denied') THEN
+    UPDATE ops.soc_actions SET status = p_decision, decided_by = left(p_who, 120), decided_at = now(),
+           decision_note = left(coalesce(p_note, ''), 300)
+     WHERE id = p_id AND status = 'proposed' RETURNING status INTO r;
+  ELSIF p_decision = 'lift_requested' THEN
+    UPDATE ops.soc_actions SET status = 'lift_requested',
+           decision_note = left(coalesce(decision_note, '') || ' | lifted by ' || left(p_who, 120) || ': ' || left(coalesce(p_note, ''), 200), 600)
+     WHERE id = p_id AND status = 'active' RETURNING status INTO r;
+  ELSE
+    RAISE EXCEPTION 'unknown decision';
+  END IF;
+  RETURN r;                       -- NULL: that action wasn't waiting for this decision
+END $f$;
+ALTER FUNCTION ops.soc_decide(BIGINT, TEXT, TEXT, TEXT) OWNER TO soc_decider;
+REVOKE ALL ON FUNCTION ops.soc_decide(BIGINT, TEXT, TEXT, TEXT) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION ops.soc_decide(BIGINT, TEXT, TEXT, TEXT) TO tucker_app;

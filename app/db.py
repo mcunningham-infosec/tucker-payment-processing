@@ -26,6 +26,19 @@ def connect():
 
 
 @contextmanager
+def connect_soc():
+    """Connection for the SOC for AI's collector only. It runs as its own Linux user and database login (tucker_soc,
+    set by SOC_DATABASE_URL in deploy/tucker-soc.service): it can file and carry out response actions, which the web
+    app's login can't."""
+    import os
+    conn = psycopg.connect(os.environ.get("SOC_DATABASE_URL") or SETTINGS.database_url, row_factory=dict_row, autocommit=True)
+    try:
+        yield conn
+    finally:
+        conn.close()
+
+
+@contextmanager
 def connect_store():
     """Connection for the store's checkout only (tucker_store: may only call demo.place_order and log)."""
     conn = psycopg.connect(SETTINGS.store_database_url, row_factory=dict_row, autocommit=True)

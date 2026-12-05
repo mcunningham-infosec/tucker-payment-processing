@@ -2,8 +2,9 @@
 api.py - the SOC for AI page's endpoints.
 
   GET /api/soc/feed            the whole published feed (app/soc/collect.py rewrites it every few seconds)
-  GET /api/soc/feed?since=T    only what's new after time T (events, log-wall lines, Albert's log) plus the totals,
-                               so the page can stream lines in as they happen without downloading everything again
+  GET /api/soc/feed?since=N    only what was published after sequence number N (events, log-wall lines, Albert's log)
+                               plus the totals, so the page streams lines in as they happen; &rev= leaves out the
+                               24-hour aggregates when the page already has them
   GET /api/soc/library         the attack library, by log type
 
 The universal delay (SOC_DELAY_SECONDS) is enforced twice: the collector only publishes what is old enough, and
@@ -36,19 +37,36 @@ def _read(path) -> dict | None:
         return None
 
 
-def load_feed(path=None, now=None, since=None) -> dict:
+def load_feed(path=None, now=None, since=None, rev=None) -> dict:
+    """The feed for one page. `since` is the sequence number the page got last time (`cursor`): only items first
+    published after it come back, so late arrivals are never skipped. `rev` is the aggregates fingerprint the page
+    already has: if nothing in them changed, they're left out (a page polling every 2 seconds then gets a few KB)."""
     now = now or time.time()
     feed = _read(path or (collect.FEED_DIR / "feed.json"))
     if feed is None:
         return {"published": None, "delay_seconds": collect.DELAY, "events": [], "incidents": [], "kpi": {}, "logs": {},
                 "albert_log": [], "offline": "The SOC collector hasn't published a feed yet."}
     cutoff = now - collect.DELAY
-    newer = (lambda ts: ts > since) if since is not None else (lambda ts: True)
+    lists = {"events": feed.get("events", []), "albert_log": feed.get("albert_log", []),
+             **{"log:" + k: v for k, v in feed.get("logs", {}).items()}}
+    # The delay is enforced again here. Anything held back by it holds the cursor back too, so it is sent later
+    # instead of being skipped.
+    held = [x.get("q", 0) for v in lists.values() for x in v
+            if x.get("ts", now) > cutoff and (since is None or x.get("q", 0) > since)]
+    cursor = (min(held) - 1) if held else max([feed.get("seq", 0)] + [x.get("q", 0) for v in lists.values() for x in v])
+    def pick(v, delayed=True):
+        if since is None:                               # a page's first load: everything old enough
+            return [x for x in v if not delayed or x.get("ts", now) <= cutoff]
+        return [x for x in v if (not delayed or x.get("ts", now) <= cutoff) and since < x.get("q", 0) <= cursor]
     out = dict(feed)
-    out["events"] = [e for e in feed.get("events", []) if e.get("ts", now) <= cutoff and newer(e.get("ts", 0))]
-    out["logs"] = {k: [x for x in v if x.get("ts", now) <= cutoff and newer(x.get("ts", 0))] for k, v in feed.get("logs", {}).items()}
-    out["albert_log"] = [x for x in feed.get("albert_log", []) if newer(x.get("ts", 0))]
+    out["events"] = pick(lists["events"])
+    out["logs"] = {k: pick(v) for k, v in feed.get("logs", {}).items()}
+    out["albert_log"] = pick(lists["albert_log"], delayed=False)
     out["incidents"] = [i for i in feed.get("incidents", []) if i.get("last", now) <= cutoff]
+    out["cursor"] = cursor
+    if since is not None and rev and rev == feed.get("agg_rev"):
+        for k in collect.AGGREGATES:
+            out.pop(k, None)
     out["delay_seconds"] = collect.DELAY
     out["stale"] = bool(feed.get("published")) and now - feed["published"] > 60
     out["server_now"] = now
@@ -56,9 +74,9 @@ def load_feed(path=None, now=None, since=None) -> dict:
 
 
 @router.get("/api/soc/feed")
-def soc_feed(response: Response, since: float | None = None):
+def soc_feed(response: Response, since: float | None = None, rev: str | None = None):
     response.headers["Cache-Control"] = "no-store"
-    return load_feed(since=since)
+    return load_feed(since=since, rev=(rev or "")[:20] or None)
 
 
 @router.get("/api/soc/library")

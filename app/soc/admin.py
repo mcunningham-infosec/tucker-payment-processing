@@ -98,9 +98,10 @@ def owner(request: Request) -> str:
 
 
 def _same_origin(request: Request):
+    """Changes must come from this site's own page, over HTTPS (the public site and staging are HTTPS only)."""
     origin = request.headers.get("origin", "")
     host = request.headers.get("host", "")
-    if not origin or origin.split("://", 1)[-1] != host:
+    if not origin or not host or origin != f"https://{host}":
         raise HTTPException(403, "Cross-site request refused.")
 
 
@@ -131,36 +132,28 @@ def list_actions(request: Request):
             "history": [_row(r, False) for r in history], "now": time.time()}
 
 
-def _decide(request: Request, action_id: int, frm: tuple, to: str, note: str):
+def _decide(request: Request, action_id: int, decision: str, note: str, gone: str):
+    """The owner's decision, through the database's one door for it (ops.soc_decide): this app's login can read
+    actions but can't write a proposal or change a target, so a bug here can't make the collector block anyone."""
     who = owner(request)
     _same_origin(request)
     with db.connect() as c:
-        row = c.execute("UPDATE ops.soc_actions SET status = %s, decided_by = %s, decided_at = now(), decision_note = %s "
-                        "WHERE id = %s AND status = ANY(%s) RETURNING id, status",
-                        (to, who, (note or "")[:300], action_id, list(frm))).fetchone()
-    if not row:
-        raise HTTPException(409, "That action isn't waiting for this decision any more.")
-    return {"ok": True, "id": row["id"], "status": row["status"]}
+        status = c.execute("SELECT ops.soc_decide(%s, %s, %s, %s) AS s", (action_id, decision, who, note or "")).fetchone()["s"]
+    if not status:
+        raise HTTPException(409, gone)
+    return {"ok": True, "id": action_id, "status": status}
 
 
 @router.post("/api/soc/admin/actions/{action_id}/approve")
 def approve(action_id: int, body: Decision, request: Request):
-    return _decide(request, action_id, ("proposed",), "approved", body.note)
+    return _decide(request, action_id, "approved", body.note, "That action isn't waiting for this decision any more.")
 
 
 @router.post("/api/soc/admin/actions/{action_id}/deny")
 def deny(action_id: int, body: Decision, request: Request):
-    return _decide(request, action_id, ("proposed",), "denied", body.note)
+    return _decide(request, action_id, "denied", body.note, "That action isn't waiting for this decision any more.")
 
 
 @router.post("/api/soc/admin/actions/{action_id}/lift")
 def lift(action_id: int, body: Decision, request: Request):
-    who = owner(request)
-    _same_origin(request)
-    with db.connect() as c:
-        row = c.execute("UPDATE ops.soc_actions SET status = 'lift_requested', decision_note = COALESCE(decision_note, '') || %s "
-                        "WHERE id = %s AND status = 'active' RETURNING id",
-                        (f" | lifted by {who}: {(body.note or '')[:200]}", action_id)).fetchone()
-    if not row:
-        raise HTTPException(409, "That block isn't active.")
-    return {"ok": True, "id": row["id"], "status": "lift_requested"}
+    return _decide(request, action_id, "lift_requested", body.note, "That block isn't active.")

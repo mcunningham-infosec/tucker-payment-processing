@@ -173,13 +173,20 @@ def test_delay_holds_back_new_events_in_both_the_collector_and_the_api(tmp_path,
 
 
 def test_api_since_returns_only_new_items(tmp_path, col):
-    col.web_access([access("185.220.101.9", "/.env", now=col.now, ago=100), access("185.220.101.9", "/.git/HEAD", now=col.now, ago=10)])
+    col.web_access([access("185.220.101.9", "/.env", now=col.now, ago=10)])
     col.run(sources=False)
-    cut = col.now - 50
-    out = api.load_feed(tmp_path / "feed.json", now=col.now + 1, since=cut)
-    assert len(out["events"]) == 1 and out["events"][0]["ts"] > cut
-    assert all(x["ts"] > cut for x in out["logs"]["apache"])
+    first = api.load_feed(tmp_path / "feed.json", now=col.now + 1)
+    # A LATE arrival: it happened before the first event (Cloudflare's feeds are about a minute behind), but it is
+    # published after the page loaded. Filtering on event time would skip it; the sequence cursor doesn't.
+    col.now += 2
+    col.web_access([access("185.220.101.9", "/.git/HEAD", now=col.now, ago=100)])
+    col.run(sources=False)
+    out = api.load_feed(tmp_path / "feed.json", now=col.now + 1, since=first["cursor"])
+    assert [e["detail"].split()[1] for e in out["events"]] == ["/.git/HEAD"]
+    assert len(out["logs"]["apache"]) == 1 and "/.git/HEAD" in out["logs"]["apache"][0]["t"]
     assert out["kpi"]["attacks"] == 2                                       # totals still cover the whole window
+    again = api.load_feed(tmp_path / "feed.json", now=col.now + 1, since=out["cursor"], rev=out["agg_rev"])
+    assert again["events"] == [] and "incidents" not in again and "timeline" not in again    # nothing new, nothing heavy
 
 
 # ------------------------------------------------------------------ incidents and Albert
@@ -192,7 +199,8 @@ def test_incident_with_plain_facts_note_when_albert_is_off(col):
     _attack_burst(col)
     feed = col.run(sources=False)
     inc = feed["incidents"][0]
-    assert inc["severity"] == "critical" and inc["stages"][:2] == ["identify", "contain"]
+    # Critical techniques, but every one was contained: the incident is rated high (severity follows impact).
+    assert inc["severity"] == "high" and inc["stages"][:2] == ["identify", "contain"]
     assert inc["note"]["ai"] is False and "No action needed" in inc["note"]["next_step"]
     assert "_events" not in inc
     assert any(x["kind"] == "skip" for x in feed["albert_log"])
@@ -220,7 +228,8 @@ def test_albert_note_passes_his_guardrails_and_sees_only_labels(tmp_path, monkey
     assert "185.220" not in sent and "/.env" not in sent and "zgrab" not in sent      # labels and counts only
     kinds = [x["kind"] for x in feed["albert_log"]]
     assert {"pickup", "lookup", "thought", "assessment", "next_step", "proposal"} <= set(kinds)
-    assert {"ALB-003", "ALB-004"} <= {e["sig"] for e in feed["events"]}               # the SOC watches Albert too
+    assert "ALB-004" in {e["sig"] for e in feed["events"]}                            # the SOC watches Albert too
+    assert "ALB-003" in {x["sig"] for x in feed["logs"]["ai"]}                         # a passed note: log wall only
     with db.connect() as conn:                                              # the call counts against the AI budget
         assert conn.execute("SELECT count(*) AS n FROM ops.ai_usage").fetchone()["n"] == 1
 

@@ -92,6 +92,7 @@ def test_every_signature_in_the_library_can_fire(col, admin):
             assert e["detail"], f"{e['sig']} fired with no detail line"
             seen.add(e["sig"])
         col.new.clear()
+        seen.update(x["sig"] for lines in col.newlog.values() for x in lines if x["sig"].startswith("ALB-"))
 
     now, us = col.now, str(int(col.now * 1e6))
     # Web (each from its own address so behaviour rules don't swallow it) and user agents.
@@ -151,9 +152,9 @@ def test_every_signature_in_the_library_can_fire(col, admin):
                         "country": "us", "connection": "google"} for ok in (True, False)]); take()
     # Response actions: approve -> block -> lift, deny, and a failed block.
     admin.execute("DELETE FROM ops.soc_actions")
-    for status in ("approved", "denied", "approved"):
+    for i, status in enumerate(("approved", "denied", "approved")):
         admin.execute("INSERT INTO ops.soc_actions (kind, target, target_masked, status, decided_at) VALUES ('block_ip', %s, '45.4.*.*', %s, now())",
-                      (f"45.4.4.{status[0]}", status))
+                      (f"45.4.4.{i + 1}", status))
     calls = iter([{"id": "r1"}, RuntimeError("Cloudflare said no")])
 
     def cf(method, path, body=None):

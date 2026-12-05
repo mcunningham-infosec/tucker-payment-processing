@@ -71,8 +71,11 @@ PG_LOG = os.environ.get("SOC_PG_LOG", "/var/log/postgresql/postgresql-16-main.lo
 F2B_LOG = os.environ.get("SOC_F2B_LOG", "/var/log/fail2ban.log")
 LOCAL = {"127.0.0.1", "::1"}          # Cipher's own red-team traffic comes from inside the server
 
-LINE = re.compile(r'^(?P<ip>\S+) \S+ \S+ \[(?P<t>[^\]]+)\] "(?P<m>[A-Z]+) (?P<path>\S+)[^"]*" (?P<st>\d{3}) \S+ '
-                  r'"(?P<ref>[^"]*)" "(?P<ua>[^"]*)"(?: cf="(?P<cc>[^|"]*)\|(?P<reg>[^|"]*)\|(?P<city>[^"]*)")?')
+# Apache escapes a quote inside a field as \" ; the (?:[^"\\]|\\.)* parts read past those, so a quote in a user agent
+# can't cut the line short (and hide the location or the end of a Shellshock payload).
+_Q = r'(?:[^"\\]|\\.)*'
+LINE = re.compile(r'^(?P<ip>\S+) \S+ \S+ \[(?P<t>[^\]]+)\] "(?P<m>[A-Z]+) (?P<path>\S+)' + _Q + r'" (?P<st>\d{3}) \S+ '
+                  r'"(?P<ref>' + _Q + r')" "(?P<ua>' + _Q + r')"(?: cf="(?P<cc>[^|"]*)\|(?P<reg>[^|"]*)\|(?P<city>' + _Q + r')")?')
 PAGE = re.compile(r"^/(?:$|[\w-]+\.html$)")
 GOOD_BOTS = re.compile(r"googlebot|bingbot|duckduckbot|applebot|yandexbot|baiduspider|linkedinbot|slackbot|twitterbot|"
                        r"facebookexternalhit|discordbot|gptbot|claudebot|perplexitybot|ccbot|amazonbot|petalbot|semrushbot|"
@@ -94,6 +97,8 @@ def mask_ip(ip: str) -> str:
         a = ipaddress.ip_address(ip)
     except ValueError:
         return "*.*.*.*"
+    if a.version == 6 and a.ipv4_mapped:
+        a = a.ipv4_mapped
     if a.version == 4:
         p = str(a).split(".")
         return f"{p[0]}.{p[1]}.*.*"
@@ -129,6 +134,19 @@ def safe(text: str, n: int = 72) -> str:
     t = _UNSAFE.sub("?", t.translate(_WS))           # whitespace to spaces, anything else outside printable ASCII to "?"
     t = _SPACES.sub(" ", t).strip()
     return t if len(t) <= n else t[: n - 3] + "..."
+
+
+def _is_ip(x: str) -> bool:
+    try:
+        ipaddress.ip_address(x)
+        return True
+    except ValueError:
+        return False
+
+
+def plural(n: int, word: str, many: str = "") -> str:
+    """'1 event', '3 events' (many: an irregular plural)."""
+    return f"{n} {word if n == 1 else (many or word + 's')}"
 
 
 def decode(target: str) -> str:
@@ -198,6 +216,7 @@ class Collector:
         self.newlog = {}
         self._cur = None
         self.health = {}
+        self._touched = set()                 # web sources seen this pass (only they need the behaviour rules)
 
     # ------------------------------------------------------------ state
     def _load(self) -> dict:
@@ -224,6 +243,12 @@ class Collector:
         tmp.write_text(json.dumps(data, separators=(",", ":")))
         os.chmod(tmp, mode)
         tmp.replace(d / name)                       # atomic: the API never reads a half-written file
+
+    def _stamp(self, items: list):
+        for x in items:
+            if "q" not in x:
+                self.state["seq"] = max(self.state.get("seq", 0) + 1, int(self.now * 1000))
+                x["q"] = self.state["seq"]
 
     def who(self, ip: str) -> str:
         """Keyed hash of the full address (today's key): groups one source's events without storing its IP."""
@@ -279,7 +304,8 @@ class Collector:
         go, _ = self.fold("*|surge", ts, burst=SURGE_EVENTS)
         if not go:
             self.state["surge_folded"] = self.state.get("surge_folded", 0) + 1
-            self.health["surge"] = f"SURGE: over {SURGE_EVENTS} attack events a minute; {self.state['surge_folded']} folded into counts today"
+            if not DELAY:                                # with a delay, the live surge status would give it away
+                self.health["surge"] = f"SURGE: over {SURGE_EVENTS} attack events a minute; {self.state['surge_folded']} folded into counts today"
         return go
 
     def once(self, key: str, every: float) -> bool:
@@ -301,16 +327,23 @@ class Collector:
         except OSError as e:
             self.health[name] = f"unavailable ({type(e).__name__})"
             return out
-        if pos.get("ino") and pos["ino"] != st.st_ino:          # rotated: read the rest of the old file
+        if pos.get("ino") and pos["ino"] != st.st_ino:          # rotated: keep following the old file for 10 minutes
+            pos = {"old": {"ino": pos["ino"], "off": pos.get("off", 0), "until": self.now + 600}}
+        old = pos.get("old")
+        if old:                                                 # Apache writes to the rotated file until it reloads
             try:
-                old = os.stat(path + ".1")
-                if old.st_ino == pos["ino"]:
+                o = os.stat(path + ".1")
+                if o.st_ino == old["ino"] and o.st_size > old["off"]:
                     with open(path + ".1", "rb") as f:
-                        f.seek(pos.get("off", 0))
-                        out += f.read().decode("utf-8", "replace").splitlines()
+                        f.seek(old["off"])
+                        data = f.read(20 * 1024 * 1024)          # bounded, like the live file
+                        end = data.rfind(b"\n") + 1
+                        out += data[:end].decode("utf-8", "replace").splitlines()
+                        old["off"] += end
             except OSError:
                 pass
-            pos = {}
+            if self.now > old["until"]:
+                old = None
         off = pos.get("off", 0) if pos.get("ino") == st.st_ino and pos.get("off", 0) <= st.st_size else 0
         try:
             with open(path, "rb") as f:
@@ -318,7 +351,7 @@ class Collector:
                 data = f.read(20 * 1024 * 1024)                  # bounded: never more than 20 MB a run
                 end = data.rfind(b"\n") + 1                       # only whole lines; a half-written line waits
                 out += data[:end].decode("utf-8", "replace").splitlines()
-                self.state["files"][name] = {"ino": st.st_ino, "off": off + end}
+                self.state["files"][name] = {"ino": st.st_ino, "off": off + end, **({"old": old} if old else {})}
             self.health[name] = "ok"
         except OSError as e:
             self.health[name] = f"unavailable ({type(e).__name__})"
@@ -327,7 +360,7 @@ class Collector:
     # ------------------------------------------------------------ sources
     def web_access(self, lines=None):
         """Apache access log: visitors, crawlers and every request that matches the web attack library."""
-        recent = self.state.setdefault("web_recent", {})      # src -> [[ts, status, sig_id], ...] for behaviour rules
+        recent = self.state.setdefault("web_recent", {})      # src -> compact counters for the behaviour rules
         for raw in lines if lines is not None else self.tail(ACCESS_LOG, "apache_access"):
             m = LINE.match(raw)
             if not m:
@@ -352,9 +385,10 @@ class Collector:
             # evidence, but not re-matched against every signature. One scanner at thousands of requests a second
             # costs almost nothing once it is identified.
             fw = self.state.get("fold", {}).get(f"{src}|*")
-            if fw and ts - fw[0] <= FOLD_WINDOW and fw[1] + fw[2] > FLOOD_FAST:
+            if fw and ts - fw[0] <= FOLD_WINDOW and fw[1] > FLOOD_FAST:
+                fw[1] += 1
                 fw[2] += 1
-                recent.setdefault(src, []).append([ts, status, None])
+                self._hit(recent, src, ts, status)
                 actions.remember(self.state, src, ip, ts, raw_line, status, ua, attack=True)
                 self.state["flood_fast"] = self.state.get("flood_fast", 0) + 1
                 continue
@@ -383,10 +417,9 @@ class Collector:
             if sig is None and tool is not None and tool.id in ("WEB-030", "WEB-031", "WEB-032", "WEB-033"):
                 sig = tool
                 if not self.once(f"tool|{src}", 600):         # the tool's name on every request is one finding, not hundreds
-                    recent.setdefault(src, []).append([ts, status, None])
+                    self._hit(recent, src, ts, status)
                     continue
-            hist = recent.setdefault(src, [])
-            hist.append([ts, status, L.entry(sig)["id"] if sig is not None else None])
+            self._hit(recent, src, ts, status, L.entry(sig)["id"] if sig is not None else None)
             page = path.split("?")[0]
             actions.remember(self.state, src, ip, ts, raw_line, status, ua, page,
                              human=bool(PAGE.match(page)) and status < 400 and not BOT_UA.search(ua or ""),
@@ -423,28 +456,59 @@ class Collector:
         self._cur = None
         self._behaviour(recent)
 
+    def _hit(self, recent: dict, src: str, ts: float, status: int, sig_id: str | None = None):
+        """Count one request for the behaviour rules. Bounded per source no matter how fast it sends: requests and
+        404s in 10-second buckets (the last 5 minutes only) and the last time each attack technique was seen."""
+        r = recent.get(src)
+        if not isinstance(r, dict):
+            r = recent[src] = {"b": {}, "t": {}, "last": ts}
+        k = str(int(ts // 10))
+        b = r["b"].get(k)
+        if b is None:
+            b = r["b"][k] = [0, 0]
+            if len(r["b"]) > 34:                         # keep 5 minutes of buckets
+                r["b"] = {x: v for x, v in r["b"].items() if ts - int(x) * 10 <= 310}
+        b[0] += 1
+        b[1] += status == 404
+        if sig_id:
+            r["t"][sig_id] = ts
+        r["last"] = max(r["last"], ts)
+        self._touched.add(src)
+
     def _behaviour(self, recent: dict):
-        """Rules across many lines from one source: brute force, flood, several techniques."""
-        for src, hist in list(recent.items()):
-            hist[:] = [h for h in hist if self.now - h[0] <= 1800]
-            if not hist:
-                del recent[src]
+        """Rules across many lines from one source: brute force, flood, several techniques. Only the sources that sent
+        something this pass are checked, so the cost follows the traffic, not the number of visitors today."""
+        if self.now - self.state.get("bh_prune", 0) > 60:          # once a minute: forget quiet sources
+            self.state["bh_prune"] = self.now
+            for src in list(recent):
+                r = recent[src]
+                if not isinstance(r, dict) or self.now - r["last"] > 1800:
+                    del recent[src]
+                    continue
+                r["b"] = {x: v for x, v in r["b"].items() if self.now - int(x) * 10 <= 310}
+                r["t"] = {x: t for x, t in r["t"].items() if self.now - t <= 1800}
+            if len(recent) > 20000:                                 # a botnet: keep the 20,000 most recent sources
+                for src, _ in sorted(recent.items(), key=lambda kv: kv[1]["last"])[: len(recent) - 20000]:
+                    del recent[src]
+        for src in self._touched:
+            r = recent.get(src)
+            if not r:
                 continue
-            last = hist[-1][0]
-            n404 = sum(1 for h in hist if h[1] == 404 and last - h[0] <= 300)
-            per_min = sum(1 for h in hist if last - h[0] <= 60)
-            techniques = {h[2] for h in hist if h[2]}
-            ref = next((e for e in reversed(self.new) if e["src"] == src), None) or \
-                next((e for e in reversed(self.state["events"]) if e.get("src") == src), None) or {}
-            ip_shown, geo, cc = ref.get("ip", ""), ref.get("geo", ""), ref.get("cc", "")
+            last = r["last"]
+            n404 = sum(v[1] for x, v in r["b"].items() if last - int(x) * 10 <= 300)
+            per_min = sum(v[0] for x, v in r["b"].items() if last - int(x) * 10 <= 60)
+            techniques = {t for t, when in r["t"].items() if last - when <= 1800}
             for rule, hit, det in (("404_burst", n404 >= 20, f"{n404} not-found pages in 5 minutes"),
                                    ("flood", per_min >= 300, f"{per_min} requests in one minute"),
                                    ("multi_technique", len(techniques) >= 3, f"{len(techniques)} attack types: " + ", ".join(sorted(techniques)))):
                 if hit and self.once(f"{rule}|{src}", 3600):
+                    ref = next((e for e in reversed(self.new) if e["src"] == src), None) or \
+                        next((e for e in reversed(self.state["events"]) if e.get("src") == src), None) or {}
                     sig = L.WEB_BEHAVIOR[rule]
                     self.emit(last, "network" if rule != "multi_technique" else "app", "SOC correlation rule", sig, det,
-                              "", geo, cc, "detected", src)
-                    self.new[-1]["ip"] = ip_shown
+                              "", ref.get("geo", ""), ref.get("cc", ""), "detected", src)
+                    self.new[-1]["ip"] = ref.get("ip", "")
+        self._touched = set()
 
     def web_error(self, lines=None):
         rx = re.compile(r"^\[(?P<t>[A-Z][a-z]{2} [A-Z][a-z]{2} \d{2} [\d:.]+ \d{4})\] \[[^\]]*\] \[pid[^\]]*\](?: \[client (?P<ip>[^\]]+?)(?::\d+)?\])? (?P<msg>.*)")
@@ -476,7 +540,7 @@ class Collector:
             rows = []
             try:
                 from .. import db
-                with db.connect() as c:
+                with db.connect_soc() as c:
                     last = self.state.get("chat_last_id", 0)
                     top = c.execute("SELECT COALESCE(max(id),0) AS m FROM ops.chat_events").fetchone()["m"]
                     if top < last:                      # the nightly reset truncated the table: start again
@@ -638,8 +702,9 @@ class Collector:
                 msg = bytes(msg).decode("utf-8", "replace")
             ident = r.get("SYSLOG_IDENTIFIER", "")
             ts = int(r.get("__REALTIME_TIMESTAMP", "0")) / 1e6 or self.now
-            if "tucker-soc" in msg:                            # the collector's own once-a-minute runs: noise
-                self._cur = None
+            if ident == "systemd" and re.match(r"(Start(ed|ing)|Stopp(ed|ing)|Finished) .*tucker-soc|tucker-soc\.service: "
+                                               r"(Deactivated successfully|Consumed)", msg):
+                self._cur = None                               # the collector's own routine start/stop lines: noise
                 continue
             shown = msg
             if ident == "sudo":                                # who ran it and what it was stay private
@@ -657,8 +722,9 @@ class Collector:
                 sig = L.match("auth", msg)
                 if not sig:
                     continue
-                ipm = re.search(r"from (\S+) port", msg)
-                ip = ipm.group(1) if ipm else ""
+                # sshd puts the address last ("Invalid user NAME from IP port N"); a username can contain "from X port",
+                # so the LAST valid address wins.
+                ip = next((x for x in reversed(re.findall(r"from (\S+) port \d+", msg)) if _is_ip(x)), "")
                 if sig.id == "AUTH-003" and not self.once("sudo", 600):
                     continue
                 det = {"AUTH-001": "SSH login refused", "AUTH-002": "Owner's SSH session (key auth via Google IAP)",
@@ -732,6 +798,9 @@ class Collector:
                 self.health["cloudflare"] = f"unavailable ({type(e).__name__})"
                 return
         for r in rows:
+            if not isinstance(r, dict):
+                continue
+            r = {k: "" if v is None else str(v) for k, v in r.items()}      # one odd row (a null) can't stop the page
             when = r.get("datetime", "")
             self.state["cf_since"] = max(self.state.get("cf_since", ""), when)
             try:
@@ -798,6 +867,9 @@ class Collector:
                 return
         recent = self.state.setdefault("dns_nx", [])
         for r in rows:
+            if not isinstance(r, dict):
+                continue
+            r = {k: "" if v is None else str(v) for k, v in r.items()}
             when = r.get("datetime", "")
             self.state["dns_since"] = max(self.state.get("dns_since", ""), when)
             try:
@@ -899,12 +971,15 @@ class Collector:
                       "banned" if m["act"] == "Ban" else "", kind="attack" if m["act"] == "Ban" else "event")
 
     def postgres(self, lines=None):
-        rx = re.compile(r"^(?P<t>\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2})(?:\.\d+)? \S+ \[\d+\] (?:(?P<who>[\w-]+)@(?P<db>[\w-]+) )?(?P<lvl>[A-Z]+):\s+(?P<msg>.*)")
+        rx = re.compile(r"^(?P<t>\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2})(?:\.\d+)? (?P<tz>\S+) \[\d+\] (?:(?P<who>[\w-]+)@(?P<db>[\w-]+) )?(?P<lvl>[A-Z]+):\s+(?P<msg>.*)")
         for raw in lines if lines is not None else self.tail(PG_LOG, "postgres"):
             m = rx.match(raw)
             if not m:
                 continue
-            ts = dt.datetime.strptime(m["t"], "%Y-%m-%d %H:%M:%S").timestamp()
+            t = dt.datetime.strptime(m["t"], "%Y-%m-%d %H:%M:%S")
+            if m["tz"] in ("UTC", "GMT", "Z", "+00"):          # PostgreSQL logs in its own log_timezone: honor it
+                t = t.replace(tzinfo=dt.timezone.utc)
+            ts = t.timestamp()
             if m["lvl"] in ("STATEMENT", "DETAIL", "CONTEXT", "HINT", "QUERY"):
                 self._cur = None                               # query text and parameter values are never shown
                 continue
@@ -925,7 +1000,8 @@ class Collector:
         """Group a source's medium-or-worse events within 30 minutes into one incident (by code, not AI)."""
         groups = defaultdict(list)
         for e in sorted(events, key=lambda e: e["ts"]):
-            if SEV_RANK.get(e["severity"], 0) < 2 or not e.get("src"):
+            # Pseudo-sources aren't attackers: Albert's own notes, and DNS (every resolver on the internet shares it).
+            if SEV_RANK.get(e["severity"], 0) < 2 or not e.get("src") or e["src"] in ("albert", "dns"):
                 continue
             g = groups[e["src"]]
             if g and e["ts"] - g[-1][-1]["ts"] > 1800:
@@ -935,23 +1011,29 @@ class Collector:
             else:
                 g.append([e])
         out = []
+        reg = self.state.setdefault("inc_ids", {})              # src -> [[start, end, id], ...]: IDs that don't move
         for src, chunks in groups.items():
             for ch in chunks:
                 top = max(SEV_RANK[e["severity"]] for e in ch)
                 names = Counter(e["name"] for e in ch)
-                if not (len(ch) >= 5 or top >= 4 or (top >= 3 and len(names) >= 2)):
-                    continue
-                first = ch[0]
-                tactics = sorted({e["tactic"] for e in ch if e["tactic"]}, key=TACTIC_ORDER.index)
                 outcomes = Counter(e["outcome"] for e in ch if e["outcome"])
                 got_through = outcomes.get("reached the app", 0) + outcomes.get("server error", 0)
-                iid = hashlib.sha1(f"{src}|{first['ts']}".encode()).hexdigest()[:10]
+                # An incident is a pattern, or something that got through. One contained probe, however scary its name
+                # (a single Log4Shell string that hit a 404), is an event on the stream, not an incident to work.
+                if not (len(ch) >= 5 or (top >= 3 and len(names) >= 2) or (top >= 3 and got_through)):
+                    continue
+                if not got_through and top >= 4:
+                    top = 3                                     # contained: high at most (severity follows impact)
+                first = ch[0]
+                tactics = sorted({e["tactic"] for e in ch if e["tactic"]}, key=TACTIC_ORDER.index)
+                iid = self._incident_id(reg, src, first["ts"], ch[-1]["ts"])
                 layers = sorted({e["layer"] for e in ch})
                 reached = {e.get("stage", "identify") for e in ch}
                 who = first["ip"] if first["ip"] and first["ip"] != "internal" else ("Cipher (internal red team)" if first["ip"] == "internal" else "one chat session")
-                title = (f"{'AI attack' if 'ai' in layers else 'Web attack'} from {who}"
-                         + (f" ({first['geo']})" if first.get("geo") else "")
-                         + f": {len(ch)} events, {len(names)} technique{'s' if len(names) != 1 else ''}")
+                kind = ("AI attack" if "ai" in layers else "Web attack" if "app" in layers else
+                        "Network attack" if "network" in layers else "Login and system attack")
+                title = (f"{kind} from {who}" + (f" ({first['geo']})" if first.get("geo") else "")
+                         + f": {plural(len(ch), 'event')}, {plural(len(names), 'technique')}")
                 out.append({"id": iid, "opened": first["ts"], "last": ch[-1]["ts"], "title": title,
                             "severity": L.SEVERITIES[top], "ip": first["ip"], "geo": first.get("geo", ""), "cc": first.get("cc", ""),
                             "count": len(ch), "layers": layers, "techniques": names.most_common(6), "tactics": tactics,
@@ -966,8 +1048,24 @@ class Collector:
         for i in out:
             if i["status"] == "contained" and any(t > i["last"] for t in recoveries):
                 i["stages"] = sorted(set(i["stages"]) | {"recover"}, key=STAGES.index)
+        for src in list(reg):                                  # forget IDs of incidents that ended over a day ago
+            reg[src] = [r for r in reg[src] if self.now - r[1] <= KEEP + 7200]
+            if not reg[src]:
+                del reg[src]
         out.sort(key=lambda i: i["last"], reverse=True)
         return out[:25]
+
+    @staticmethod
+    def _incident_id(reg: dict, src: str, start: float, end: float) -> str:
+        """The same incident keeps the same ID while it lasts, even after its first events age out of the 24-hour
+        window (an ID made from the first event's time would change, and look like a brand-new incident)."""
+        for r in reg.setdefault(src, []):
+            if start <= r[1] + 1800 and end >= r[0] - 1800:     # overlaps (or continues) one we already know
+                r[0], r[1] = min(r[0], start), max(r[1], end)
+                return r[2]
+        iid = hashlib.sha1(f"{src}|{start}".encode()).hexdigest()[:10]
+        reg[src].append([start, end, iid])
+        return iid
 
     def albert(self, incidents: list, llm=None):
         """A short triage note per serious incident: Albert (AI) when allowed, plain facts from code otherwise.
@@ -981,7 +1079,8 @@ class Collector:
         for inc in sorted(incidents, key=lambda i: (-SEV_RANK[i["severity"]], -i["count"])):
             key = inc["id"]
             old = notes.get(key)
-            if old and old.get("count") == inc["count"]:
+            pending = bool(old and old.get("pending"))         # waiting for its turn with Albert
+            if old and not pending and old.get("count") == inc["count"]:
                 continue
             if old and old.get("ai") and inc["count"] < old.get("count", 0) * 2:
                 continue                                     # Albert already wrote it; refresh only if it doubled
@@ -990,13 +1089,15 @@ class Collector:
             if grown:                                        # announce new incidents, and ones that doubled; not every tick
                 self.alog("pickup", f"{'New' if old is None else 'Growing'} {inc['severity']} incident: {inc['title']}. "
                           f"Kill chain so far: {' > '.join(inc['tactics']) or 'n/a'}. Status: {inc['status']}.", inc=key)
+            serious = SEV_RANK[inc["severity"]] >= 3
             switched_on = os.environ.get("SOC_ALBERT", "1") == "1"
             budget = (len(calls) < ALBERT_PER_DAY and sum(1 for t in calls if self.now - t < 3600) < ALBERT_PER_HOUR)
-            can_ai = SEV_RANK[inc["severity"]] >= 3 and switched_on and budget and asked_this_pass < ALBERT_PER_PASS
+            wants_ai = serious and switched_on and budget
+            can_ai = wants_ai and asked_this_pass < ALBERT_PER_PASS
             if can_ai:
                 asked_this_pass += 1
-                self.alog("lookup", f"Pulled {len(inc['sig_ids'])} attack-library entries ({', '.join(inc['sig_ids'][:6])}) "
-                          "and the counts. No raw log lines, IPs or chat text go to the model.", inc=key)
+                self.alog("lookup", f"Pulled {plural(len(inc['sig_ids']), 'attack-library entry', 'attack-library entries')} "
+                          f"({', '.join(inc['sig_ids'][:6])}) and the counts. No raw log lines, IPs or chat text go to the model.", inc=key)
                 note = self._ask_albert_bounded(inc, llm)
                 calls.append(self.now)                       # an attempt counts against the budget, success or not
                 if note:
@@ -1009,20 +1110,25 @@ class Collector:
                 else:
                     self.alog("fallback", "No AI note this time (a guardrail stopped it, the AI was slow or unavailable), "
                               "so the note below is plain facts written by code.", inc=key)
-            elif SEV_RANK[inc["severity"]] >= 3 and not (old or {}).get("skip_logged"):
+            elif serious and not (old or {}).get("skip_logged"):
                 why = ("Albert is switched off on this server" if not switched_on
                        else "Albert's hourly or daily call budget is used up" if not budget
-                       else "Albert is busy with a more serious incident; he'll get to this one on a later pass")
+                       else "Albert is working a more serious incident first; this one is queued for him")
                 self.alog("skip", f"{why}; code wrote a plain-facts note for now.", inc=key)
-            if note is None and SEV_RANK[inc["severity"]] >= 3 and switched_on and budget and not can_ai and old is None:
-                notes[key] = {**self._facts_note(inc), "count": -1, "announced": inc["count"]}   # retry on a later pass
+            if wants_ai and not can_ai:
+                # Only this pass's one-call limit stood in the way: plain facts for now, and Albert gets it on a later
+                # pass (one incident per pass, worst first), however many incidents arrived together.
+                notes[key] = {**self._facts_note(inc), "count": inc["count"], "pending": True, "skip_logged": True,
+                              "announced": inc["count"] if grown else (old or {}).get("announced", inc["count"])}
+                if grown:
+                    self.alog("facts", notes[key]["assessment"], inc=key)
                 continue
             notes[key] = note or {**self._facts_note(inc), "count": inc["count"]}
             notes[key]["count"] = inc["count"]
             notes[key]["announced"] = inc["count"] if grown else (old or {}).get("announced", inc["count"])
-            if not note and grown:
+            if not note and grown and not pending:
                 self.alog("facts", notes[key]["assessment"], inc=key)
-            if not note and SEV_RANK[inc["severity"]] >= 3:
+            if not note and serious:
                 notes[key]["skip_logged"] = True
         for k in list(notes):                                # forget notes for incidents older than a day
             if k not in {i["id"] for i in incidents} and len(notes) > 60:
@@ -1032,7 +1138,7 @@ class Collector:
         tech = ", ".join(n for n, _ in inc["techniques"][:3])
         held = "Every attempt was blocked or had no effect." if inc["status"] == "contained" else \
             "Some requests reached the app: review them."
-        return {"ai": False, "assessment": f"{inc['count']} events from one source: {tech}. {held}",
+        return {"ai": False, "assessment": f"{plural(inc['count'], 'event')} from one source: {tech}. {held}",
                 "next_step": "No action needed: defenses held. Watch for the source returning." if inc["status"] == "contained"
                 else "Owner review: check the requests that reached the app."}
 
@@ -1046,7 +1152,7 @@ class Collector:
                 self.alog("proposal", "I'd block this source, but there's no evidence file for it (it isn't a web source), "
                           "so nothing was filed.", inc=inc["id"])
                 return
-            with db.connect() as conn:
+            with db.connect_soc() as conn:
                 why = actions.propose(conn, inc, ev)
             if why:
                 self.alog("proposal", f"Block of {inc['ip']} not filed: {why}.", inc=inc["id"])
@@ -1073,7 +1179,7 @@ class Collector:
             def alog(text, inc):
                 self.alog("decision", text, inc=inc or "")
 
-            with db.connect() as conn:
+            with db.connect_soc() as conn:
                 actions.process(conn, emit, alog, self.now, cf=cf)
                 self._public_actions = actions.public_summary(conn)
             self.health["responses"] = "ok" if os.environ.get("CF_BLOCK_TOKEN") else "ok (no block token yet: approvals can't be carried out)"
@@ -1082,11 +1188,14 @@ class Collector:
 
     def _albert_event(self, kind: str, detail: str, inc: dict):
         """Albert's own guardrail results, as AI events in the feed: the SOC for AI watches its own AI analyst."""
-        self.emit(self.now, "ai", "Albert (AI SOC Analyst)", L.ALBERT_EVENTS[kind], safe(detail, 160), src="albert",
-                  outcome="held" if kind in ("input_blocked", "output_rejected") else "",
-                  kind="attack" if kind == "input_blocked" else "event")
+        if kind != "note_ok":                   # a note that passed is routine: the AI log pane shows it, the stream doesn't
+            self.emit(self.now, "ai", "Albert (AI SOC Analyst)", L.ALBERT_EVENTS[kind], safe(detail, 160), src="albert",
+                      outcome="held" if kind in ("input_blocked", "output_rejected") else "",
+                      kind="attack" if kind == "input_blocked" else "event")
         self.log("ai", self.now, f"{dt.datetime.fromtimestamp(self.now, ET):%H:%M:%S} albert incident={inc['id']} "
                                  f"guardrail={L.ALBERT_EVENTS[kind]['id']} {kind} {safe(detail, 80)}")
+        if kind == "note_ok":                   # still colored on the log wall, as the check it is
+            self._cur.update(st="identify", sev="info", sig=L.ALBERT_EVENTS[kind]["id"])
         self._cur = None
         if kind in ("input_blocked", "output_rejected"):
             self.alog("guardrail", f"Guardrail: {L.ALBERT_EVENTS[kind]['name']} ({safe(detail, 120)}).", inc=inc["id"])
@@ -1095,16 +1204,25 @@ class Collector:
         """Albert, with a hard time limit: a slow or hung model call is abandoned so log collection never waits on him."""
         import concurrent.futures as cf
         pool = cf.ThreadPoolExecutor(max_workers=1)
-        fut = pool.submit(self._ask_albert, inc, llm)
+        out = []                                             # the call's guardrail results, applied here, in this thread
+        fut = pool.submit(self._ask_albert, inc, llm, out)
         try:
-            return fut.result(timeout=ALBERT_TIMEOUT)
+            note = fut.result(timeout=ALBERT_TIMEOUT)
+            for kind, detail in list(out):
+                self._albert_event(kind, detail, inc)
+            return note
         except cf.TimeoutError:
+            out.append(None)                                 # tells the late thread its answer is thrown away
             self.alog("fallback", f"The AI took longer than {ALBERT_TIMEOUT} seconds; abandoned so the SOC keeps collecting.", inc=inc["id"])
             return None
         finally:
             pool.shutdown(wait=False)
 
-    def _ask_albert(self, inc: dict, llm=None) -> dict | None:
+    def _ask_albert(self, inc: dict, llm=None, out: list | None = None) -> dict | None:
+        """One bounded AI call. Runs in a worker thread, so it never touches the collector's state: its guardrail
+        results go into `out` and the caller records them, only if the answer came back in time."""
+        report = (lambda kind, detail: out.append((kind, detail))) if out is not None else \
+            (lambda kind, detail: self._albert_event(kind, detail, inc))
         try:
             from .. import spend
             ok, _ = spend.check_caps()
@@ -1122,7 +1240,7 @@ class Collector:
             from . import albert_guard
             problems = albert_guard.check_input(facts)
             if problems:
-                self._albert_event("input_blocked", "; ".join(problems), inc)
+                report("input_blocked", "; ".join(problems))
                 return None
             turn = llm.generate(ALBERT_PROMPT, [{"role": "user", "text": "<incident>\n" + json.dumps(facts) + "\n</incident>"}], [])
             spend.record(getattr(llm, "model", "model"), turn.tokens_in, turn.tokens_out)
@@ -1133,14 +1251,14 @@ class Collector:
                 data = None
             note, problems = albert_guard.check_output(data, facts)
             if problems:
-                self._albert_event("output_rejected", "; ".join(problems), inc)
+                report("output_rejected", "; ".join(problems))
                 return None
             note["thoughts"] = [safe(t, 220) for t in note["thoughts"]]
             note["assessment"], note["next_step"] = safe(note["assessment"], 400), safe(note["next_step"], 250)
             note["propose_block"] = note["propose_block"] and inc["ip"] not in ("", "internal")
-            self._albert_event("note_ok", "Assessment, next step and reasoning passed every output check", inc)
+            report("note_ok", "Assessment, next step and reasoning passed every output check")
             if note["propose_block"]:
-                self._albert_event("proposal", f"Block {inc['ip']} at Cloudflare: waiting for a human", inc)
+                report("proposal", f"Block {inc['ip']} at Cloudflare: waiting for a human")
             return note
         except Exception as e:      # noqa: BLE001 - any AI problem: plain facts instead, never a crash
             print(f"Albert note fell back to plain facts: {type(e).__name__}", flush=True)
@@ -1167,6 +1285,9 @@ class Collector:
         self.state["events"] = events[-MAX_EVENTS:]
         actions.prune(self.state, self.now)
         self.state["fold"] = {k: v for k, v in self.state.get("fold", {}).items() if self.now - v[0] <= 3 * FOLD_WINDOW}
+        if self.now - self.state.get("fired_prune", 0) > 300:   # once() keys of sources long gone
+            self.state["fired_prune"] = self.now
+            self.state["fired"] = {k: t for k, t in self.state["fired"].items() if self.now - t <= 7200}
         cutoff = self.now - DELAY
         for pane, lines in self.newlog.items():
             keep = self.state["logs"].setdefault(pane, []) + lines
@@ -1193,10 +1314,23 @@ class Collector:
             self.alog("watch", f"Watching: {len(fresh)} events in the last 5 minutes "
                       f"({', '.join(f'{n} {k}' for k, n in by.most_common()) or 'quiet'}), {att} matched the attack library. "
                       f"{len(incs)} open incident{'s' if len(incs) != 1 else ''}.")
+        # Every published item gets a sequence number when it is FIRST published. The page asks for "everything after
+        # number N", so an event that arrives late (Cloudflare's edge and DNS feeds are about a minute behind) or is
+        # released by the delay still reaches a page that's already open. Numbers are milliseconds-based, so they keep
+        # rising across restarts.
+        alog_pub = self.state["albert_log"][-120:]
+        self._stamp(public)
+        for lines in logs.values():
+            self._stamp(lines)
+        self._stamp(alog_pub)
         feed = build_feed(public, incs, self.state["notes"], self.now, self.health)
         feed["logs"] = logs
-        feed["albert_log"] = self.state["albert_log"][-120:]
-        feed["actions"] = getattr(self, "_public_actions", [])
+        feed["albert_log"] = alog_pub
+        feed["actions"] = [a for a in getattr(self, "_public_actions", []) if not DELAY or a["created"] <= cutoff]
+        feed["seq"] = self.state.get("seq", 0)
+        # A fingerprint of the heavy 24-hour aggregates: an open page that already has them gets only what's new.
+        feed["agg_rev"] = hashlib.sha1(json.dumps([feed.get(k) for k in AGGREGATES], sort_keys=True, default=str)
+                                       .encode()).hexdigest()[:12]
         if save_state:
             self._save("state.json", self.state, 0o600)
         self._save("feed.json", feed, 0o640, FEED_DIR if self.dir == STATE_DIR else self.dir)
@@ -1223,6 +1357,10 @@ Write a short triage note as JSON only:
 Plain English, calm, no hype, no exclamation marks."""
 
 
+AGGREGATES = ("incidents", "timeline", "countries", "top_techniques", "top_owasp", "top_mitre", "ai_techniques", "ai_owasp",
+              "by_severity", "by_layer", "by_stage")
+
+
 def build_feed(public: list, incs: list, notes: dict, now: float, health: dict) -> dict:
     """The public feed: the newest delayed events plus 24-hour aggregates. Nothing newer than the delay."""
     attacks = [e for e in public if e["kind"] == "attack"]
@@ -1240,7 +1378,7 @@ def build_feed(public: list, incs: list, notes: dict, now: float, health: dict) 
     return {
         "published": now, "delay_seconds": DELAY, "window_hours": KEEP // 3600,
         "newest_event": public[-1]["ts"] if public else None,
-        "events": [strip(e) for e in public[-FEED_EVENTS:]],
+        "events": [strip(e) for e in sorted(sorted(public, key=lambda e: e.get("q", 0))[-FEED_EVENTS:], key=lambda e: e["ts"])],
         "kpi": {"events": len(public), "attacks": len(attacks), "attack_sources": len(sources),
                 "visitors": len({e["src"] for e in public if e["sig"] == "NET-011"}), "ai_guardrail": sum(1 for e in attacks if e["layer"] == "ai"),
                 "incidents": len(incs), "critical": sum(1 for e in attacks if e["severity"] == "critical"),
@@ -1268,6 +1406,10 @@ def stream():
     private state is saved every minute."""
     c = Collector()
     c.streaming = True
+    import signal
+
+    # systemctl stop/restart: finish the current pass, publish and save, then exit, so nothing is read twice.
+    signal.signal(signal.SIGTERM, lambda *_: setattr(c, "_stop", True))
     last_full = last_save = last_pub = 0.0
     while True:
         c.now = time.time()
@@ -1278,13 +1420,15 @@ def stream():
                     fn()
                 except Exception as e:      # noqa: BLE001 - one broken source must not stop the rest
                     c.health[fn.__name__] = f"error ({type(e).__name__})"
-            full, save = c.now - last_full >= 15, c.now - last_save >= 60
+            full, save = c.now - last_full >= 15, c.now - last_save >= 60 or getattr(c, "_stop", False)
             if c.new or c.newlog or full or save or c.now - last_pub >= 5:
                 c.run(sources=False, full=full, save_state=save)
                 last_pub = c.now
                 last_full, last_save = (c.now if full else last_full), (c.now if save else last_save)
         except Exception as e:      # noqa: BLE001 - keep the SOC running; systemd restarts it if it truly dies
             print(f"SOC collector pass failed: {type(e).__name__}: {e}", flush=True)
+        if getattr(c, "_stop", False):
+            return
         time.sleep(POLL)
 
 

@@ -18,6 +18,11 @@ a2enmod -q remoteip headers >/dev/null
 a2enconf -q tucker-hardening tucker-cloudflare >/dev/null
 apache2ctl configtest && systemctl reload apache2
 
+# The SOC for AI's collector runs as its own user (not the web app's). The web app joins its group only to read the
+# public feed file (/run/tucker-soc/feed.json); the collector's private state stays 0700.
+id tucker_soc >/dev/null 2>&1 || useradd --system --home /nonexistent --shell /usr/sbin/nologin tucker_soc
+id -nG tucker_app | grep -qw tucker_soc || usermod -aG tucker_soc tucker_app
+
 # Database changes that ship after first setup, all idempotent (safe on every deploy).
 sudo -u postgres psql -q -v ON_ERROR_STOP=1 -d tucker -f db/soc_actions.sql
 
