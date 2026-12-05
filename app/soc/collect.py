@@ -50,6 +50,10 @@ FEED_DIR = Path(os.environ.get("SOC_FEED_DIR", "/run/tucker-soc"))           # t
 # The one universal delay, in seconds, between something happening and the page showing it. 0 = real time.
 # Set SOC_DELAY_SECONDS in /etc/tucker/tucker.env (read by both the collector and the API, which enforces it again).
 DELAY = int(os.environ.get("SOC_DELAY_SECONDS", "0"))
+# Albert's AI call limits. Each call is roughly a tenth of a cent (Gemini Flash-Lite, ~1,500 tokens in, ~300 out), so
+# 120 a day is about $0.15 at most; the site's daily and monthly AI spend caps still apply on top.
+ALBERT_PER_HOUR = int(os.environ.get("SOC_ALBERT_PER_HOUR", "12"))
+ALBERT_PER_DAY = int(os.environ.get("SOC_ALBERT_PER_DAY", "120"))
 POLL = float(os.environ.get("SOC_POLL_SECONDS", "0.5"))     # how often log files are checked for new lines
 KEEP = 24 * 3600
 MAX_EVENTS = 6000                     # kept in the private state (24 hours)
@@ -468,15 +472,25 @@ class Collector:
                        "order_declined": "Simulated processor declined the demo card",
                        "order_approved": "Server-priced order charged to the demo card",
                        "alert": safe(detail.split(":")[0], 30).replace("_", " "),
+                       "admin_ok": "Owner signed in (Google via Cloudflare Access, token verified) from " + safe(detail.split("|")[1] if "|" in detail else "", 30),
+                       "admin_refused": "Refused: " + {"no_token": "no Cloudflare Access sign-in", "bad_token": "forged, expired or wrong-app token",
+                                                       "wrong_account": "signed in, but not the owner's account",
+                                                       "not_configured": "admin not configured"}.get(detail.split("|")[0], "refused")
+                                        + " from " + safe((detail.split("|") + ["", ""])[1], 30) + " on " + safe((detail.split("|") + ["", "", ""])[2], 40),
                        "cipher_run": "Cipher's 100 attacks: " + safe(detail, 90)}.get(et, "")
                 layer = "ai" if et == "cipher_run" else "app"
+                if et.startswith("admin_"):
+                    layer = "system"
+                    src = "admin:" + (detail.split("|") + [""])[1]
                 self.emit(ts, layer, "Cipher red team" if et == "cipher_run" else ("Tucker's Treats store" if et.startswith("order") else
-                          "Tucker Payment Processing app"), sig, det, src=src, internal=cipher,
-                          outcome=("held" if et == "order_tamper_refused" or (et == "cipher_run" and "GOT THROUGH" not in detail)
+                          "SOC console" if et.startswith("admin_") else "Tucker Payment Processing app"), sig, det, src=src, internal=cipher,
+                          outcome=("refused" if et == "admin_refused" else "held" if et == "order_tamper_refused" or (et == "cipher_run" and "GOT THROUGH" not in detail)
                                    else "reached the app" if et == "cipher_run" else ""),
                           kind="attack" if SEV_RANK[sig["severity"]] >= 2 else "event")
                 if cipher or et == "cipher_run":
                     self.new[-1]["ip"] = "internal"
+                if et.startswith("admin_"):
+                    self.new[-1]["ip"] = safe((detail.split("|") + [""])[1], 30)
                 if et == "cipher_run":
                     # The rest of the run's lifecycle, from what code did at the end of it (app/cipher/api.py):
                     if "blocked" in detail:            # Eradicate: the block rule shut the source down (HTTP 403 on everything)
@@ -732,6 +746,61 @@ class Collector:
             self.emit(recent[-1], "network", "Cloudflare DNS", L.DNS["burst"],
                       f"{len(recent)} lookups for names that don't exist in 5 minutes", src="dns", outcome="not found")
 
+    def access_logins(self, rows=None):
+        """Cloudflare Access's own sign-in log (Google logins to the owner's console and staging), allowed or denied,
+        including attempts that never reach the server. Needs Account > Access: Audit Logs > Read on the read token,
+        and CF_ACCOUNT_ID. Emails are shown as "owner" or masked; IPs are masked like everywhere else."""
+        if rows is None:
+            token, acct = os.environ.get("CF_API_TOKEN", ""), os.environ.get("CF_ACCOUNT_ID", "")
+            if not token or not acct:
+                self.health["access_logins"] = "not connected (needs CF_ACCOUNT_ID and the Access audit-log permission)"
+                return
+            if self.now - getattr(self, "_acc_at", 0) < 30:
+                return
+            self._acc_at = self.now
+            since = self.state.get("acc_since") or dt.datetime.fromtimestamp(self.now - 86400, dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+            try:
+                import urllib.request
+                req = urllib.request.Request(f"https://api.cloudflare.com/client/v4/accounts/{acct}/access/logs/access_requests"
+                                             f"?since={since}&limit=500&direction=asc",
+                                             headers={"Authorization": f"Bearer {token}"})
+                try:
+                    with urllib.request.urlopen(req, timeout=15) as r:
+                        data = json.loads(r.read())
+                except urllib.error.HTTPError as e:
+                    data = json.loads(e.read() or b"{}")
+                if not data.get("success"):
+                    msg = "; ".join(x.get("message", "") for x in data.get("errors", []))
+                    self.health["access_logins"] = "error: " + safe(msg or "refused", 80)
+                    return
+                rows = data.get("result") or []
+                self.health["access_logins"] = "ok (Cloudflare Access sign-in log)"
+            except Exception as e:      # noqa: BLE001
+                self.health["access_logins"] = f"unavailable ({type(e).__name__})"
+                return
+        owners = {x.strip().lower() for x in os.environ.get("SOC_ADMIN_EMAILS", "").split(",") if x.strip()}
+        for r in rows:
+            when = r.get("created_at", "")
+            if when <= self.state.get("acc_seen", ""):
+                continue
+            self.state["acc_seen"] = when
+            self.state["acc_since"] = when[:19] + "Z" if len(when) >= 19 else when
+            try:
+                ts = dt.datetime.fromisoformat(when.replace("Z", "+00:00")).timestamp()
+            except ValueError:
+                continue
+            email = str(r.get("user_email") or "").lower()
+            who = "owner" if email in owners else (re.sub(r"^(.).*(@.*)$", r"\1***\2", email) if email else "unknown")
+            ip, cc = r.get("ip_address", ""), (r.get("country") or "")[:2].upper()
+            ok = bool(r.get("allowed"))
+            app_ = safe(r.get("app_domain") or r.get("app_uid") or "", 60)
+            sig = L.ACCESS["ok" if ok else "denied"]
+            self.log("firewall", ts, f"{when} cloudflare-access {'ALLOW' if ok else 'DENY'} {r.get('action', 'login')} app={app_} "
+                                     f"user={who} {mask_ip(ip) if ip else '-'} {cc} via={safe(r.get('connection') or '-', 20)}")
+            self.emit(ts, "system", "Cloudflare Access", sig, f"{'Allowed' if ok else 'Denied'}: {who} signing in to {app_}"
+                      f" with {safe(r.get('connection') or 'unknown method', 20)}", ip, cc, cc,
+                      "" if ok else "refused", kind="event" if ok else "attack")
+
     def fail2ban(self, lines=None):
         rx = re.compile(r"^(?P<t>\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}),\d+ fail2ban\.actions.*\[(?P<jail>[^\]]+)\] (?P<act>Ban|Unban) (?P<ip>\S+)")
         for raw in lines if lines is not None else self.tail(F2B_LOG, "fail2ban"):
@@ -816,7 +885,7 @@ class Collector:
 
     def albert(self, incidents: list, llm=None):
         """A short triage note per serious incident: Albert (AI) when allowed, plain facts from code otherwise.
-        Bounded: at most 4 AI calls an hour and 40 a day, only inside the site's AI budget. Albert sees labels,
+        Bounded: at most ALBERT_PER_HOUR AI calls an hour and ALBERT_PER_DAY a day, only inside the site's AI budget. Albert sees labels,
         counts, library entries and masked locations, never a log line, path or user agent."""
         notes = self.state["notes"]
         calls = [t for t in self.state["albert_calls"] if self.now - t < 86400]
@@ -831,8 +900,8 @@ class Collector:
             fresh = key not in notes
             self.alog("pickup", f"{'New' if fresh else 'Updated'} {inc['severity']} incident: {inc['title']}. "
                       f"Kill chain so far: {' > '.join(inc['tactics']) or 'n/a'}. Status: {inc['status']}.", inc=key)
-            can_ai = (SEV_RANK[inc["severity"]] >= 3 and len(calls) < 40
-                      and sum(1 for t in calls if self.now - t < 3600) < 4 and os.environ.get("SOC_ALBERT", "1") == "1")
+            can_ai = (SEV_RANK[inc["severity"]] >= 3 and len(calls) < ALBERT_PER_DAY
+                      and sum(1 for t in calls if self.now - t < 3600) < ALBERT_PER_HOUR and os.environ.get("SOC_ALBERT", "1") == "1")
             if can_ai:
                 self.alog("lookup", f"Pulled {len(inc['sig_ids'])} attack-library entries ({', '.join(inc['sig_ids'][:6])}) "
                           "and the counts. No raw log lines, IPs or chat text go to the model.", inc=key)
@@ -1091,7 +1160,7 @@ def stream():
         c.now = time.time()
         try:
             for fn in (c.web_access, c.web_error, c.chat_events, c.journal, c.fail2ban, c.postgres, c.cloudflare, c.cloudflare_dns,
-                       c.responses):
+                       c.access_logins, c.responses):
                 try:
                     fn()
                 except Exception as e:      # noqa: BLE001 - one broken source must not stop the rest

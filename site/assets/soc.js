@@ -408,6 +408,8 @@
   var STATUS_TEXT = { proposed: "awaiting the owner", approved: "approved, applying", active: "blocked at Cloudflare",
                       denied: "owner said no", lift_requested: "lifting", removed: "lifted", expired: "expired", failed: "failed" };
   function responses(list) {
+    var waiting = list.filter(function (a) { return a.status === "proposed"; }).length, ob = $("owner-btn");
+    if (ob) { ob.textContent = "\ud83d\udd12 Owner login" + (waiting ? " \u00b7 " + waiting + " awaiting" : ""); ob.classList.toggle("waiting", !!waiting); }
     var box = $("responses"), ol = $("resp-list");
     if (!box) return;
     box.hidden = !list.length;

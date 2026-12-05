@@ -65,8 +65,36 @@ def verify(token: str, key_lookup=None) -> str:
     return email
 
 
+_last_ok = {}
+
+
+def _client(request: Request) -> str:
+    from ..soc.collect import mask_ip
+    ip = request.headers.get("cf-connecting-ip") or (request.client.host if request.client else "")
+    return mask_ip(ip) if ip else "unknown"
+
+
 def owner(request: Request) -> str:
-    return verify(request.headers.get("Cf-Access-Jwt-Assertion", ""))
+    """The verified owner, or 403. Every refusal is logged; a good sign-in is logged once per 10 minutes per address
+    (the console refreshes every 15 seconds). Logged to ops.chat_events as labels only, never the token."""
+    try:
+        email = verify(request.headers.get("Cf-Access-Jwt-Assertion", ""))
+    except HTTPException as e:
+        try:
+            reason = {"Sign in through Cloudflare Access.": "no_token", "Your sign-in could not be verified.": "bad_token",
+                      "This account is not allowed here.": "wrong_account", "Admin is not configured on this server.": "not_configured"}.get(e.detail, "refused")
+            db.record_event("system", "admin_refused", f"{reason}|{_client(request)}|{request.url.path[:60]}")
+        except Exception:       # noqa: BLE001 - logging must never change the answer
+            pass
+        raise
+    where = _client(request)
+    if time.time() - _last_ok.get(where, 0) > 600:
+        _last_ok[where] = time.time()
+        try:
+            db.record_event("system", "admin_ok", f"owner|{where}")
+        except Exception:       # noqa: BLE001
+            pass
+    return email
 
 
 def _same_origin(request: Request):

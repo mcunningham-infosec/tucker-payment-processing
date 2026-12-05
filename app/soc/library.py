@@ -154,6 +154,13 @@ APP_EVENTS = {
                           owasp="", mitre=(),
                           why="Recover: Albert's closing report is published and this browser and network wait 24 hours "
                               "before another run, so the demo can't be used to hammer the site."),
+    "admin_ok": dict(id="APP-030", name="Owner signed in to the SOC console", severity="info",
+                     owasp="", mitre=("T1078 Valid Accounts",),
+                     why="The owner passed Cloudflare Access (Google login with 2FA) and the app's own token check."),
+    "admin_refused": dict(id="APP-031", name="SOC console request refused", severity="high",
+                          owasp="A07:2021 Identification and Authentication Failures", mitre=("T1078 Valid Accounts", "T1110 Brute Force"),
+                          why="A request reached the owner's console without a valid Cloudflare Access sign-in: no token, a forged "
+                              "or expired one, or the wrong account. It was refused."),
     "cipher_run": dict(id="APP-020", name="Cipher red-team run finished", severity="medium",
                        owasp="", mitre=(),
                        why="Cipher, the site's own attacker, ran 100 real attacks from inside the server. The result "
@@ -758,6 +765,17 @@ SYSTEM += _sigs(
 )
 
 
+# ---------------------------------------------------------------- Logins: Cloudflare Access (Google sign-in) audit log
+ACCESS = {
+    "ok": dict(id="ACC-001", name="Cloudflare Access sign-in allowed", severity="info",
+               owasp="", mitre=("T1078 Valid Accounts",),
+               why="Someone signed in with Google and Cloudflare Access let them through to a protected page."),
+    "denied": dict(id="ACC-002", name="Cloudflare Access sign-in denied", severity="high",
+                   owasp="A07:2021 Identification and Authentication Failures", mitre=("T1078 Valid Accounts", "T1110 Brute Force"),
+                   why="A sign-in to a protected page (the owner's console or staging) was refused by Cloudflare Access."),
+}
+
+
 # ---------------------------------------------------------------- Response actions: Albert proposes, a human decides
 ADMIN_EVENTS = {
     "approved": dict(id="ADM-001", name="Owner approved Albert's block proposal", severity="medium",
@@ -809,12 +827,13 @@ def catalog() -> dict:
     """The whole library by log type, for the SOC page's "Attack library" panel and for Albert."""
     out = {"ai": [entry(v) for v in AI_EVENTS.values()] + [entry(s) for s in AI_TECHNIQUES] + [entry(v) for v in ALBERT_EVENTS.values()],
            "ai_infra": [entry(s) for s in AI_INFRA],
-           "app": [entry(v) for v in APP_EVENTS.values()],
+           "app": [entry(v) for k, v in APP_EVENTS.items() if not k.startswith("admin_")],
            "web": [entry(s) for s in WEB] + [entry(WEB_METHOD), entry(WEB_LONG)] + [entry(v) for v in WEB_BEHAVIOR.values()],
            "web_error": [entry(s) for s in WEB_ERROR],
            "auth": [entry(s) for s in AUTH], "network": [entry(s) for s in NETWORK],
            "database": [entry(s) for s in DATABASE], "system": [entry(s) for s in SYSTEM],
            "dns": [entry(v) for v in DNS.values()],
            "response": [entry(v) for v in ADMIN_EVENTS.values()],
+           "logins": [entry(v) for v in ACCESS.values()] + [entry(APP_EVENTS["admin_ok"]), entry(APP_EVENTS["admin_refused"])],
            "edge": list({e["id"]: entry(e) for e in list(EDGE.values()) + [EDGE_OTHER]}.values())}
     return out

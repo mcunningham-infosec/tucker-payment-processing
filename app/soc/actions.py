@@ -231,7 +231,7 @@ def process(conn, emit, alog, now: float, cf=None):
 def public_summary(conn) -> list:
     """What the public page may show about response actions: masked targets and statuses only."""
     rows = conn.execute("SELECT id, created_at, target_masked, status, title, decided_at, expires_at FROM ops.soc_actions "
-                        "ORDER BY id DESC LIMIT 20").fetchall()
+                        "ORDER BY (status = 'proposed') DESC, id DESC LIMIT 40").fetchall()
     return [{"id": r["id"], "created": r["created_at"].timestamp(), "target": r["target_masked"], "status": r["status"],
              "title": r["title"], "decided": r["decided_at"].timestamp() if r["decided_at"] else None,
              "expires": r["expires_at"].timestamp() if r["expires_at"] else None} for r in rows]

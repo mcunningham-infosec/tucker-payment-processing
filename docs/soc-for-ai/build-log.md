@@ -249,3 +249,21 @@ supports a block."
 - **The dimmed Eradicate question.** Michael asked why Eradicate was dim. It was right (public web attackers are
   contained, not removed) but unexplained. A caption under the lifecycle graphic now names the incident it shows and
   says what would light each dim stage.
+
+### Albert's call budget (Michael: "4 calls an hour?")
+The first cap was 4 AI calls an hour and 40 a day: cautious, but it meant a busy hour got plain-facts notes. Each Albert
+call costs about a tenth of a cent, so the defaults are now 12 an hour and 120 a day (about $0.15 a day at most), both
+adjustable settings. The site's daily and monthly AI spend caps still sit on top, so Albert can never overspend.
+
+### Built for a queue, and logins are logged
+- Michael: "consider there might be 4-5-10 block requests pending" and "each one starts out shrunk to a single line,
+  then one click expands it." The approvals page is now a triage queue: one line per request (severity, IP, network
+  owner, location, attacks, techniques, a warning flag if there's a reason to hold back, age), most urgent first; a
+  click opens the full evidence. Checkboxes and a bulk bar approve or deny several at once with one note. What's open
+  or ticked survives the page's 15-second refresh.
+- An "Owner login" button on the SOC page (under LIVE) goes to the console and shows how many requests are waiting.
+- Michael: "We also need logs for bad/successful login attempts." Two sources. The app logs every refused console
+  request (no token, a forged or expired one, the wrong account) and each owner sign-in (once per 10 minutes, since
+  the console refreshes every 15 seconds), with masked IPs (`APP-030`, `APP-031`). Cloudflare Access's own sign-in log
+  adds every Google sign-in attempt, allowed or denied, including the ones that never reach the server (`ACC-001`,
+  `ACC-002`); emails show as "owner" or masked (m***@example.com). Both appear in the feed and the Firewall pane.

@@ -17,7 +17,8 @@ and Athena included: check what goes in, check what comes out, give him no power
                        card/SSN/secret masking run on his words too.
   6. No agency         No tools at all. A Cloudflare block is a true/false proposal; code picks the address and a
                        human approves it.
-  7. Bounded           4 calls an hour, 40 a day, inside the site's AI budget; SOC_ALBERT=0 switches him off.
+  7. Bounded           12 calls an hour, 120 a day by default (SOC_ALBERT_PER_HOUR / _PER_DAY), inside the site's AI
+                       budget; SOC_ALBERT=0 switches him off.
 A failed check throws his note away (code writes plain facts instead) and the SOC records it as an AI event, so the
 SOC for AI watches its own AI analyst.
 
