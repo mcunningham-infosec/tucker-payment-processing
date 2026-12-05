@@ -283,12 +283,13 @@ AUTH = _sigs(
     dict(id="AUTH-002", name="Admin login (key, through Google IAP)", severity="info", pattern=r"Accepted publickey",
          owasp="", mitre=("T1078 Valid Accounts",),
          why="The site's owner logged in. Logged so every admin session is visible."),
-    dict(id="AUTH-003", name="Privileged command (sudo)", severity="info", pattern=r"COMMAND=",
-         owasp="", mitre=("T1548.003 Sudo and Sudo Caching",),
-         why="An admin ran a command as root (deploys and maintenance). The command itself isn't shown."),
     dict(id="AUTH-004", name="sudo refused", severity="high", pattern=r"NOT in sudoers|incorrect password attempts|authentication failure.*sudo",
          owasp="", mitre=("T1548.003 Sudo and Sudo Caching", "T1068 Exploitation for Privilege Escalation"),
          why="An account tried to become root and was refused."),
+    # After AUTH-004 on purpose: a refused sudo line also contains COMMAND=, and the refusal is what matters.
+    dict(id="AUTH-003", name="Privileged command (sudo)", severity="info", pattern=r"COMMAND=",
+         owasp="", mitre=("T1548.003 Sudo and Sudo Caching",),
+         why="An admin ran a command as root (deploys and maintenance). The command itself isn't shown."),
 )
 
 # ---------------------------------------------------------------- Network: host firewall and fail2ban
@@ -334,7 +335,7 @@ SYSTEM = _sigs(
          why="A service stopped unexpectedly. systemd restarts it."),
     dict(id="SYS-003", name="App restarted", severity="info", pattern=r"Started tucker\.service|Started Tucker Payment Processing chat API",
          why="The chat API started (a deploy or a restart after a crash)."),
-    dict(id="SYS-004", name="Security updates applied", severity="info", pattern=r"unattended-upgrade|Packages that will be upgraded|apt-daily-upgrade.*(Finished|Deactivated)",
+    dict(id="SYS-004", name="Security updates applied", severity="info", pattern=r"unattended-upgrade|Packages that will be upgraded|Finished apt-daily-upgrade|apt-daily-upgrade\.service: Deactivated",
          why="The server installed its daily security patches."),
     dict(id="SYS-005", name="Nightly data reset", severity="info", pattern=r"tucker-reset|nightly reset",
          why="Midnight: the demo data and the day's event log were reset."),
@@ -613,7 +614,7 @@ WEB += _sigs(
     dict(id="WEB-129", name="Path-parameter / encoding trick", severity="high", pattern=r"\.\.;/|;/\.\.|%c0%ae|%c0%af|%e0%80%ae|\x00",
          owasp="A01:2021 Broken Access Control", mitre=("T1083 File and Directory Discovery",),
          why="Unusual encodings and Tomcat-style ';' tricks used to sneak past path checks."),
-    dict(id="WEB-130", name="Reverse shell attempt", severity="critical", pattern=r"/dev/tcp/|\bnc\s+(-e|-c)|bash\s+-i|sh\s+-i|socket\.socket|mkfifo|0<&\d+",
+    dict(id="WEB-130", name="Reverse shell attempt", severity="critical", pattern=r"/dev/tcp/\S*|\bn(c|cat)\s+(-e|-c)\s*\S*|bash\s+-i\b.*|sh\s+-i\b.*|socket\.socket|mkfifo\s*\S*|0<&\d+",
          owasp="A03:2021 Injection", mitre=("T1059.004 Unix Shell",),
          why="A one-liner that would connect the server back to the attacker's machine for remote control."),
     dict(id="WEB-131", name="Malware dropper / botnet loader", severity="critical",

@@ -261,9 +261,31 @@ adjustable settings. The site's daily and monthly AI spend caps still sit on top
   owner, location, attacks, techniques, a warning flag if there's a reason to hold back, age), most urgent first; a
   click opens the full evidence. Checkboxes and a bulk bar approve or deny several at once with one note. What's open
   or ticked survives the page's 15-second refresh.
-- An "Owner login" button on the SOC page (under LIVE) goes to the console and shows how many requests are waiting.
+- An "Admin login" button on the SOC page's status bar (beside "Replay intro") goes to the console and shows how many requests are waiting.
+- A bug found from a screenshot: the journal reader looked up a hand-written detail line for each SSH and system signature, and library v2's new ones (root logins, SSH scanners, segfaults...) had none, so the first one crashed the journal source ("KeyError"). Every signature now falls back to its library name, and a test feeds each new signature through the journal reader.
 - Michael: "We also need logs for bad/successful login attempts." Two sources. The app logs every refused console
   request (no token, a forged or expired one, the wrong account) and each owner sign-in (once per 10 minutes, since
   the console refreshes every 15 seconds), with masked IPs (`APP-030`, `APP-031`). Cloudflare Access's own sign-in log
   adds every Google sign-in attempt, allowed or denied, including the ones that never reach the server (`ACC-001`,
   `ACC-002`); emails show as "owner" or masked (m***@example.com). Both appear in the feed and the Firewall pane.
+
+### Proving every signature can fire (Michael: "verify they all have them")
+A screenshot showed the journal source crashing on library v2's new signatures (no detail line). Rather than patch that
+one spot, a coverage test now drives every signature in the library (all 180+) through the real reader for its log
+type and fails if any can't fire or has no detail line. A signature added later without a sample fails it too. On its
+first run it found eight real problems that the per-feature tests had missed:
+- `/wp-login.php` was labeled "PHP exploit probe", not "WordPress attack". The tie-break between equal-severity
+  matches now prefers the signature that matched more of the request ("wp-login" beats ".php"), and only then the
+  later, more specific entry.
+- The reverse-shell pattern only matched `nc -e`, so a generic `/bin/sh` match outweighed it; it now captures the
+  whole command.
+- "Scripted client" (`WEB-031`) could never fire, and its generic pattern shadowed the research-scanner fingerprint.
+  User-agent fingerprints are now checked from most to least specific.
+- "sudo refused" (`AUTH-004`) could never fire: refused sudo lines also contain `COMMAND=`, which the plain sudo
+  signature matched first. The refusal is now checked first.
+- "Security updates applied" (`SYS-004`) expected its words in the wrong order.
+- SYN floods and a full connection table (`NET-004`, `NET-005`) are kernel messages, but the kernel branch never
+  checked the network catalog.
+- Port scans hitting the database (`DB-006`) arrive at PostgreSQL's LOG level, and the reader only read errors.
+- Two Cloudflare Access sign-ins in the same second were treated as one; records are now deduplicated on the whole
+  record, not the timestamp.
