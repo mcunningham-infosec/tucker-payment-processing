@@ -302,6 +302,14 @@ NETWORK = _sigs(
          why="An address failed too many times and was banned automatically."),
     dict(id="NET-003", name="fail2ban lifted a ban", severity="info", pattern=r"\bUnban\b",
          why="A temporary ban expired."),
+    dict(id="NET-006", name="Cloud firewall dropped a connection", severity="low", pattern=r"gcp-firewall DENIED",
+         owasp="", mitre=("T1046 Network Service Discovery",),
+         why="Someone went straight for the server's own address instead of the website, and Google's network firewall "
+             "dropped it before it reached the server. Only Cloudflare (web) and Google's admin tunnel (SSH) get through."),
+    dict(id="NET-007", name="Port scan at the cloud firewall", severity="medium", pattern=r"gcp-firewall PORTSCAN",
+         owasp="", mitre=("T1046 Network Service Discovery", "T1595.001 Scanning IP Blocks"),
+         why="One address tried many different ports on the server's own address within minutes: a port scan. Every one "
+             "was dropped at Google's network firewall."),
 )
 
 # ---------------------------------------------------------------- Database: PostgreSQL server log

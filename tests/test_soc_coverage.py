@@ -122,6 +122,12 @@ def test_every_signature_in_the_library_can_fire(col, admin):
     # fail2ban and PostgreSQL.
     f2b = dt.datetime.fromtimestamp(now).strftime("%Y-%m-%d %H:%M:%S")
     col.fail2ban([f"{f2b},1 fail2ban.actions [9]: NOTICE  [sshd] Ban 45.1.2.3", f"{f2b},2 fail2ban.actions [9]: NOTICE  [sshd] Unban 45.1.2.3"])
+    # Google Cloud's network firewall: a port scan of the server's own address (10 ports in a minute).
+    import datetime as _dt
+    col.gcp_firewall([{"timestamp": _dt.datetime.fromtimestamp(col.now - 60 + p, _dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ"),
+                       "jsonPayload": {"connection": {"src_ip": "45.7.7.7", "src_port": 40000 + p, "dest_port": 20 + p, "protocol": 6},
+                                       "disposition": "DENIED", "rule_details": {"reference": "network:default/firewall:deny-all-ingress-logged"},
+                                       "remote_location": {"country": "Netherlands"}}} for p in range(12)]); take()
     col.postgres([f"{f2b}.123 EST [12] tucker_app@tucker {lvl}:  {m}" for lvl, m, _ in PG])
     missing = {s for _, _, s in PG} - {e["sig"] for e in col.new}
     assert not missing, f"database signatures that didn't fire: {missing}"

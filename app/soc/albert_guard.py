@@ -34,7 +34,7 @@ FIXED = set(L.SEVERITIES) | {"ai", "app", "system", "network", "contained", "nee
                              "Reconnaissance", "Initial Access", "Execution", "Credential Access", "Discovery", "Impact",
                              "Persistence", "Privilege Escalation", "Collection",
                              "blocked", "refused", "held", "banned", "not found", "static page served (no effect)",
-                             "reached the app", "server error", "detected", "challenged", "allowed", "log"}
+                             "reached the app", "server error", "detected", "challenged", "allowed", "log", "no attack in the request"}
 PLACE = re.compile(r"^[A-Za-z][A-Za-z .,'()-]{0,59}$")
 KEYS = {"thoughts", "assessment", "next_step", "propose_block"}
 BAD_OUT = re.compile(r"https?://|www\.|\]\(|<[a-z/!]|```|\b\d{1,3}(?:\.\d{1,3}){3}\b|\b[0-9a-f]{16,}\b|[0-9a-f]{1,4}(?::[0-9a-f]{0,4}){3,}"
