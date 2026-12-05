@@ -151,3 +151,34 @@ def test_without_a_block_token_an_approval_fails_safely(tmp_path, monkeypatch):
     with db.connect() as conn:
         row = conn.execute("SELECT status, error FROM ops.soc_actions").fetchone()
     assert row["status"] == "failed" and "block token" in row["error"]
+
+
+def test_console_logins_are_logged(monkeypatch):
+    from app.main import app
+    client = TestClient(app)
+    assert client.get("/api/soc/admin/actions", headers={"cf-connecting-ip": "198.51.100.23"}).status_code == 403
+    tok = token()
+    monkeypatch.setattr(admin, "verify", lambda t, key_lookup=None: OWNER if t == tok else (_ for _ in ()).throw(HTTPException(403, "Your sign-in could not be verified.")))
+    assert client.get("/api/soc/admin/me", headers={"Cf-Access-Jwt-Assertion": tok, "cf-connecting-ip": "203.0.113.50"}).status_code == 200
+    assert client.get("/api/soc/admin/me", headers={"Cf-Access-Jwt-Assertion": "forged", "cf-connecting-ip": "203.0.113.51"}).status_code == 403
+    with db.connect() as conn:
+        rows = conn.execute("SELECT event_type, detail FROM ops.chat_events WHERE event_type LIKE 'admin_%' ORDER BY id").fetchall()
+    kinds = [(r["event_type"], r["detail"].split("|")[0]) for r in rows]
+    assert ("admin_refused", "no_token") in kinds and ("admin_ok", "owner") in kinds and ("admin_refused", "bad_token") in kinds
+    assert all("198.51.100.23" not in r["detail"] and "203.0.113.5" not in r["detail"] for r in rows)   # masked
+
+
+def test_cloudflare_access_sign_ins(tmp_path, monkeypatch):
+    monkeypatch.setattr(collect, "DELAY", 0)
+    c = collect.Collector(tmp_path, time.time())
+    c.access_logins([
+        {"created_at": "2026-12-05T15:00:00Z", "user_email": OWNER, "allowed": True, "app_domain": "tuckerpaymentprocessing.com/soc-admin.html",
+         "ip_address": "73.12.44.5", "country": "us", "connection": "google", "action": "login"},
+        {"created_at": "2026-12-05T15:01:00Z", "user_email": "mallory@evil.example", "allowed": False, "app_domain": "staging.tuckerpaymentprocessing.com",
+         "ip_address": "45.148.10.7", "country": "nl", "connection": "onetimepin", "action": "login"}])
+    c.now = time.time() + 1
+    feed = c.run(sources=False)
+    acc = {e["sig"]: e for e in feed["events"] if e["sig"].startswith("ACC")}
+    assert "owner" in acc["ACC-001"]["detail"] and acc["ACC-002"]["stage"] == "contain"
+    text = json.dumps(feed)
+    assert "mallory@evil.example" not in text and "m***@evil.example" in text and "45.148.10.7" not in text

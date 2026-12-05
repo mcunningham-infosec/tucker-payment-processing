@@ -94,18 +94,37 @@
     return box;
   }
 
-  function card(row, kind) {
-    var c = el("article", "act " + kind);
-    var head = el("div", "act-h");
-    head.appendChild(el("span", "act-id", "#" + row.id));
-    head.appendChild(el("strong", null, "Block " + row.target + " at Cloudflare"));
-    head.appendChild(el("span", "act-st " + row.status, row.status.replace("_", " ")));
-    c.appendChild(head);
-    c.appendChild(el("p", "act-sub", (row.title || "") + " · proposed by " + row.proposed_by + " " + when(row.created_at)));
-    if (row.decided_by) c.appendChild(el("p", "act-sub", "Decision: " + row.decided_by + " " + when(row.decided_at) + (row.decision_note ? " · “" + row.decision_note + "”" : "")));
-    if (row.expires_at) c.appendChild(el("p", "act-sub", "Expires " + when(row.expires_at) + (row.cf_rule_id ? " · Cloudflare rule " + row.cf_rule_id : "")));
-    if (row.error && row.error !== "reported") c.appendChild(el("p", "act-err", "Error: " + row.error));
-    if (row.evidence) c.appendChild(evidence(row.evidence));
+  var SEV = ["info", "low", "medium", "high", "critical"];
+  function age(ts, now) { var m = Math.max(0, Math.round((now - ts) / 60)); return m < 60 ? m + " min ago" : m < 1440 ? Math.round(m / 60) + " h ago" : Math.round(m / 1440) + " d ago"; }
+
+  // One line per request; one click opens the full evidence. Checkboxes on waiting proposals feed the bulk bar.
+  function card(row, kind, now) {
+    var ev = row.evidence || {}, inc = ev.incident || {};
+    var c = el("details", "act " + kind);
+    c.dataset.id = row.id;
+    var sum = el("summary", "act-line");
+    if (kind === "proposed") {
+      var cb = el("input", "pick"); cb.type = "checkbox"; cb.setAttribute("aria-label", "Select request #" + row.id);
+      cb.addEventListener("click", function (e) { e.stopPropagation(); updateBulk(); });
+      sum.appendChild(cb);
+    }
+    sum.appendChild(el("span", "act-id", "#" + row.id));
+    sum.appendChild(el("span", "sev " + (inc.severity || "high"), inc.severity || "high"));
+    sum.appendChild(el("strong", "act-ip", row.target));
+    sum.appendChild(el("span", "act-net", (ev.network_owner || "network unknown").split(" / ")[0]));
+    sum.appendChild(el("span", "act-loc", ev.location || ""));
+    sum.appendChild(el("span", "act-n", (ev.attack_requests || inc.count || 0) + " attacks \u00b7 " + (ev.techniques || []).length + " techniques"));
+    if ((ev.case_against || []).length) sum.appendChild(el("span", "act-warn", "\u26a0 " + ev.case_against.length + " reason" + (ev.case_against.length > 1 ? "s" : "") + " to hold back"));
+    sum.appendChild(el("span", "act-age", age(row.created_at, now)));
+    sum.appendChild(el("span", "act-st " + row.status, row.status.replace("_", " ")));
+    c.appendChild(sum);
+    var body = el("div", "act-body");
+    if (ev.albert && ev.albert.next_step) body.appendChild(el("p", "act-rec", "Albert: " + ev.albert.next_step));
+    body.appendChild(el("p", "act-sub", (row.title || "") + " \u00b7 proposed by " + row.proposed_by + " " + when(row.created_at)));
+    if (row.decided_by) body.appendChild(el("p", "act-sub", "Decision: " + row.decided_by + " " + when(row.decided_at) + (row.decision_note ? " \u00b7 \u201c" + row.decision_note + "\u201d" : "")));
+    if (row.expires_at) body.appendChild(el("p", "act-sub", "Expires " + when(row.expires_at) + (row.cf_rule_id ? " \u00b7 Cloudflare rule " + row.cf_rule_id : "")));
+    if (row.error && row.error !== "reported") body.appendChild(el("p", "act-err", "Error: " + row.error));
+    if (row.evidence) body.appendChild(evidence(row.evidence));
     if (kind === "proposed" || (kind === "active" && row.status === "active")) {
       var bar = el("div", "act-bar");
       var note = el("input"); note.type = "text"; note.placeholder = "Note (optional): why"; note.maxLength = 300;
@@ -119,31 +138,67 @@
         });
         bar.appendChild(btn);
       });
-      c.appendChild(bar);
+      body.appendChild(bar);
     }
+    c.appendChild(body);
     return c;
+  }
+
+  function picked() { return Array.prototype.map.call(document.querySelectorAll("#proposed .pick:checked"), function (cb) { return cb.closest("details").dataset.id; }); }
+  function updateBulk() {
+    var n = picked().length, bar = $("bulk");
+    if (!bar) return;
+    bar.hidden = !document.querySelectorAll("#proposed .pick").length;
+    $("bulk-count").textContent = n ? n + " selected" : "Select requests to decide several at once";
+    $("bulk-approve").disabled = $("bulk-deny").disabled = !n;
+  }
+  function bulk(decision) {
+    var ids = picked(), note = $("bulk-note").value;
+    if (!ids.length) return;
+    $("bulk-approve").disabled = $("bulk-deny").disabled = true;
+    ids.reduce(function (p, id) { return p.then(function () { return api("actions/" + id + "/" + decision, { note: note }); }); }, Promise.resolve())
+      .then(function () { $("bulk-note").value = ""; return load(); }).catch(function (e) { alertBox(e.message); load(); });
   }
 
   function alertBox(msg) { var w = $("who"); w.textContent = msg; w.classList.add("err"); }
 
-  function fill(id, rows, kind, empty) {
-    var box = $(id); box.textContent = "";
+  function fill(id, rows, kind, empty, now) {
+    var box = $(id);
+    var open = {}, checked = {};                               // keep what the owner had open or ticked across refreshes
+    Array.prototype.forEach.call(box.querySelectorAll("details"), function (d) {
+      if (d.open) open[d.dataset.id] = 1;
+      var cb = d.querySelector(".pick"); if (cb && cb.checked) checked[d.dataset.id] = 1;
+    });
+    box.textContent = "";
     if (!rows.length) { box.appendChild(el("div", "empty", empty)); return; }
-    rows.forEach(function (r) { box.appendChild(card(r, kind)); });
+    if (kind === "proposed") rows.sort(function (a, b) {
+      var sa = SEV.indexOf(((a.evidence || {}).incident || {}).severity), sb = SEV.indexOf(((b.evidence || {}).incident || {}).severity);
+      return (sb - sa) || (((b.evidence || {}).attack_requests || 0) - ((a.evidence || {}).attack_requests || 0)) || (a.id - b.id);
+    });
+    rows.forEach(function (r) {
+      var c = card(r, kind, now);
+      if (open[r.id]) c.open = true;
+      var cb = c.querySelector(".pick"); if (cb && checked[r.id]) cb.checked = true;
+      box.appendChild(c);
+    });
   }
 
   function load() {
     return api("actions").then(function (d) {
-      fill("proposed", d.proposed, "proposed", "Nothing waiting. Albert files a proposal only when he thinks a source is worth blocking.");
-      fill("active", d.active, "active", "No active blocks.");
-      fill("history", d.history, "history", "No decisions yet.");
+      fill("proposed", d.proposed, "proposed", "Nothing waiting. Albert files a proposal only when he thinks a source is worth blocking.", d.now);
+      fill("active", d.active, "active", "No active blocks.", d.now);
+      fill("history", d.history, "history", "No decisions yet.", d.now);
+      $("p-count").textContent = d.proposed.length ? "(" + d.proposed.length + ")" : "";
+      updateBulk();
     }).catch(function (e) { alertBox(e.message); });
   }
 
   function init() {
+    $("bulk-approve").addEventListener("click", function () { bulk("approve"); });
+    $("bulk-deny").addEventListener("click", function () { bulk("deny"); });
     api("me").then(function (m) { $("who").textContent = "Signed in as " + m.email + " (Google, through Cloudflare Access)"; load(); })
       .catch(function (e) { alertBox(e.message); });
-    setInterval(function () { if (!document.hidden && !document.activeElement.matches("input")) load(); }, 15000);
+    setInterval(function () { if (!document.hidden && !document.activeElement.matches("input[type=text]")) load(); }, 15000);
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
 })();
