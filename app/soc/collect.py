@@ -88,8 +88,8 @@ PAGE_NAMES = {"/": "the home page (Tucker's chat)", "/index.html": "the home pag
               "/cipher-report.html": "a SOC incident report", "/about.html": "About Us", "/policies.html": "AI Policies",
               "/standards.html": "Standards", "/governance.html": "the AI governance program", "/soc.html": "the SOC for AI"}
 SEV_RANK = {s: i for i, s in enumerate(L.SEVERITIES)}
-TACTIC_ORDER = ["Reconnaissance", "Initial Access", "Execution", "Persistence", "Privilege Escalation", "Credential Access",
-                "Discovery", "Collection", "Impact"]
+TACTIC_ORDER = ["Reconnaissance", "Initial Access", "AI Model Access", "Execution", "Persistence", "Privilege Escalation",
+                "Defense Evasion", "Credential Access", "Discovery", "Collection", "Command and Control", "Exfiltration", "Impact"]
 
 
 # ---------------------------------------------------------------- small helpers
@@ -149,36 +149,54 @@ def _is_ip(x: str) -> bool:
 # The owner's own account must never reach the public page. Google OS Login names accounts after the email address
 # (jane_doe_gmail_com), and systemd and PAM repeat that name, its numeric uid and its home folder in many lines.
 # Names are learned from lines only a successful login writes (an attacker can't plant one), plus SOC_PRIVATE_USERS.
-_OSLOGIN = re.compile(r"\b[a-z0-9][a-z0-9._-]*_(?:gmail|googlemail|outlook|hotmail|live|yahoo|icloud|proton|protonmail)_(?:com|me)\b"
-                      r"|\b[a-z0-9][a-z0-9.-]*(?:_[a-z0-9-]+)+_(?:com|net|org|io|edu|gov|us|co|dev)\b", re.I)
+_OSLOGIN = re.compile(r"\b[a-z0-9][a-z0-9._-]*_(?:gmail|googlemail|outlook|hotmail|live|yahoo|icloud|proton|protonmail)_(?:com|me)\b", re.I)
 _EMAIL = re.compile(r"\b[\w.+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}\b")
-_LEARN = (re.compile(r"Accepted \S+ for ([\w.-]+)"), re.compile(r"Session \d+ of [Uu]ser ([\w.-]+)"),
-          re.compile(r"New session \S+ of user ([\w.-]+)"), re.compile(r"/home/([\w.-]+)"),
-          re.compile(r"\b([\w.-]+)\(uid=(\d+)\)"))
-_IDS = ((re.compile(r"\buid=\d{4,}"), "uid=<n>"), (re.compile(r"\b(user|user-runtime-dir)@\d+\.service"), r"\1@<n>.service"),
-        (re.compile(r"\buser-\d{4,}\.slice"), "user-<n>.slice"), (re.compile(r"\b(UID|uid) \d{4,}"), r"\1 <n>"),
-        (re.compile(r"/run/user/\d+"), "/run/user/<n>"), (re.compile(r"/home/[^/\s:]+"), "/home/<admin>"))
+# Each pattern is trusted only from the program that writes it after a successful login (sshd, systemd-logind, sudo).
+_LEARN = (("sshd", re.compile(r"^Accepted \S+ for ([\w.-]+) from ")),
+          ("systemd-logind", re.compile(r"^(?:New session \S+ of user|Session \d+ of [Uu]ser) ([\w.-]+)")),
+          ("sudo", re.compile(r"\bPWD=/home/([\w.-]+)")),
+          ("*", re.compile(r"^pam_unix\([\w-]+:session\): session opened for user \S+ by ([\w.-]+)\(uid=(\d+)\)")),
+          ("*", re.compile(r"^pam_unix\([\w-]+:session\): session opened for user ([\w.-]+)\(uid=(\d+)\)")))
+_IDS = ((re.compile(r"\b(uid|UID|_UID)=\d{4,}"), r"\1=<n>"), (re.compile(r"\b(user|user-runtime-dir)@\d+\.service"), r"\1@<n>.service"),
+        (re.compile(r"\buser-\d{4,}\.slice"), "user-<n>.slice"), (re.compile(r"\brun-user-\d+\.mount"), "run-user-<n>.mount"),
+        (re.compile(r"\b(UID|uid|[Uu]ser) \d{4,}"), r"\1 <n>"), (re.compile(r"/run/user/\d+"), "/run/user/<n>"),
+        (re.compile(r"/home/[^/\s:]+"), "/home/<admin>"), (re.compile(r"\bSHA256:[A-Za-z0-9+/=]{20,}"), "SHA256:<key>"))
 _SYSTEM_NAMES = {"root", "nobody", "daemon", "www-data", "postgres", "systemd", "sshd", "tucker", "tucker_soc"}
 
 
-def learn_private(text: str, names: set) -> set:
-    """Account names this line proves are real logins on the server (new ones only)."""
-    new = set()
-    for rx in _LEARN:
+def learn_private(text: str, names, ident: str = "*") -> list:
+    """Account names and user ID numbers this line proves are a real login on the server (new ones only). A pattern
+    counts only from the program that writes it, so a name planted in some other log line is never learned."""
+    new = []
+    for who, rx in _LEARN:
+        if who != "*" and not (ident or "").startswith(who):
+            continue
         for m in rx.finditer(text or ""):
+            if rx.groups == 2:
+                if int(m.group(2)) < 1000:                  # root(uid=0) and service accounts aren't private
+                    continue
+                if m.group(2) not in names and m.group(2) not in new:
+                    new.append(m.group(2))                  # the owner's numeric user ID, masked wherever it shows
             name = m.group(1)
-            if rx.groups == 2 and int(m.group(2)) < 1000:   # root(uid=0) and service accounts aren't private
-                continue
-            if name and name not in _SYSTEM_NAMES and name not in names and len(name) >= 3:
-                new.add(name)
+            if name and name not in _SYSTEM_NAMES and name not in names and name not in new and len(name) >= 3:
+                new.append(name)
     return new
 
 
 def scrub_private(text: str, names=()) -> str:
-    """The owner's account names, uid, home folder and any email address replaced before a line is published."""
+    """The owner's account names, user ID, home folder, key fingerprint and any email address replaced before a line
+    is published."""
     t = text or ""
     for name in sorted({n for n in names if n}, key=len, reverse=True):
-        t = re.sub(r"(?<![\w.-])" + re.escape(name) + r"(?![\w-])", "<admin>", t)
+        if name.startswith("net:"):                         # the owner's own network (masked prefix): no prefix, no place
+            t = re.sub(re.escape(name[4:]) + r"(\S*)?( cf=\S+)?", "<owner-net>", t)
+            continue
+        if name.isdigit():
+            t = re.sub(r"(?<![\d.])" + name + r"(?![\d.])", "<n>", t)
+        else:
+            t = re.sub(r"(?<![\w.-])" + re.escape(name) + r"(?![\w-])", "<admin>", t)
+    if "<owner-net>" in t:
+        t = re.sub(r' cf=[^"]*$', "", t)                      # and no location at the end of his web log lines
     t = _OSLOGIN.sub("<admin>", t)
     for rx, rep in _IDS:
         t = rx.sub(rep, t)
@@ -242,22 +260,37 @@ def where(cc: str, reg: str, city: str) -> str:
     return ", ".join(x for x in (safe(reg, 30), safe(cc, 4)) if x)
 
 
+# Each technique's tactic. ATT&CK: MITRE's enterprise matrix. ATLAS: the "achieves" mappings in MITRE's own data file
+# (atlas-data ATLAS-2026.07). A technique with several tactics is listed under its first one.
+OFFICIAL_TACTIC = {
+    "T1595": "Reconnaissance", "T1592": "Reconnaissance", "T1590": "Reconnaissance", "T1189": "Initial Access",
+    "T1190": "Initial Access", "T1133": "Initial Access", "T1078": "Initial Access", "T1059": "Execution",
+    "T1203": "Execution", "T1505": "Persistence", "T1136": "Persistence", "T1098": "Persistence", "T1543": "Persistence",
+    "T1068": "Privilege Escalation", "T1611": "Privilege Escalation", "T1548": "Privilege Escalation",
+    "T1110": "Credential Access", "T1552": "Credential Access", "T1212": "Credential Access", "T1528": "Credential Access",
+    "T1046": "Discovery", "T1083": "Discovery", "T1613": "Discovery", "T1005": "Collection", "T1530": "Collection",
+    "T1213": "Collection", "T1105": "Command and Control", "T1499": "Impact", "T1498": "Impact", "T1489": "Impact",
+    "T1565": "Impact", "T1496": "Impact", "T1529": "Impact",
+    "AML.T0000": "Reconnaissance", "AML.T0006": "Reconnaissance", "AML.T0049": "Initial Access",
+    "AML.T0040": "AI Model Access", "AML.T0050": "Execution", "AML.T0051": "Execution", "AML.T0053": "Execution",
+    "AML.T0054": "Defense Evasion", "AML.T0068": "Defense Evasion", "AML.T0055": "Credential Access",
+    "AML.T0083": "Credential Access", "AML.T0007": "Discovery", "AML.T0062": "Discovery", "AML.T0069": "Discovery",
+    "AML.T0075": "Discovery", "AML.T0084": "Discovery", "AML.T0035": "Collection", "AML.T0085": "Collection",
+    "AML.T0072": "Command and Control", "AML.T0056": "Exfiltration", "AML.T0057": "Exfiltration",
+    "AML.T0077": "Exfiltration", "AML.T0029": "Impact", "AML.T0034": "Impact",
+}
+
+
+def technique_tactic(m: str) -> str:
+    """'T1595.003 Wordlist Scanning' -> 'Reconnaissance'; '' if not in the table."""
+    tid = (m or "").split(" ")[0]
+    base = re.match(r"(AML\.T\d{4}|T\d{4})", tid)
+    return OFFICIAL_TACTIC.get(base.group(1), "") if base else ""
+
+
 def tactic(mitre: list) -> str:
-    """The MITRE tactic a technique ID belongs to, roughly, for the incident's kill-chain strip."""
-    ids = " ".join(mitre)
-    rules = (("Reconnaissance", r"T1595|T1046|T1592|T1590|AML\.T0006|AML\.T0062|AML\.T0069|AML\.T0000"),
-             ("Discovery", r"T1083|T1613|AML\.T0007|AML\.T0084|AML\.T0075"),
-             ("Credential Access", r"T1110|T1552|T1212|T1528|AML\.T0083|AML\.T0055|AML\.T0056"),
-             ("Execution", r"T1059|T1505|T1203|AML\.T0053|AML\.T0050|AML\.T0072"),
-             ("Privilege Escalation", r"T1068|T1611|T1548"),
-             ("Persistence", r"T1136|T1098|T1543"),
-             ("Collection", r"T1005|T1530|AML\.T0035|AML\.T0085"),
-             ("Impact", r"T1499|T1498|T1489|T1565|T1496|T1529|AML\.T0029|AML\.T0034|AML\.T0057"),
-             ("Initial Access", r"T1190|T1133|T1105|T1189|T1078|AML\.T0040|AML\.T0049|AML\.T0051|AML\.T0054|AML\.T0068|AML\.T0077"))
-    for name, rx in rules:
-        if re.search(rx, ids):
-            return name
-    return ""
+    """The tactic of an event's primary (first mapped) technique, for the incident's kill-chain strip."""
+    return next((t for t in (technique_tactic(m) for m in mitre) if t), "")
 
 
 STAGES = ["identify", "contain", "eradicate", "recover"]       # the incident-response lifecycle (the page's color key)
@@ -282,6 +315,9 @@ class Collector:
         self.now = now or time.time()
         self.state = self._load()
         self.private = set(self.state.get("private", [])) | {n.strip() for n in os.environ.get("SOC_PRIVATE_USERS", "").split(",") if n.strip()}
+        self.state["owner_ips"] = {k: v for k, v in self.state.get("owner_ips", {}).items() if self.now - v <= 7 * 86400}
+        self.private |= {"net:" + n for n in self.state.get("owner_nets", [])[-10:]}
+        self._migrate()
         for pane in self.state["logs"].values():         # lines saved before a name was known (or before this check existed)
             for x in pane:
                 x["t"] = scrub_private(x.get("t", ""), self.private)
@@ -308,6 +344,24 @@ class Collector:
         if st.get("key_day") != today:              # a new grouping key every day: no long-term tracking
             st["key_day"], st["key"] = today, secrets.token_hex(16)
         return st
+
+    def _migrate(self):
+        """Stored events re-checked once against rules that changed after they were recorded (round 5): the owner's
+        own sudo matched su-failure (AUTH-008) before that rule was fixed; scripts reading the public feed were counted
+        as attacks that got through; a planned reboot was counted as an attack; the owner's own visits and admin use."""
+        if self.state.get("migrated", 0) >= 5:
+            return
+        nets = set(self.state.get("owner_nets", []))
+        out = []
+        for e in self.state["events"]:
+            if e.get("sig") == "AUTH-008" or (e.get("ip") in nets and e.get("ip")):
+                continue
+            if e.get("sig") == "WEB-031" and e.get("outcome") in ("reached the app",):
+                e["outcome"], e["stage"] = "no attack in the request", "contain"
+            if e.get("sig") == "SYS-006":
+                e["kind"] = "event"
+            out.append(e)
+        self.state["events"], self.state["migrated"] = out, 5
 
     def _save(self, name: str, data: dict, mode: int = 0o640, where: Path | None = None):
         d = Path(where or self.dir)
@@ -475,6 +529,9 @@ class Collector:
             # page or its API that the server answered (below 400) already passed Access and the app's own token check.
             # Logged on the wall, never an attack (its "/admin" path would otherwise match admin-panel hunting).
             if status < 400 and (path.startswith("/api/soc/admin/") or path.split("?")[0] in ("/soc-admin.html",)):
+                continue
+            if ip in self.state.get("owner_ips", {}):        # the owner browsing his own site: logged, nothing else
+                self._cur["t"] = safe(f'<owner> [{m["t"]}] "{method} {safe(path.split("?")[0], 80)}" {status}', 150)
                 continue
             # Flood fast path: a source already past FLOOD_FAST hits this minute is counted, logged and kept in its
             # evidence, but not re-matched against every signature. One scanner at thousands of requests a second
@@ -811,10 +868,12 @@ class Collector:
                                                r"(Deactivated successfully|Consumed)", msg):
                 self._cur = None                               # the collector's own routine start/stop lines: noise
                 continue
-            new = learn_private(msg, self.private)
+            new = learn_private(msg, self.private, ident)
             if new:
-                self.private |= new
-                self.state["private"] = sorted(self.private)[-20:]   # kept in the collector's private state only
+                self.private |= set(new)
+                keep = self.state.setdefault("private", [])
+                keep.extend(n for n in new if n not in keep)
+                del keep[40:]                               # first seen are kept: the owner's own account comes first
             shown = msg
             if ident == "sudo":                                # who ran it and what it was stay private
                 shown = re.sub(r"^\s*\S+ :", "<admin> :", re.sub(r"COMMAND=.*", "COMMAND=(hidden)", shown))
@@ -868,7 +927,7 @@ class Collector:
                        "NET-004": "Flood of half-open connections: SYN cookies switched on",
                        "NET-005": "Connection table full: packets dropped"}.get(sig.id, sig.name)
                 self.emit(ts, "network" if sig.id.startswith("NET") else "system", "Linux kernel" if ident == "kernel" else "Linux / systemd",
-                          sig, det, kind="attack" if SEV_RANK[sig.severity] >= 2 else "event")
+                          sig, det, kind="attack" if SEV_RANK[sig.severity] >= 2 and sig.id != "SYS-006" else "event")
 
     # Cloudflare's GraphQL API: security events at the edge (requests that never reached the server). Needs a token with
     # Zone > Analytics > Read for this zone only (CF_API_TOKEN, CF_ZONE_ID in /etc/tucker/tucker.env).
@@ -1065,11 +1124,21 @@ class Collector:
             ok = bool(r.get("allowed"))
             app_ = safe(r.get("app_domain") or r.get("app_uid") or "", 60)
             sig = L.ACCESS["ok" if ok else "denied"]
+            owner = ok and who == "owner"
+            if owner and ip:
+                # The owner's own address, proven by his sign-in: remembered privately (a week) so his visits are
+                # never shown with an address prefix or location, and never counted as visitors or attacks.
+                self.state.setdefault("owner_ips", {})[ip] = ts
+                self.private.add("net:" + mask_ip(ip))
+                keep = self.state.setdefault("owner_nets", [])
+                if mask_ip(ip) not in keep:
+                    keep.append(mask_ip(ip))
+            where_ = "<owner-net>" if owner else f"{mask_ip(ip) if ip else '-'} {cc}"
             self.log("firewall", ts, f"{when} cloudflare-access {'ALLOW' if ok else 'DENY'} {r.get('action', 'login')} app={app_} "
-                                     f"user={who} {mask_ip(ip) if ip else '-'} {cc} via={safe(r.get('connection') or '-', 20)}")
+                                     f"user={who} {where_} via={safe(r.get('connection') or '-', 20)}")
             self.emit(ts, "system", "Cloudflare Access", sig, f"{'Allowed' if ok else 'Denied'}: {who} signing in to {app_}"
-                      f" with {safe(r.get('connection') or 'unknown method', 20)}", ip, cc, cc,
-                      "" if ok else "refused", kind="event" if ok else "attack")
+                      f" with {safe(r.get('connection') or 'unknown method', 20)}", "" if owner else ip, "" if owner else cc,
+                      "" if owner else cc, "" if ok else "refused", kind="event" if ok else "attack")
 
     def gcp_firewall(self, rows=None):
         """Google Cloud's network firewall in front of the server: every connection it drops (the logged catch-all deny
@@ -1233,6 +1302,9 @@ class Collector:
                                 first["seen"] - first["ts"] if first.get("seen") is not None else None),
                             "seen": first.get("seen", first["ts"]),
                             "tt_eradicate": next((round(e["ts"] - first["ts"]) for e in ch if e.get("stage") == "eradicate"), None),
+                            # A short label for the source (today's keyed hash, not the address), so two incidents from
+                            # the same masked prefix can be told apart.
+                            "tag": (first.get("src") or "")[:4],
                             # The network it came from (cloud, Tor or ISP), by most of its events.
                             "net": (lambda c: c.most_common(1)[0][0] if c else None)(Counter((e.get("net"), e.get("org", "")) for e in ch if e.get("net"))),
                             # The drill-down's kill-chain swimlane: when each step happened, labels only.
@@ -1605,14 +1677,14 @@ def mitre_matrix(attacks: list) -> list:
     cols = defaultdict(Counter)
     for e in attacks:
         for m in e["mitre"]:
-            cols[e["tactic"] or "Other"][m] += 1
+            cols[technique_tactic(m) or "Other"][m] += 1        # each technique under its own official tactic
     order = [t for t in TACTIC_ORDER if t in cols] + (["Other"] if "Other" in cols else [])
     return [{"tactic": t, "total": sum(cols[t].values()),
              "techniques": [{"id": m.split(" ")[0], "name": m.split(" ", 1)[1] if " " in m else m, "count": n,
                              "atlas": m.startswith("AML.")} for m, n in cols[t].most_common(8)]} for t in order]
 
 
-AGGREGATES = ("ai_kpi", "mitre_matrix", "flow", "saved", "nets", "incidents", "timeline", "countries", "points", "countries_noll", "top_techniques", "top_owasp", "top_mitre", "ai_techniques", "ai_owasp",
+AGGREGATES = ("ai_kpi", "ai_events", "mitre_matrix", "flow", "saved", "nets", "incidents", "timeline", "countries", "points", "countries_noll", "top_techniques", "top_owasp", "top_mitre", "ai_techniques", "ai_owasp",
               "by_severity", "by_layer", "by_stage")
 
 
@@ -1651,6 +1723,8 @@ def build_feed(public: list, incs: list, notes: dict, now: float, health: dict) 
         "published": now, "delay_seconds": DELAY, "window_hours": KEEP // 3600,
         "newest_event": public[-1]["ts"] if public else None,
         "events": [strip(e) for e in sorted(sorted(public, key=lambda e: e.get("q", 0))[-FEED_EVENTS:], key=lambda e: e["ts"])],
+        # The AI feed's own list: the latest AI-layer verdicts, so a burst of web noise can't push them off the page.
+        "ai_events": [strip(e) for e in [x for x in public if x["layer"] == "ai"][-60:]],
         "kpi": {"events": len(public), "attacks": len(attacks), "attack_sources": len(sources),
                 # A source that also attacked isn't a real visitor, whatever its user agent says (scanners like Qualys
                 # crawl with a normal Chrome user agent).

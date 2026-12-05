@@ -418,4 +418,4 @@ body.wall .kpi b { font-size:2.6rem; }
 .swim-wrap { overflow-x:auto; }
 .swim { width:100%; min-width:600px; height:auto; display:block; }
 .swim .slbl { fill:#fff; font:700 12px var(--mono); }
-@media (max-width:640px) { .drawer-inner { padding:12px 14px 24px; } .matrix { grid-auto-columns:minmax(135px,1fr); } }
+@media (max-width:640px) { .swim { min-width:860px; } .drawer-inner { padding:12px 14px 24px; } .matrix { grid-auto-columns:minmax(135px,1fr); } }
