@@ -293,16 +293,22 @@ def test_world_map_has_the_countries_attacks_come_from():
         assert cc in w["centers"]
 
 
+def _iso(ago: float) -> str:
+    """An ISO timestamp `ago` seconds before now, so time-windowed tests never age out."""
+    return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() - ago))
+
+
 def test_cloudflare_edge_events(col, monkeypatch):
+    T0, T1 = _iso(65), _iso(60)
     col.health.clear()
     monkeypatch.delenv("CF_API_TOKEN", raising=False)
     col.cloudflare()
     assert col.health["cloudflare"].startswith("not connected")
     col.cloudflare([
-        {"datetime": "2026-12-05T13:00:00Z", "action": "block", "source": "waf", "ruleId": "abc", "rayName": "8f1",
+        {"datetime": T0, "action": "block", "source": "waf", "ruleId": "abc", "rayName": "8f1",
          "clientIP": "203.0.113.77", "clientCountryName": "NL", "clientRequestHTTPMethodName": "GET",
          "clientRequestPath": "/index.html", "clientRequestQuery": "?id=1%20union%20select%201", "userAgent": "sqlmap"},
-        {"datetime": "2026-12-05T13:00:05Z", "action": "block", "source": "ip", "ruleId": "r2", "rayName": "8f2",
+        {"datetime": T1, "action": "block", "source": "ip", "ruleId": "r2", "rayName": "8f2",
          "clientIP": "203.0.113.77", "clientCountryName": "NL", "clientRequestHTTPMethodName": "GET",
          "clientRequestPath": "/", "clientRequestQuery": "", "userAgent": "x"},
     ])
@@ -312,7 +318,7 @@ def test_cloudflare_edge_events(col, monkeypatch):
     assert waf["stage"] == "contain" and waf["ip"] == "203.0.*.*" and "sql injection probe" in waf["detail"]
     assert next(e for e in feed["events"] if e["sig"] == "EDGE-011")["stage"] == "eradicate"
     assert all("203.0.113.77" not in x["t"] for x in feed["logs"]["firewall"])
-    assert col.state["cf_since"] == "2026-12-05T13:00:05Z"
+    assert col.state["cf_since"] == T1
 
 
 def test_a_cipher_run_walks_the_whole_incident_response_lifecycle(col):
@@ -329,15 +335,15 @@ def test_a_cipher_run_walks_the_whole_incident_response_lifecycle(col):
 
 
 def test_cloudflare_dns_signals(col):
-    rows = [{"datetime": "2026-12-05T14:00:00Z", "queryName": "tuckerpaymentprocessing.com", "queryType": "A",
+    rows = [{"datetime": _iso(90), "queryName": "tuckerpaymentprocessing.com", "queryType": "A",
              "responseCode": "NOERROR", "sourceIP": "8.8.4.4", "coloName": "IAD"},
-            {"datetime": "2026-12-05T14:00:01Z", "queryName": "tuckerpaymentprocessing.com", "queryType": "AXFR",
+            {"datetime": _iso(89), "queryName": "tuckerpaymentprocessing.com", "queryType": "AXFR",
              "responseCode": "REFUSED", "sourceIP": "198.51.100.7", "coloName": "AMS"},
-            {"datetime": "2026-12-05T14:00:02Z", "queryName": "vpn.tuckerpaymentprocessing.com", "queryType": "A",
+            {"datetime": _iso(88), "queryName": "vpn.tuckerpaymentprocessing.com", "queryType": "A",
              "responseCode": "NXDOMAIN", "sourceIP": "2001:db8:1:2::9", "coloName": "FRA"}]
-    rows += [{"datetime": f"2026-12-05T14:00:{10 + i}Z", "queryName": f"x{i}.tuckerpaymentprocessing.com", "queryType": "A",
+    rows += [{"datetime": _iso(80 - i), "queryName": f"x{i}.tuckerpaymentprocessing.com", "queryType": "A",
               "responseCode": "NXDOMAIN", "sourceIP": "1.1.1.1", "coloName": "EWR"} for i in range(16)]
-    col.now = dt.datetime(2026, 12, 5, 14, 1, tzinfo=dt.timezone.utc).timestamp()
+    col.now = time.time()
     col.cloudflare_dns(rows)
     feed = col.run(sources=False)
     sigs = [e["sig"] for e in feed["events"]]
@@ -346,7 +352,7 @@ def test_cloudflare_dns_signals(col):
     assert len(feed["logs"]["dns"]) == 19                                    # every lookup in the pane
     text = json.dumps(feed)
     assert "198.51.100.7" not in text and "2001:db8:1:2::9" not in text
-    assert col.state["dns_since"] == "2026-12-05T14:00:25Z"
+    assert col.state["dns_since"] == rows[-1]["datetime"]
 
 
 # ------------------------------------------------------------------ library v2: detection corpus and false positives
