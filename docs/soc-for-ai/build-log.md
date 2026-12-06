@@ -470,7 +470,7 @@ Albert" and a weekly executive report). The other five:
   well-known cloud and hosting networks are named; nothing is guessed as residential.
 - **MITRE ATT&CK and ATLAS matrix.** One column per tactic in kill-chain order, ATLAS (AI-specific) techniques marked;
   a click filters the event stream.
-- **The last hour as a flow.** Log source → kind of attack → what happened to it, band width by count.
+- **The last hour as a flow.** Log source → kind of attack → what happened to it, band width by count. (Removed Dec 6: at this site's traffic level it was one flat band and told visitors little.)
 - **Analyst time saved.** Shown as an estimate, with its assumption on the page: 1 minute per attack event and 15 per
   incident that a person would otherwise spend (both settings).
 - **Incident drill-down.** A side panel with a kill-chain swimlane (one lane per tactic, each event a dot colored by

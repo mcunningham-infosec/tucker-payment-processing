@@ -377,12 +377,8 @@ body.wall .kpi b { font-size:2.6rem; }
 .netchip.cloud { border-color:#2de2e6; } .netchip.tor { border-color:#c77dff; } .netchip.isp { border-color:#8fa8ff; }
 .inc .chip.netchip { border-radius:999px; }
 .dd-btn { margin-top:8px; }
-.flow-note, .mfilter-note { font-size:.85rem; margin:0 0 8px; }
+.mfilter-note { font-size:.85rem; margin:0 0 8px; }
 .mfilter-note:empty { display:none; }
-.flow1h-wrap { overflow-x:auto; }
-.flow1h { width:100%; min-width:620px; height:auto; display:block; }
-.flow1h .flbl { fill:#fff; font:700 13px var(--mono); paint-order:stroke; stroke:#050b18; stroke-width:3px; }
-.flow1h .fband:hover { stroke-opacity:.85; }
 .k-atlas { border:1px solid #c77dff; border-radius:4px; padding:0 4px; font-family:var(--mono); }
 .matrix { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(150px,1fr); gap:8px; overflow-x:auto; padding-bottom:6px; }
 .mcol h5 { margin:0; font:800 .74rem var(--mono); text-transform:uppercase; letter-spacing:.4px; color:#fff; }
