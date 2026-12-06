@@ -1647,6 +1647,9 @@ Write a short triage note as JSON only:
   If everything was contained, say no action is needed.
 - propose_block: true only if the source is still active and persistent enough that blocking it at Cloudflare is worth
   a human's time. It is only a proposal.
+- Name what caught it by the incident's "layers": "guardrail" is only for the AI layer (the chatbots). Web attacks are
+  caught by the site's web detection rules, edge traffic by Cloudflare, network traffic by the firewall, logins and
+  system events by the server's own logs. Never say "guardrail" for an incident with no AI layer.
 Plain English, calm, no hype, no exclamation marks."""
 
 
