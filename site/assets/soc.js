@@ -380,51 +380,6 @@
     });
   }
 
-  // The last hour as a flow: log source -> kind of attack -> what happened. Band width = number of attacks.
-  var OUT_COLOR = { "Stopped": "#3ddc84", "Got through": "#ff5252", "Logged": "#ffcc33" };
-  function flow(f) {
-    var svg = $("flow1h"), note = $("flow-note"); if (!svg) return;
-    while (svg.firstChild) svg.removeChild(svg.firstChild);
-    if (!f || !f.total) { note.textContent = "A quiet hour: no attacks in the last 60 minutes."; return; }
-    note.textContent = f.total.toLocaleString() + " attack" + (f.total === 1 ? "" : "s") + " in the last hour.";
-    var W = 900, H = 320, colX = [4, 443, 882], bw = 14, gap = 10;
-    var cols = [{}, {}, {}];
-    f.links.forEach(function (l) { for (var i = 0; i < 3; i++) cols[i][l[i]] = (cols[i][l[i]] || 0) + l[3]; });
-    var pos = cols.map(function (c, ci) {
-      var keys = Object.keys(c).sort(function (a, b) { return c[b] - c[a]; }), n = keys.length;
-      // Every node gets room for its label (18 px), the rest of the height is shared by count; bands use each node's own scale.
-      var MIN = 18, room = Math.max(0, H - gap * (n - 1) - MIN * n), tot = keys.reduce(function (a, k) { return a + c[k]; }, 0), y = 0, out = {};
-      keys.forEach(function (k) { var h = MIN + room * c[k] / tot; out[k] = { y: y, h: h, used: 0, usedIn: 0, scale: h / c[k] }; y += h + gap; });
-      return out;
-    });
-    var tip = function (node, text) { var t = sv("title", {}, node); t.textContent = text; };
-    // bands, middle-out so each node's bands stack in order
-    [[0, 1], [1, 2]].forEach(function (pair) {
-      var agg = {};
-      f.links.forEach(function (l) { var k = l[pair[0]] + "" + l[pair[1]]; agg[k] = (agg[k] || 0) + l[3]; });
-      Object.keys(agg).sort(function (a, b) { return agg[b] - agg[a]; }).forEach(function (k) {
-        var p = k.split(""), a = pos[pair[0]][p[0]], b = pos[pair[1]][p[1]], v = agg[k];
-        var ha = v * a.scale, hb = v * b.scale;
-        var y0 = a.y + a.used + ha / 2, y1 = b.y + b.usedIn + hb / 2;
-        a.used += ha; b.usedIn += hb;
-        var x0 = colX[pair[0]] + bw, x1 = colX[pair[1]], mx = (x0 + x1) / 2;
-        var color = pair[1] === 2 ? OUT_COLOR[p[1]] : "#8fa8ff";
-        var path = sv("path", { d: "M" + x0 + " " + y0 + " C" + mx + " " + y0 + " " + mx + " " + y1 + " " + x1 + " " + y1,
-          stroke: color, "stroke-width": Math.max(1.5, Math.min(ha, hb)), fill: "none", "stroke-opacity": 0.45, class: "fband" }, svg);
-        tip(path, p[0] + " → " + p[1] + ": " + v);
-      });
-    });
-    pos.forEach(function (c, ci) {
-      Object.keys(c).forEach(function (k) {
-        var n = c[k];
-        var r = sv("rect", { x: colX[ci], y: n.y, width: bw, height: n.h, rx: 4, fill: ci === 2 ? OUT_COLOR[k] : ci === 1 ? "#2de2e6" : "#c77dff" }, svg);
-        tip(r, k + ": " + cols[ci][k]);
-        var tx = sv("text", { x: ci === 2 ? colX[ci] - 8 : colX[ci] + bw + 8, y: n.y + n.h / 2 + 5, "text-anchor": ci === 2 ? "end" : "start", class: "flbl" }, svg);
-        tx.textContent = k + " · " + cols[ci][k];
-      });
-    });
-  }
-
   // The incident drill-down: a kill-chain swimlane (one lane per tactic, each event a dot colored by its stage), what
   // happened to every step, Albert's reasoning and the response status. Labels only, nothing the public page hides.
   var D = { open: false, inc: null, back: null };
@@ -807,7 +762,6 @@
     if (S.filter) filterAi();
     netChips(f.nets);
     if (f.mitre_matrix) matrix(f.mitre_matrix);
-    flow(f.flow);
   }
 
   function stream(f) {
