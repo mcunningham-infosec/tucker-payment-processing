@@ -100,6 +100,9 @@
 .stream-card { display:flex; flex-direction:column; }
 .stream-card .stream { flex:1 1 0; height:0; min-height:470px; max-height:none; }
 .map-card h4 { margin-top:12px; }
+.cc-head { display:flex; justify-content:space-between; align-items:baseline; gap:12px; margin-top:12px; }
+.cc-head h4 { margin:0 0 8px; }
+.cc-head span { color:#fff; font-size:.78rem; font-weight:700; margin-bottom:8px; text-align:right; }
 .cc-bars { display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:6px 14px; }
 .stream li { padding:6px 8px; border-left:3px solid currentColor; margin-bottom:4px; background:rgba(255,255,255,.025); border-radius:0 6px 6px 0; }
 .stream li.new { animation:slidein .6s ease-out; }
