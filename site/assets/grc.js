@@ -1055,14 +1055,9 @@
     var lg = sv("linearGradient", { id: "grc-band-l", x1: "0", x2: "1" }, defs);
     sv("stop", { offset: "0", "stop-color": "#3ddcc8", "stop-opacity": ".55" }, lg);
     sv("stop", { offset: "1", "stop-color": "#3ddcc8", "stop-opacity": "0" }, lg);
-    var rg = sv("linearGradient", { id: "grc-band-r", x1: "1", x2: "0" }, defs);
-    sv("stop", { offset: "0", "stop-color": "#ffcc33", "stop-opacity": ".55" }, rg);
-    sv("stop", { offset: "1", "stop-color": "#ffcc33", "stop-opacity": "0" }, rg);
-    // The client on the left (where evidence comes from), the people who rely on the audit on the right.
+    // The client, where the evidence comes from.
     sv("rect", { x: 0, y: 30, width: 26, height: 540, rx: 6, "class": "band-l fadein" }, svg);
     text(svg, 18, 300, "band-label fadein", "THE CLIENT", "middle").setAttribute("transform", "rotate(-90 18 300)");
-    sv("rect", { x: 1174, y: 30, width: 26, height: 540, rx: 6, "class": "band-r fadein" }, svg);
-    text(svg, 1182, 300, "band-label fadein", "WHO RELIES ON IT", "middle").setAttribute("transform", "rotate(90 1182 300)");
 
     var hub = { x: 430, y: 40, w: 340, h: 530 };
     IN.forEach(function (n, i) {
@@ -1100,12 +1095,10 @@
     var loop2 = "M" + rx + "," + yA + " C" + (rx + 26) + "," + yA + " " + (rx + 26) + "," + yH + " " + rx + "," + yH;
     flowWire(hg, loop2, "#c77dff", 1.4, "loop2", 1, 1.6);
     sheen(svg, defs, hub, "grc-sheen");
-    var OUT_TO = [0, 1, 4];                                    // the report, the roadmap and the AI disclosure go to stakeholders
     OUT.forEach(function (o, i) {
-      var x = 910, w = 230, hh = 62, y = 60 + i * 100, cy = y + hh / 2;
+      var x = 940, w = 230, hh = 62, y = 60 + i * 100, cy = y + hh / 2;
       var fy = hub.y + 90 + i * ((hub.h - 180) / (OUT.length - 1));
       flowWire(svg, "M" + (hub.x + hub.w) + "," + fy + " C" + (hub.x + hub.w + 70) + "," + fy + " " + (x - 70) + "," + cy + " " + x + "," + cy, "#ffcc33", 1.2 + i * 0.3, "o" + i, 2);
-      if (OUT_TO.indexOf(i) >= 0) flowWire(svg, "M" + (x + w) + "," + cy + " L1174," + cy, "#ffcc33", 1.6 + i * 0.2, "s" + i, 1, 1.4);
       var g = sv("g", { "class": "out fadein" }, svg);
       g.style.animationDelay = (1.4 + i * 0.2) + "s";
       sv("rect", { x: x, y: y, width: w, height: hh, rx: 12 }, g);

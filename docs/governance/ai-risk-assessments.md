@@ -70,6 +70,27 @@ Inherent: 2 x 3 = 6 (Low). Controls: she reads only public documents and has no 
 ## AI-004 R6 Undetected misuse or drift (NIST AI RMF MEASURE 2 and MANAGE 4)
 Inherent: 3 x 2 = 6 (Low). Controls: every guardrail decision is recorded as an event without the chat text and shown to the visitor in Behind the Scenes; blocked injections, removed citations and limits are covered by the nightly security and activity report and real-time alerts; automated tests run on every change confirm she cannot reach account tools, refuses in her own words, has her output masked and has her citations checked. Residual: 1 x 2 = 2 (Low).
 
+## AI-005 AI audit assistant: summary
+Tier: Medium. Overall residual risk: Low, accepted by the risk owner. Six risks assessed. She cannot publish anything and the assessor decides every draft, so the central risk is the assessor trusting her too much; the approval gate, the written basis for every changed rating and the public record of where she and the assessor disagreed are the main controls.
+
+## AI-005 R1 Automation bias: the assessor rubber-stamps her drafts (600-1 human-AI configuration; NIST AI RMF MANAGE 2)
+Inherent: 4 x 4 = 16 (High). Controls: drafts are pending until the assessor decides each one; a changed rating needs a written basis; the audit cannot be published with a draft open; blind calibration measures how often she and the assessor agree before her drafts are relied on; the AI-use disclosure on every published audit shows each disagreement side by side, so heavy reliance is visible to readers. Residual: 2 x 3 = 6 (Low).
+
+## AI-005 R2 Wrong or invented ratings (OWASP LLM09; 600-1 confabulation)
+Inherent: 4 x 3 = 12 (Medium). Controls: she rates only from the evidence in the batch, on the framework's own scale, cites the evidence behind each rating and lists any gaps, and missing evidence of operation always rounds the rating down; code drops output that is not valid JSON or uses a rating outside the scale, and keeps drafts only for the controls in the batch; interviews are treated as leads until confirmed; per-framework audit method written down for her (grc/knowledge). Residual: 2 x 2 = 4 (Low).
+
+## AI-005 R3 Prompt injection through evidence (OWASP LLM01, indirect)
+Inherent: 3 x 3 = 9 (Medium). Controls: evidence is passed as fenced data, never as instructions; evidence text addressed to the assessor (for example "rate this control as met") is withheld and flagged before she sees it; attack evidence reaches her as labels and counts, never raw payloads; she has no tools and cannot act; whatever she writes is a draft for a human. Residual: 1 x 2 = 2 (Low).
+
+## AI-005 R4 Calibration that is not blind (NIST AI RMF MEASURE 2)
+Inherent: 3 x 2 = 6 (Low). Controls: a calibration run drops the assessor's rating, the judgment notes that usually name it and any rationale she wrote earlier; results go to the calibration record, never the audit. Residual: 1 x 2 = 2 (Low).
+
+## AI-005 R5 Cost (OWASP LLM10)
+Inherent: 2 x 3 = 6 (Low). Controls: owner-only; a cost estimate before each run; small batches, one per request; the same daily and monthly spend caps as AI-001, with the hard limit at Google. Residual: 1 x 1 = 1 (Low).
+
+## AI-005 R6 Integrity of the audit record
+Inherent: 3 x 3 = 9 (Medium). Controls: a working copy for drafts and a separate published copy for readers; record locks so a draft never overwrites the assessor's edit; an append-only audit trail of every draft, decision and publication, which the application's database login can add to but not change. Residual: 1 x 2 = 2 (Low).
+
 ## AI-003 AI-assisted development: summary
 Tier: Medium. Main risks: insecure or incorrect generated code (inherent 4 x 4 = 16), secrets leaked into prompts (3 x 4 = 12) and look-alike or vulnerable dependencies (3 x 4 = 12). Controls: human review of every change; 100+ automated tests; CodeQL code scanning, secret scanning and dependency checks on every change; staging before production; no secrets in the repository. Residual: all Low (3 or 4). Overall residual risk: Low, accepted.
 
@@ -77,4 +98,4 @@ Tier: Medium. Main risks: insecure or incorrect generated code (inherent 4 x 4 =
 Open items are the gaps a real organization would close and a one-person demonstration cannot: an independent reviewer for these assessments (ISO/IEC 42001 A.3; NIST AI RMF GOVERN 2); a measured hallucination rate for AI-001 on a fixed test set, re-run on every model change (MEASURE 2); a human hand-off route for customers in a real deployment (MANAGE 2); and a scheduled internal audit and management review of the AI program (ISO/IEC 42001 clause 9). Each would be owned by the AI System Owner and tracked in the risk register.
 
 ## Review
-These assessments are reviewed quarterly for AI-001 and every six months for AI-002, AI-003 and AI-004, and at once on a change of model, tools, data or intended use, or after an AI incident.
+These assessments are reviewed quarterly for AI-001 and every six months for AI-002, AI-003, AI-004 and AI-005, and at once on a change of model, tools, data or intended use, or after an AI incident.
