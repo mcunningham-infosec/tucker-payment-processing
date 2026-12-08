@@ -1016,15 +1016,32 @@
     { t: "SoA + NC register", s: "the ISO 42001 artifacts" },
     { t: "AI-use disclosure", s: "Athena vs assessor, side by side" }];
 
-  function flowWire(svg, d, color, delay, id) {
+  function reducedMotion() { return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches); }
+  // A wire with packets of data travelling along it (dots: how many ride it at once).
+  function flowWire(svg, d, color, delay, id, dots, dur) {
     sv("path", { d: d, "class": "wire-base", stroke: color }, svg);
     var w = sv("path", { d: d, "class": "wire", stroke: color, id: "grcf-" + id }, svg);
     w.style.animationDelay = (-delay) + "s";
-    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    var dot = sv("circle", { r: 4, fill: color, cx: 0, cy: 0, visibility: "hidden" }, svg);
-    sv("set", { attributeName: "visibility", to: "visible", begin: delay + "s" }, dot);
-    var am = sv("animateMotion", { dur: "2.6s", repeatCount: "indefinite", begin: delay + "s" }, dot);
-    sv("mpath", { href: "#grcf-" + id }, am);
+    if (reducedMotion()) return;
+    dots = dots || 2; dur = dur || 2.6;
+    for (var k = 0; k < dots; k++) {
+      // At 0,0 (the motion path supplies the position) and hidden until its motion starts.
+      var dot = sv("circle", { r: k === 0 ? 4 : 3, fill: color, cx: 0, cy: 0, visibility: "hidden", "class": "pkt" }, svg);
+      var begin = (delay + k * dur / dots) + "s";
+      sv("set", { attributeName: "visibility", to: "visible", begin: begin }, dot);
+      var am = sv("animateMotion", { dur: dur + "s", repeatCount: "indefinite", begin: begin }, dot);
+      sv("mpath", { href: "#grcf-" + id }, am);
+    }
+  }
+  // A band of light that sweeps around the hub's border, over and over.
+  function sheen(svg, defs, box, id) {
+    if (reducedMotion()) return;
+    var g = sv("linearGradient", { id: id, gradientUnits: "userSpaceOnUse", x1: box.x - 300, y1: box.y, x2: box.x, y2: box.y + box.h }, defs);
+    sv("stop", { offset: "0", "stop-color": "#fff", "stop-opacity": "0" }, g);
+    sv("stop", { offset: ".5", "stop-color": "#fff", "stop-opacity": ".9" }, g);
+    sv("stop", { offset: "1", "stop-color": "#fff", "stop-opacity": "0" }, g);
+    sv("animateTransform", { attributeName: "gradientTransform", type: "translate", from: "0 0", to: (box.w + 600) + " 0", dur: "3.6s", begin: "1.6s", repeatCount: "indefinite" }, g);
+    sv("rect", { x: box.x, y: box.y, width: box.w, height: box.h, rx: 22, "class": "hub-sheen", stroke: "url(#" + id + ")" }, svg);
   }
   function text(parent, x, y, cls, t, anchor) {
     var el = sv("text", { x: x, y: y, "class": cls, "text-anchor": anchor || "start" }, parent);
@@ -1034,11 +1051,25 @@
   function drawIntro() {
     var svg = document.getElementById("grc-flow");
     if (!svg || svg.childNodes.length) return;
+    var defs = sv("defs", {}, svg);
+    var lg = sv("linearGradient", { id: "grc-band-l", x1: "0", x2: "1" }, defs);
+    sv("stop", { offset: "0", "stop-color": "#3ddcc8", "stop-opacity": ".55" }, lg);
+    sv("stop", { offset: "1", "stop-color": "#3ddcc8", "stop-opacity": "0" }, lg);
+    var rg = sv("linearGradient", { id: "grc-band-r", x1: "1", x2: "0" }, defs);
+    sv("stop", { offset: "0", "stop-color": "#ffcc33", "stop-opacity": ".55" }, rg);
+    sv("stop", { offset: "1", "stop-color": "#ffcc33", "stop-opacity": "0" }, rg);
+    // The client on the left (where evidence comes from), the people who rely on the audit on the right.
+    sv("rect", { x: 0, y: 30, width: 26, height: 540, rx: 6, "class": "band-l fadein" }, svg);
+    text(svg, 18, 300, "band-label fadein", "THE CLIENT", "middle").setAttribute("transform", "rotate(-90 18 300)");
+    sv("rect", { x: 1174, y: 30, width: 26, height: 540, rx: 6, "class": "band-r fadein" }, svg);
+    text(svg, 1182, 300, "band-label fadein", "WHO RELIES ON IT", "middle").setAttribute("transform", "rotate(90 1182 300)");
+
     var hub = { x: 430, y: 40, w: 340, h: 530 };
     IN.forEach(function (n, i) {
-      var y = 40 + i * 88, x = 40, w = 250, hh = 60, cy = y + hh / 2;
+      var y = 40 + i * 88, x = 60, w = 250, hh = 60, cy = y + hh / 2;
       var ty = hub.y + 70 + i * ((hub.h - 140) / (IN.length - 1));
-      flowWire(svg, "M" + (x + w) + "," + cy + " C" + (x + w + 90) + "," + cy + " " + (hub.x - 90) + "," + ty + " " + hub.x + "," + ty, n.c, i * 0.35, "i" + i);
+      flowWire(svg, "M" + (x + w) + "," + cy + " C" + (x + w + 80) + "," + cy + " " + (hub.x - 80) + "," + ty + " " + hub.x + "," + ty, n.c, i * 0.35, "i" + i, 3);
+      if (i < 4) flowWire(svg, "M26," + cy + " L" + x + "," + cy, "#3ddcc8", 0.2 + i * 0.2, "c" + i, 1, 1.4);   // the client supplies these
       var g = sv("g", { "class": "node fadein" }, svg);
       g.style.animationDelay = (0.15 * i) + "s";
       sv("rect", { x: x, y: y, width: w, height: hh, rx: 12, stroke: n.c }, g);
@@ -1049,21 +1080,32 @@
     var hg = sv("g", { "class": "fadein" }, svg);
     hg.style.animationDelay = "0.5s";
     sv("rect", { x: hub.x, y: hub.y, width: hub.w, height: hub.h, rx: 22, "class": "hub-box" }, hg);
-    text(hg, hub.x + hub.w / 2, hub.y + 42, "hub-title", "GRC Platform", "middle");
-    var sy = hub.y + 64, sh = 60, sg = 17;
+    var ht = text(hg, hub.x + hub.w / 2, hub.y + 42, "hub-title", "GRC ", "middle");
+    sv("tspan", { "class": "plat" }, ht).textContent = "Platform";
+    var sy = hub.y + 64, sh = 60, sg = 17, cx = hub.x + hub.w / 2;
     PIPE.forEach(function (p, i) {
       var y = sy + i * (sh + sg);
       var pg = sv("g", { "class": "stage fadein " + (p.c || "") }, hg);
       pg.style.animationDelay = (0.8 + i * 0.25) + "s";
       sv("rect", { x: hub.x + 30, y: y, width: hub.w - 60, height: sh, rx: 10 }, pg);
-      text(pg, hub.x + hub.w / 2, y + 25, "", p.t, "middle");
-      text(pg, hub.x + hub.w / 2, y + 44, "sub", p.s, "middle");
-      if (i < PIPE.length - 1) sv("path", { d: "M" + (hub.x + hub.w / 2) + "," + (y + sh) + " L" + (hub.x + hub.w / 2) + "," + (y + sh + sg), "class": "inner" }, hg);
+      text(pg, cx, y + 25, "", p.t, "middle");
+      text(pg, cx, y + 44, "sub", p.s, "middle");
+      if (i < PIPE.length - 1) sv("path", { d: "M" + cx + "," + (y + sh) + " L" + cx + "," + (y + sh + sg), "class": "inner" }, hg);
     });
+    // The loop that makes it an audit: the assessor sends a draft back to Athena with a reason, and she tries again.
+    var yA = sy + 3 * (sh + sg) + sh / 2, yH = sy + 4 * (sh + sg) + sh / 2, lx = hub.x + 30;
+    var loop = "M" + lx + "," + yH + " C" + (lx - 26) + "," + yH + " " + (lx - 26) + "," + yA + " " + lx + "," + yA;
+    flowWire(hg, loop, "#ffcc33", 2.2, "loop", 1, 1.6);
+    var rx = hub.x + hub.w - 30;
+    var loop2 = "M" + rx + "," + yA + " C" + (rx + 26) + "," + yA + " " + (rx + 26) + "," + yH + " " + rx + "," + yH;
+    flowWire(hg, loop2, "#c77dff", 1.4, "loop2", 1, 1.6);
+    sheen(svg, defs, hub, "grc-sheen");
+    var OUT_TO = [0, 1, 4];                                    // the report, the roadmap and the AI disclosure go to stakeholders
     OUT.forEach(function (o, i) {
-      var x = 940, w = 230, hh = 62, y = 60 + i * 100, cy = y + hh / 2;
+      var x = 910, w = 230, hh = 62, y = 60 + i * 100, cy = y + hh / 2;
       var fy = hub.y + 90 + i * ((hub.h - 180) / (OUT.length - 1));
-      flowWire(svg, "M" + (hub.x + hub.w) + "," + fy + " C" + (hub.x + hub.w + 80) + "," + fy + " " + (x - 80) + "," + cy + " " + x + "," + cy, "#ffcc33", 1.2 + i * 0.3, "o" + i);
+      flowWire(svg, "M" + (hub.x + hub.w) + "," + fy + " C" + (hub.x + hub.w + 70) + "," + fy + " " + (x - 70) + "," + cy + " " + x + "," + cy, "#ffcc33", 1.2 + i * 0.3, "o" + i, 2);
+      if (OUT_TO.indexOf(i) >= 0) flowWire(svg, "M" + (x + w) + "," + cy + " L1174," + cy, "#ffcc33", 1.6 + i * 0.2, "s" + i, 1, 1.4);
       var g = sv("g", { "class": "out fadein" }, svg);
       g.style.animationDelay = (1.4 + i * 0.2) + "s";
       sv("rect", { x: x, y: y, width: w, height: hh, rx: 12 }, g);
@@ -1071,6 +1113,7 @@
       text(g, x + 16, y + 46, "t2", o.s);
     });
   }
+
   function showIntro(force) {
     var box = document.getElementById("grc-intro");
     if (!box) return;

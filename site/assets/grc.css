@@ -190,6 +190,11 @@
 .grc-flow .wire-base { fill:none; stroke-width:6; opacity:.12; }
 .grc-flow .hub-box { fill:#061a19; stroke:#3ddcc8; stroke-width:2.4; }
 .grc-flow .hub-title { font-size:30px; font-weight:900; letter-spacing:1px; }
+.grc-flow .hub-title .plat { font-weight:300; font-style:italic; fill:#7ff0e0; }
+.grc-flow .hub-box { filter:drop-shadow(0 0 14px rgba(61,220,200,.45)); }
+.grc-flow .hub-sheen { fill:none; stroke-width:3; opacity:.8; pointer-events:none; }
+.grc-flow .band-l { fill:url(#grc-band-l); } .grc-flow .band-r { fill:url(#grc-band-r); }
+.grc-flow .band-label { font:800 12px var(--grc-mono); letter-spacing:3px; }
 .grc-flow .stage rect { fill:#0d302e; stroke:#2a8f86; stroke-width:1.2; }
 .grc-flow .stage.athena rect { fill:#2a1846; stroke:#c77dff; }
 .grc-flow .stage.human rect { fill:#3d3210; stroke:#ffcc33; }
