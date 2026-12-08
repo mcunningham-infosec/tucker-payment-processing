@@ -304,7 +304,7 @@
     var wrap = h("div", { class: "grc-dash" });
     var nowTxt = p.current ? stageName(p.current) : "Audit complete, remediation being tracked";
     var nextAction = p.current ? (open.drafts ? "Review " + open.drafts + " Athena drafts" :
-      open.unrated ? "Rate " + open.unrated + " " + a.item_label + "s" :
+      open.unrated ? "Rate " + open.unrated + " " + plural(a.item_label, 2) :
       open.evidence_outstanding ? "Chase " + open.evidence_outstanding + " evidence requests" :
       open.decisions_pending ? "Get management's sign-off on " + open.decisions_pending + " risk decisions" :
       "Complete the " + stageName(p.current).toLowerCase() + " stage") : "Track remediation to closure";
@@ -391,7 +391,7 @@
         post("/audit/" + auditId + "/pbc/" + r.id, { status: v }).then(function () { return reloadAudit().then(function () { msg("Saved."); }); }).catch(function (e) { msg(e.message, true); });
       }) : chip(r.status, r.status === "accepted" ? "good" : r.status === "insufficient" ? "bad" : "part");
       tb.appendChild(h("tr", null, [h("td", { text: r.id }), h("td", { class: "grc-mono", text: r.request }),
-        h("td", { text: r.supports.length + " " + state.audit.item_label + (r.supports.length === 1 ? "" : "s"), title: r.supports.join(", ") }),
+        h("td", { text: r.supports.length + " " + plural(state.audit.item_label, r.supports.length), title: r.supports.join(", ") }),
         h("td", null, [statusCell])]));
     });
     return stageCard("pbc", [
