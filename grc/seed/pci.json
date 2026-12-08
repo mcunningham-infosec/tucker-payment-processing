@@ -1,0 +1,2157 @@
+{
+ "id": "pci",
+ "framework": "PCI DSS v4.0.1",
+ "short": "PCI DSS",
+ "kind": "pci",
+ "family": "pci",
+ "item_label": "requirement",
+ "items": [
+  {
+   "id": "1.1",
+   "group": "Req 1",
+   "group_name": "Requirement 1: Install and maintain network security controls",
+   "title": "Processes and mechanisms for installing and maintaining network security controls are defined and understood.",
+   "applicable": true,
+   "rating": "In Place",
+   "narrative": "Network security rules are documented with their purpose, and the owner is responsible for them.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "deploy/gcp-firewall.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "1.2",
+   "group": "Req 1",
+   "group_name": "Requirement 1: Install and maintain network security controls",
+   "title": "Network security controls are configured and maintained.",
+   "applicable": true,
+   "rating": "In Place",
+   "narrative": "Google Cloud firewall rules in version control; changes go through pull requests.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "deploy/gcp-firewall.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "1.3",
+   "group": "Req 1",
+   "group_name": "Requirement 1: Install and maintain network security controls",
+   "title": "Network access to and from the cardholder data environment is restricted.",
+   "applicable": true,
+   "rating": "In Place",
+   "narrative": "The database accepts only local connections from the application; no inbound path from the internet.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "deploy/gcp-firewall.md"
+    },
+    {
+     "type": "artifact",
+     "ref": "db/roles.sql"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "1.4",
+   "group": "Req 1",
+   "group_name": "Requirement 1: Install and maintain network security controls",
+   "title": "Network connections between trusted and untrusted networks are controlled.",
+   "applicable": true,
+   "rating": "In Place",
+   "narrative": "Web traffic accepted only from Cloudflare's published ranges; SSH only through Google IAP; host firewall as a second layer.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "deploy/gcp-firewall.md"
+    },
+    {
+     "type": "artifact",
+     "ref": "deploy/apache-cloudflare.conf"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "1.5",
+   "group": "Req 1",
+   "group_name": "Requirement 1: Install and maintain network security controls",
+   "title": "Risks to the CDE from computing devices that can connect to both untrusted networks and the CDE are mitigated.",
+   "applicable": true,
+   "rating": "Not in Place",
+   "narrative": "The administrator's workstation reaches the CDE through IAP but has no documented security configuration (firewall, encryption, updates).",
+   "evidence": [],
+   "findings": [
+    "AP-05"
+   ],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "2.1",
+   "group": "Req 2",
+   "group_name": "Requirement 2: Apply secure configurations to all system components",
+   "title": "Processes and mechanisms for applying secure configurations are defined and understood.",
+   "applicable": true,
+   "rating": "In Place",
+   "narrative": "Hardening standards for Apache and SSH are documented in the configuration files themselves.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "deploy/apache-hardening.conf"
+    },
+    {
+     "type": "artifact",
+     "ref": "deploy/sshd-hardening.conf"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "2.2",
+   "group": "Req 2",
+   "group_name": "Requirement 2: Apply secure configurations to all system components",
+   "title": "System components are configured and managed securely.",
+   "applicable": true,
+   "rating": "In Place",
+   "narrative": "Version hidden, unsafe methods refused, no directory listings, one primary function per server, configuration applied by script.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "deploy/apache-hardening.conf"
+    },
+    {
+     "type": "artifact",
+     "ref": "deploy/update.sh"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "2.3",
+   "group": "Req 2",
+   "group_name": "Requirement 2: Apply secure configurations to all system components",
+   "title": "Wireless environments are configured and managed securely.",
+   "applicable": false,
+   "rating": "Not Applicable",
+   "narrative": "No wireless networks connect to the CDE; the environment is entirely in Google Cloud.",
+   "evidence": [],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "3.1",
+   "group": "Req 3",
+   "group_name": "Requirement 3: Protect stored account data",
+   "title": "Processes and mechanisms for protecting stored account data are defined and understood.",
+   "applicable": true,
+   "rating": "In Place",
+   "narrative": "The card security and privacy policy defines how card data is handled.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "policies/card-security-and-privacy.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "3.2",
+   "group": "Req 3",
+   "group_name": "Requirement 3: Protect stored account data",
+   "title": "Storage of account data is kept to a minimum.",
+   "applicable": true,
+   "rating": "In Place",
+   "narrative": "No primary account number is collected or stored: cards exist as the last four digits and a token.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "db/schema.sql"
+    },
+    {
+     "type": "artifact",
+     "ref": "policies/card-security-and-privacy.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "3.3",
+   "group": "Req 3",
+   "group_name": "Requirement 3: Protect stored account data",
+   "title": "Sensitive authentication data is not stored after authorization.",
+   "applicable": true,
+   "rating": "In Place",
+   "narrative": "No track data, card verification codes or PINs are ever collected.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "db/schema.sql"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "3.4",
+   "group": "Req 3",
+   "group_name": "Requirement 3: Protect stored account data",
+   "title": "Access to displays of full PAN and the ability to copy PAN is restricted.",
+   "applicable": true,
+   "rating": "In Place",
+   "narrative": "Only the last four digits exist anywhere; the AI's output filter masks anything resembling a full card number.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "app/guardrails.py"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "3.5",
+   "group": "Req 3",
+   "group_name": "Requirement 3: Protect stored account data",
+   "title": "Primary account number is secured wherever it is stored.",
+   "applicable": false,
+   "rating": "Not Applicable",
+   "narrative": "No PAN is stored.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "db/schema.sql"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "3.6",
+   "group": "Req 3",
+   "group_name": "Requirement 3: Protect stored account data",
+   "title": "Cryptographic keys used to protect stored account data are secured.",
+   "applicable": false,
+   "rating": "Not Applicable",
+   "narrative": "No stored account data is encrypted because none is stored.",
+   "evidence": [],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "3.7",
+   "group": "Req 3",
+   "group_name": "Requirement 3: Protect stored account data",
+   "title": "Key management processes cover all aspects of the key life cycle.",
+   "applicable": false,
+   "rating": "Not Applicable",
+   "narrative": "No keys protect stored account data.",
+   "evidence": [],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "4.1",
+   "group": "Req 4",
+   "group_name": "Requirement 4: Protect cardholder data with strong cryptography during transmission",
+   "title": "Processes and mechanisms for protecting cardholder data in transmission are defined and documented.",
+   "applicable": true,
+   "rating": "In Place",
+   "narrative": "Transport security is documented in the web server configuration.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "deploy/apache-hardening.conf"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "4.2",
+   "group": "Req 4",
+   "group_name": "Requirement 4: Protect cardholder data with strong cryptography during transmission",
+   "title": "PAN is protected with strong cryptography during transmission.",
+   "applicable": true,
+   "rating": "In Place",
+   "narrative": "No PAN is transmitted; all traffic uses TLS with HSTS preload, edge to origin.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "deploy/apache-hardening.conf"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "5.1",
+   "group": "Req 5",
+   "group_name": "Requirement 5: Protect all systems and networks from malicious software",
+   "title": "Processes and mechanisms for protecting systems from malware are defined and understood.",
+   "applicable": true,
+   "rating": "Not in Place",
+   "narrative": "No anti-malware policy or procedure is documented.",
+   "evidence": [],
+   "findings": [
+    "AP-01"
+   ],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "5.2",
+   "group": "Req 5",
+   "group_name": "Requirement 5: Protect all systems and networks from malicious software",
+   "title": "Malware is prevented, or detected and addressed.",
+   "applicable": true,
+   "rating": "Not in Place",
+   "narrative": "No anti-malware solution runs on the Linux server, and the periodic evaluation required for systems not commonly affected by malware (5.2.3) is not documented.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "deploy/auto-maintenance.sh"
+    }
+   ],
+   "findings": [
+    "AP-03"
+   ],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "5.3",
+   "group": "Req 5",
+   "group_name": "Requirement 5: Protect all systems and networks from malicious software",
+   "title": "Anti-malware mechanisms and processes are active, maintained and monitored.",
+   "applicable": true,
+   "rating": "Not in Place",
+   "narrative": "Follows from 5.2: no mechanism to maintain or monitor.",
+   "evidence": [],
+   "findings": [
+    "AP-03"
+   ],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "5.4",
+   "group": "Req 5",
+   "group_name": "Requirement 5: Protect all systems and networks from malicious software",
+   "title": "Anti-phishing mechanisms protect users against phishing attacks.",
+   "applicable": true,
+   "rating": "In Place",
+   "narrative": "The only user's email and identity are on Google, with its anti-phishing protection and 2-step verification.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "README.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "6.1",
+   "group": "Req 6",
+   "group_name": "Requirement 6: Develop and maintain secure systems and software",
+   "title": "Processes and mechanisms for developing and maintaining secure systems and software are defined and understood.",
+   "applicable": true,
+   "rating": "In Place",
+   "narrative": "Secure development process documented: pull requests, tests, code scanning, staging.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "deploy/README.md"
+    },
+    {
+     "type": "artifact",
+     "ref": ".github/workflows/tests.yml"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "6.2",
+   "group": "Req 6",
+   "group_name": "Requirement 6: Develop and maintain secure systems and software",
+   "title": "Bespoke and custom software is developed securely.",
+   "applicable": true,
+   "rating": "In Place",
+   "narrative": "Code reviewed by automated tools (CodeQL) before release, secure coding practices, parameterized queries, output escaping.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": ".github/workflows/tests.yml"
+    },
+    {
+     "type": "artifact",
+     "ref": "app/db.py"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "6.3",
+   "group": "Req 6",
+   "group_name": "Requirement 6: Develop and maintain secure systems and software",
+   "title": "Security vulnerabilities are identified and addressed.",
+   "applicable": true,
+   "rating": "In Place",
+   "narrative": "Dependabot and CodeQL on every change; operating system security patches installed daily.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "deploy/auto-maintenance.sh"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "6.4",
+   "group": "Req 6",
+   "group_name": "Requirement 6: Develop and maintain secure systems and software",
+   "title": "Public-facing web applications are protected against attacks.",
+   "applicable": true,
+   "rating": "In Place",
+   "narrative": "Cloudflare web protection in front of the site; 100 live attacks test the protections. No payment page exists (6.4.3 not applicable).",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "deploy/apache-cloudflare.conf"
+    },
+    {
+     "type": "artifact",
+     "ref": "app/cipher/attacks.py"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "6.5",
+   "group": "Req 6",
+   "group_name": "Requirement 6: Develop and maintain secure systems and software",
+   "title": "Changes to all system components are managed securely.",
+   "applicable": true,
+   "rating": "In Place with CCW",
+   "narrative": "Change control, testing and separate environments are in place. Roles cannot be separated between pre-production and production (6.5.4) with one person; a compensating control is documented in Appendix B.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": ".github/workflows/tests.yml"
+    },
+    {
+     "type": "artifact",
+     "ref": "deploy/staging.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null,
+   "ccw": {
+    "req": "6.5.4 Roles and functions are separated between production and pre-production environments to provide accountability such that only reviewed and approved changes are deployed.",
+    "constraint": "Tucker Payment Processing has one person, who develops, tests and deploys every change. Separating roles is not possible.",
+    "objective": "Prevent unreviewed or unapproved changes from reaching production.",
+    "risk": "A mistaken or malicious change could be deployed by the same person who wrote it.",
+    "controls": "Every change must pass the full automated test suite, CodeQL code scanning, secret scanning and dependency checks in GitHub before it can be merged; changes deploy to a separate staging server first; production is updated only by one scripted command that applies the repository state; the public repository makes every change visible and permanent.",
+    "validation": "Pull request history and CI results reviewed for the assessment period: no change reached main without passing checks.",
+    "maintenance": "CI configuration is in version control; any change to it is itself a reviewed change. To be reassessed when a second person joins."
+   }
+  },
+  {
+   "id": "7.1",
+   "group": "Req 7",
+   "group_name": "Requirement 7: Restrict access by business need to know",
+   "title": "Processes and mechanisms for restricting access by business need to know are defined and understood.",
+   "applicable": true,
+   "rating": "In Place",
+   "narrative": "Access model documented in the database roles and the AI policy.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "db/roles.sql"
+    },
+    {
+     "type": "artifact",
+     "ref": "policies/ai-assistant-policy.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "7.2",
+   "group": "Req 7",
+   "group_name": "Requirement 7: Restrict access by business need to know",
+   "title": "Access to system components and data is appropriately defined and assigned.",
+   "applicable": true,
+   "rating": "In Place",
+   "narrative": "Each function has its own least-privilege database role; the AI sees only the verified customer's records.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "db/roles.sql"
+    },
+    {
+     "type": "artifact",
+     "ref": "app/tools.py"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "7.3",
+   "group": "Req 7",
+   "group_name": "Requirement 7: Restrict access by business need to know",
+   "title": "Access to system components and data is managed via an access control system.",
+   "applicable": true,
+   "rating": "In Place",
+   "narrative": "Database role permissions and IAP enforce access, default deny.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "db/roles.sql"
+    },
+    {
+     "type": "artifact",
+     "ref": "deploy/gcp-firewall.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "8.1",
+   "group": "Req 8",
+   "group_name": "Requirement 8: Identify users and authenticate access",
+   "title": "Processes and mechanisms for identifying users and authenticating access are defined and understood.",
+   "applicable": true,
+   "rating": "In Place",
+   "narrative": "Identity and authentication approach documented.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "README.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "8.2",
+   "group": "Req 8",
+   "group_name": "Requirement 8: Identify users and authenticate access",
+   "title": "User identification and accounts are strictly managed throughout the account life cycle.",
+   "applicable": true,
+   "rating": "In Place",
+   "narrative": "One named administrator account; no shared or generic accounts.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "README.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "8.3",
+   "group": "Req 8",
+   "group_name": "Requirement 8: Identify users and authenticate access",
+   "title": "Strong authentication for users and administrators is established and managed.",
+   "applicable": true,
+   "rating": "In Place",
+   "narrative": "Google identity with 2-step verification; SSH keys only.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "deploy/sshd-hardening.conf"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "8.4",
+   "group": "Req 8",
+   "group_name": "Requirement 8: Identify users and authenticate access",
+   "title": "Multi-factor authentication is implemented to secure access into the CDE.",
+   "applicable": true,
+   "rating": "In Place",
+   "narrative": "All administrative access passes Google IAP with 2-step verification.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "deploy/gcp-firewall.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "8.5",
+   "group": "Req 8",
+   "group_name": "Requirement 8: Identify users and authenticate access",
+   "title": "MFA systems are configured to prevent misuse.",
+   "applicable": true,
+   "rating": "In Place",
+   "narrative": "Google's 2-step verification cannot be bypassed by the administrator account.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "README.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "8.6",
+   "group": "Req 8",
+   "group_name": "Requirement 8: Identify users and authenticate access",
+   "title": "Use of application and system accounts and their authentication factors is strictly managed.",
+   "applicable": true,
+   "rating": "In Place",
+   "narrative": "Service accounts are database roles with no interactive login; secrets only in the server's environment file.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "db/roles.sql"
+    },
+    {
+     "type": "artifact",
+     "ref": "app/config.py"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "9.1",
+   "group": "Req 9",
+   "group_name": "Requirement 9: Restrict physical access to cardholder data",
+   "title": "Processes and mechanisms for restricting physical access are defined and understood.",
+   "applicable": true,
+   "rating": "In Place",
+   "narrative": "Physical security is Google Cloud's, relied on through its PCI DSS attestation.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "deploy/README.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "9.2",
+   "group": "Req 9",
+   "group_name": "Requirement 9: Restrict physical access to cardholder data",
+   "title": "Physical access controls manage entry into facilities containing cardholder data.",
+   "applicable": true,
+   "rating": "In Place",
+   "narrative": "Inherited from Google Cloud data centers.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "deploy/README.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "9.3",
+   "group": "Req 9",
+   "group_name": "Requirement 9: Restrict physical access to cardholder data",
+   "title": "Physical access for personnel and visitors is authorized and managed.",
+   "applicable": true,
+   "rating": "In Place",
+   "narrative": "Inherited from Google Cloud data centers.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "deploy/README.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "9.4",
+   "group": "Req 9",
+   "group_name": "Requirement 9: Restrict physical access to cardholder data",
+   "title": "Media with cardholder data is securely stored, accessed, distributed and destroyed.",
+   "applicable": true,
+   "rating": "In Place",
+   "narrative": "No removable media; cloud storage media sanitized by Google.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "deploy/README.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "9.5",
+   "group": "Req 9",
+   "group_name": "Requirement 9: Restrict physical access to cardholder data",
+   "title": "Point-of-interaction devices are protected from tampering and substitution.",
+   "applicable": false,
+   "rating": "Not Applicable",
+   "narrative": "No card-present terminals.",
+   "evidence": [],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "10.1",
+   "group": "Req 10",
+   "group_name": "Requirement 10: Log and monitor all access",
+   "title": "Processes and mechanisms for logging and monitoring are defined and documented.",
+   "applicable": true,
+   "rating": "In Place",
+   "narrative": "Logging and retention are documented in the data retention policy and log rotation configuration.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "policies/data-retention.md"
+    },
+    {
+     "type": "artifact",
+     "ref": "deploy/logrotate-apache2"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "10.2",
+   "group": "Req 10",
+   "group_name": "Requirement 10: Log and monitor all access",
+   "title": "Audit logs support detection of anomalies and forensic analysis of events.",
+   "applicable": true,
+   "rating": "Not in Place",
+   "narrative": "Web, authentication and guardrail events are logged, but individual access to card records through the AI's lookup tools is not written to an audit trail with all 10.2.2 fields.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "app/db.py"
+    }
+   ],
+   "findings": [
+    "AP-02"
+   ],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "10.3",
+   "group": "Req 10",
+   "group_name": "Requirement 10: Log and monitor all access",
+   "title": "Audit logs are protected from destruction and unauthorized modification.",
+   "applicable": true,
+   "rating": "Not in Place",
+   "narrative": "Logs are stored on the server they describe, without integrity protection or an off-server copy.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "deploy/logrotate-apache2"
+    }
+   ],
+   "findings": [
+    "AP-02"
+   ],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "10.4",
+   "group": "Req 10",
+   "group_name": "Requirement 10: Log and monitor all access",
+   "title": "Audit logs are reviewed to identify anomalies or suspicious activity.",
+   "applicable": true,
+   "rating": "In Place",
+   "narrative": "Security events reviewed daily through the nightly report, with real-time alerts.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "app/report.py"
+    },
+    {
+     "type": "artifact",
+     "ref": "app/alerts.py"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "10.5",
+   "group": "Req 10",
+   "group_name": "Requirement 10: Log and monitor all access",
+   "title": "Audit log history is retained and available for analysis.",
+   "applicable": true,
+   "rating": "Not in Place",
+   "narrative": "Logs are kept two days; PCI DSS requires 12 months, with three months immediately available.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "deploy/logrotate-apache2"
+    }
+   ],
+   "findings": [
+    "AP-02"
+   ],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "10.6",
+   "group": "Req 10",
+   "group_name": "Requirement 10: Log and monitor all access",
+   "title": "Time synchronization supports consistent time across all systems.",
+   "applicable": true,
+   "rating": "In Place",
+   "narrative": "Default Google Cloud time synchronization.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "deploy/README.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "10.7",
+   "group": "Req 10",
+   "group_name": "Requirement 10: Log and monitor all access",
+   "title": "Failures of critical security control systems are detected, reported and responded to promptly.",
+   "applicable": true,
+   "rating": "Not in Place",
+   "narrative": "Service failures are visible, but there is no specific detection and alert if logging, the firewall or other security controls stop working.",
+   "evidence": [],
+   "findings": [
+    "AP-02"
+   ],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "11.1",
+   "group": "Req 11",
+   "group_name": "Requirement 11: Test security of systems and networks regularly",
+   "title": "Processes and mechanisms for regularly testing security are defined and understood.",
+   "applicable": true,
+   "rating": "Not in Place",
+   "narrative": "No security testing policy or schedule is documented.",
+   "evidence": [],
+   "findings": [
+    "AP-01"
+   ],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "11.2",
+   "group": "Req 11",
+   "group_name": "Requirement 11: Test security of systems and networks regularly",
+   "title": "Wireless access points are identified and monitored.",
+   "applicable": false,
+   "rating": "Not Applicable",
+   "narrative": "The CDE is entirely in Google Cloud with no wireless; documented here as the justification.",
+   "evidence": [],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "11.3",
+   "group": "Req 11",
+   "group_name": "Requirement 11: Test security of systems and networks regularly",
+   "title": "External and internal vulnerabilities are regularly identified, prioritized and addressed.",
+   "applicable": true,
+   "rating": "Not in Place",
+   "narrative": "Independent scans were run once; no quarterly internal scans and no quarterly external scans by an Approved Scanning Vendor.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "docs/scans/"
+    }
+   ],
+   "findings": [
+    "AP-03"
+   ],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "11.4",
+   "group": "Req 11",
+   "group_name": "Requirement 11: Test security of systems and networks regularly",
+   "title": "Penetration testing is regularly performed and exploitable weaknesses are corrected.",
+   "applicable": true,
+   "rating": "Not in Place",
+   "narrative": "The scripted attack simulator runs 100 attacks, but no penetration test following a defined methodology by a qualified tester has been performed.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "app/cipher/attacks.py"
+    }
+   ],
+   "findings": [
+    "AP-03"
+   ],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "11.5",
+   "group": "Req 11",
+   "group_name": "Requirement 11: Test security of systems and networks regularly",
+   "title": "Network intrusions and unexpected file changes are detected and responded to.",
+   "applicable": true,
+   "rating": "Not in Place",
+   "narrative": "Intrusion attempts are detected at the edge and in the application, but no change-detection mechanism monitors critical files (11.5.2).",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "app/cipher/detect.py"
+    }
+   ],
+   "findings": [
+    "AP-03"
+   ],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "11.6",
+   "group": "Req 11",
+   "group_name": "Requirement 11: Test security of systems and networks regularly",
+   "title": "Unauthorized changes on payment pages are detected and responded to.",
+   "applicable": false,
+   "rating": "Not Applicable",
+   "narrative": "No payment page: cards are never entered on the site.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "site/checkout.html"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "12.1",
+   "group": "Req 12",
+   "group_name": "Requirement 12: Support information security with organizational policies and programs",
+   "title": "A comprehensive information security policy is known and current.",
+   "applicable": true,
+   "rating": "Not in Place",
+   "narrative": "No top-level information security policy; topic policies only.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "policies/"
+    }
+   ],
+   "findings": [
+    "AP-01"
+   ],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "12.2",
+   "group": "Req 12",
+   "group_name": "Requirement 12: Support information security with organizational policies and programs",
+   "title": "Acceptable use policies for end-user technologies are defined and implemented.",
+   "applicable": true,
+   "rating": "Not in Place",
+   "narrative": "Acceptable use is defined for AI tools only, not for other end-user technologies.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "docs/governance/ai-acceptable-use-standard.md"
+    }
+   ],
+   "findings": [
+    "AP-05"
+   ],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "12.3",
+   "group": "Req 12",
+   "group_name": "Requirement 12: Support information security with organizational policies and programs",
+   "title": "Risks to the CDE are formally identified, evaluated and managed.",
+   "applicable": true,
+   "rating": "Not in Place",
+   "narrative": "Risks are assessed in the CSF assessment, but the targeted risk analyses required for flexible-frequency requirements (12.3.1) are not performed.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "site/assessments/nist-csf-2-assessment-report.pdf"
+    }
+   ],
+   "findings": [
+    "AP-04"
+   ],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "12.4",
+   "group": "Req 12",
+   "group_name": "Requirement 12: Support information security with organizational policies and programs",
+   "title": "PCI DSS compliance is managed.",
+   "applicable": true,
+   "rating": "In Place",
+   "narrative": "The owner (executive management) is responsible for PCI DSS compliance.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "docs/standards/pci-dss.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "12.5",
+   "group": "Req 12",
+   "group_name": "Requirement 12: Support information security with organizational policies and programs",
+   "title": "PCI DSS scope is documented and validated.",
+   "applicable": true,
+   "rating": "In Place",
+   "narrative": "Scope, data flows and system components are documented in this report and the deployment documentation.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "deploy/README.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "12.6",
+   "group": "Req 12",
+   "group_name": "Requirement 12: Support information security with organizational policies and programs",
+   "title": "Security awareness education is an ongoing activity.",
+   "applicable": true,
+   "rating": "Not in Place",
+   "narrative": "No security awareness program or records.",
+   "evidence": [],
+   "findings": [
+    "AP-05"
+   ],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "12.7",
+   "group": "Req 12",
+   "group_name": "Requirement 12: Support information security with organizational policies and programs",
+   "title": "Personnel are screened to reduce insider-threat risk.",
+   "applicable": false,
+   "rating": "Not Applicable",
+   "narrative": "No personnel beyond the owner.",
+   "evidence": [],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "12.8",
+   "group": "Req 12",
+   "group_name": "Requirement 12: Support information security with organizational policies and programs",
+   "title": "Risk from third-party service provider relationships is managed.",
+   "applicable": true,
+   "rating": "Not in Place",
+   "narrative": "Service providers are listed, but there are no written acknowledgments of responsibility and their PCI DSS status is not monitored annually.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "deploy/README.md"
+    }
+   ],
+   "findings": [
+    "AP-04"
+   ],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "12.9",
+   "group": "Req 12",
+   "group_name": "Requirement 12: Support information security with organizational policies and programs",
+   "title": "Third-party service providers support their customers' PCI DSS compliance.",
+   "applicable": false,
+   "rating": "Not Applicable",
+   "narrative": "Assessed as a merchant, not a service provider.",
+   "evidence": [],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "12.10",
+   "group": "Req 12",
+   "group_name": "Requirement 12: Support information security with organizational policies and programs",
+   "title": "Suspected and confirmed security incidents are responded to immediately.",
+   "applicable": true,
+   "rating": "Not in Place",
+   "narrative": "No incident response plan meeting 12.10.1 (roles, communication, card brand notification, recovery) and no annual test.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "app/cipher/detect.py"
+    }
+   ],
+   "findings": [
+    "AP-01"
+   ],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  }
+ ],
+ "findings": [
+  {
+   "ref": "AP-01",
+   "kind": "action",
+   "grade": "Action plan",
+   "risk": "Action plan",
+   "title": "Milestone 1-2: Policies and incident response",
+   "condition": "5.1: No anti-malware policy or procedure is documented.; 11.1: No security testing policy or schedule is documented.; 12.1: No top-level information security policy; topic policies only.; 12.10: No incident response plan meeting 12.10.1 (roles, communication, card brand notification, recovery) and no annual test.",
+   "criteria": "PCI DSS v4.0.1 requirement(s) 11.1, 12.1, 12.10, 5.1",
+   "cause": "",
+   "effect": "",
+   "recommendation": "12.1, 12.10, 5.1, 11.1",
+   "maps_to": [
+    "11.1",
+    "12.1",
+    "12.10",
+    "5.1"
+   ],
+   "response": {
+    "position": "Agree",
+    "text": "Accepted into the Part 4 action plan."
+   },
+   "decision": {
+    "type": "Mitigate",
+    "owner": "System owner",
+    "due_days": 30,
+    "review": "",
+    "rationale": "",
+    "approved_by_management": "Michael Cunningham"
+   },
+   "status": "Open",
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "ref": "AP-02",
+   "kind": "action",
+   "grade": "Action plan",
+   "risk": "Action plan",
+   "title": "Milestone 3: Logging and retention",
+   "condition": "10.2: Web, authentication and guardrail events are logged, but individual access to card records through the AI's lookup tools is not written to an audit trail with all 10.2.2 fields.; 10.3: Logs are stored on the server they describe, without integrity protection or an off-server copy.; 10.5: Logs are kept two days; PCI DSS requires 12 months, with three months immediately available.; 10.7: Service failures are visible, but there is no specific detection and alert if logging, the firewall or other security controls stop working.",
+   "criteria": "PCI DSS v4.0.1 requirement(s) 10.2, 10.3, 10.5, 10.7",
+   "cause": "",
+   "effect": "",
+   "recommendation": "10.2, 10.3, 10.5, 10.7",
+   "maps_to": [
+    "10.2",
+    "10.3",
+    "10.5",
+    "10.7"
+   ],
+   "response": {
+    "position": "Agree",
+    "text": "Accepted into the Part 4 action plan."
+   },
+   "decision": {
+    "type": "Mitigate",
+    "owner": "System owner",
+    "due_days": 90,
+    "review": "",
+    "rationale": "",
+    "approved_by_management": "Michael Cunningham"
+   },
+   "status": "Open",
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "ref": "AP-03",
+   "kind": "action",
+   "grade": "Action plan",
+   "risk": "Action plan",
+   "title": "Milestone 4: Vulnerability management and testing",
+   "condition": "5.2: No anti-malware solution runs on the Linux server, and the periodic evaluation required for systems not commonly affected by malware (5.2.3) is not documented.; 5.3: Follows from 5.2: no mechanism to maintain or monitor.; 11.3: Independent scans were run once; no quarterly internal scans and no quarterly external scans by an Approved Scanning Vendor.; 11.4: The scripted attack simulator runs 100 attacks, but no penetration test following a defined methodology by a qualified tester has been performed.; 11.5: Intrusion attempts are detected at the edge and in the application, but no change-detection mechanism monitors critical files (11.5.2).",
+   "criteria": "PCI DSS v4.0.1 requirement(s) 11.3, 11.4, 11.5, 5.2, 5.3",
+   "cause": "",
+   "effect": "",
+   "recommendation": "11.3 (quarterly internal and ASV scans), 11.4 (penetration test), 11.5 (file change detection: started, an on-server integrity check now compares the web root and the app's code with the deployed commit every 5 minutes and raises a confirmed difference as a critical alert in the SOC for AI (alert-only, deploy/integrity-check.py); system files still to cover), 5.2/5.3 (anti-malware or documented evaluation)",
+   "maps_to": [
+    "11.3",
+    "11.4",
+    "11.5",
+    "5.2",
+    "5.3"
+   ],
+   "response": {
+    "position": "Agree",
+    "text": "Accepted into the Part 4 action plan."
+   },
+   "decision": {
+    "type": "Mitigate",
+    "owner": "System owner",
+    "due_days": 90,
+    "review": "",
+    "rationale": "",
+    "approved_by_management": "Michael Cunningham"
+   },
+   "status": "Open",
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "ref": "AP-04",
+   "kind": "action",
+   "grade": "Action plan",
+   "risk": "Action plan",
+   "title": "Milestone 5: Risk and third parties",
+   "condition": "12.3: Risks are assessed in the CSF assessment, but the targeted risk analyses required for flexible-frequency requirements (12.3.1) are not performed.; 12.8: Service providers are listed, but there are no written acknowledgments of responsibility and their PCI DSS status is not monitored annually.",
+   "criteria": "PCI DSS v4.0.1 requirement(s) 12.3, 12.8",
+   "cause": "",
+   "effect": "",
+   "recommendation": "12.3 (targeted risk analyses), 12.8 (TPSP acknowledgments and annual monitoring)",
+   "maps_to": [
+    "12.3",
+    "12.8"
+   ],
+   "response": {
+    "position": "Agree",
+    "text": "Accepted into the Part 4 action plan."
+   },
+   "decision": {
+    "type": "Mitigate",
+    "owner": "System owner",
+    "due_days": 90,
+    "review": "",
+    "rationale": "",
+    "approved_by_management": "Michael Cunningham"
+   },
+   "status": "Open",
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "ref": "AP-05",
+   "kind": "action",
+   "grade": "Action plan",
+   "risk": "Action plan",
+   "title": "Milestone 6: People and endpoints",
+   "condition": "1.5: The administrator's workstation reaches the CDE through IAP but has no documented security configuration (firewall, encryption, updates).; 12.2: Acceptable use is defined for AI tools only, not for other end-user technologies.; 12.6: No security awareness program or records.",
+   "criteria": "PCI DSS v4.0.1 requirement(s) 1.5, 12.2, 12.6",
+   "cause": "",
+   "effect": "",
+   "recommendation": "12.6 (awareness program), 12.2 (end-user acceptable use), 1.5 (administrator workstation configuration)",
+   "maps_to": [
+    "1.5",
+    "12.2",
+    "12.6"
+   ],
+   "response": {
+    "position": "Agree",
+    "text": "Accepted into the Part 4 action plan."
+   },
+   "decision": {
+    "type": "Mitigate",
+    "owner": "System owner",
+    "due_days": 30,
+    "review": "",
+    "rationale": "",
+    "approved_by_management": "Michael Cunningham"
+   },
+   "status": "Open",
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  }
+ ],
+ "stages": {
+  "plan": {
+   "status": "complete",
+   "approved_by": "Michael Cunningham",
+   "approved_at": "2026",
+   "objectives": [
+    "Assess TPP against PCI DSS v4.0.1 as an e-commerce merchant using tokenized cards on file, as if its cards were real.",
+    "Give every one of the 63 defined requirements under the twelve principal requirements a ROC result.",
+    "Document any compensating control in a compensating control worksheet.",
+    "Produce a remediation plan using the PCI DSS Prioritized Approach and an Attestation of Compliance summary."
+   ],
+   "scope": "The cardholder data environment: the Ubuntu VM on Google Cloud, Apache and the Python app, PostgreSQL (tokens and last four), the e-commerce store, the AI customer-support chatbot and admin access via IAP. No card number is ever entered: no payment page, no card-present and no MOTO channel. Service providers relied on, not tested: Google Cloud, Cloudflare, GitHub, Resend.",
+   "period": "Point in time, 2026.",
+   "criteria": [
+    "PCI DSS v4.0.1",
+    "The ROC Template for PCI DSS v4.0.1 (structure and result values)",
+    "The PCI DSS Prioritized Approach (remediation plan)",
+    "The Attestation of Compliance for merchants (summary)"
+   ],
+   "categorization": {
+    "overall": "E-commerce merchant, tokenized cards on file",
+    "why": "Tokens and last four digits are assessed in scope regardless, the way a QSA would treat a system that stores tokens and connects to the payment flow."
+   },
+   "population": "All twelve principal requirements and 63 defined requirements.",
+   "methods": [
+    "Examine: configuration, code, documentation and scan results",
+    "Interview: the owner",
+    "Observe: live controls, including a run of 100 attacks"
+   ],
+   "sampling": "Technical settings are examined or tested directly (one setting is the whole population). Record-based controls are judged on the records for the period. On a client engagement record-based controls are sampled by how often they run: annually 1, quarterly 2, monthly 2-5, weekly 5-15, daily 20-40, many times a day 25-60. An exception expands the sample before it becomes a finding.",
+   "independence": "First-party self-assessment: the assessor also designed and operates the system, so it is not independent. The report states this limitation and raises it as a finding. On a client engagement the assessment team has no part in building or running what it assesses. No QSA or ASV was used, so requirements that depend on them (11.3.2, 11.4) are reported as Not in Place. This is not a ROC, an SAQ or an AOC.",
+   "rating": "ROC result values: In Place, In Place with CCW, Not Applicable, Not Tested, Not in Place. Overall: Compliant only if every requirement is In Place, In Place with CCW or Not Applicable.",
+   "roles": {
+    "assessor": "Michael Cunningham",
+    "system_owner": "Michael Cunningham"
+   }
+  },
+  "kickoff": {
+   "status": "complete",
+   "approved_by": "Michael Cunningham",
+   "approved_at": "2026",
+   "date": "2026",
+   "attendees": [
+    "Michael Cunningham, assessor",
+    "Michael Cunningham, system owner"
+   ],
+   "confirmed_scope": "As planned: the cardholder data environment, providers relied on.",
+   "assumptions": [
+    "Point-in-time assessment.",
+    "All customer and card data is fictional and reset nightly.",
+    "First-party self-assessment: the assessor also built and runs the system."
+   ],
+   "evidence_due": "Before fieldwork"
+  },
+  "pbc": {
+   "status": "complete",
+   "approved_by": "Michael Cunningham",
+   "approved_at": "2026",
+   "requests": [
+    {
+     "id": "R-001",
+     "request": "deploy/README.md",
+     "supports": [
+      "6.1",
+      "9.1",
+      "9.2",
+      "9.3",
+      "9.4",
+      "10.6",
+      "12.5",
+      "12.8"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-002",
+     "request": "deploy/gcp-firewall.md",
+     "supports": [
+      "1.1",
+      "1.2",
+      "1.3",
+      "1.4",
+      "7.3",
+      "8.4"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-003",
+     "request": "db/roles.sql",
+     "supports": [
+      "1.3",
+      "7.1",
+      "7.2",
+      "7.3",
+      "8.6"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-004",
+     "request": "README.md",
+     "supports": [
+      "5.4",
+      "8.1",
+      "8.2",
+      "8.5"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-005",
+     "request": "deploy/apache-hardening.conf",
+     "supports": [
+      "2.1",
+      "2.2",
+      "4.1",
+      "4.2"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-006",
+     "request": ".github/workflows/tests.yml",
+     "supports": [
+      "6.1",
+      "6.2",
+      "6.5"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-007",
+     "request": "db/schema.sql",
+     "supports": [
+      "3.2",
+      "3.3",
+      "3.5"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-008",
+     "request": "deploy/logrotate-apache2",
+     "supports": [
+      "10.1",
+      "10.3",
+      "10.5"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-009",
+     "request": "app/cipher/attacks.py",
+     "supports": [
+      "6.4",
+      "11.4"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-010",
+     "request": "app/cipher/detect.py",
+     "supports": [
+      "11.5",
+      "12.10"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-011",
+     "request": "app/db.py",
+     "supports": [
+      "6.2",
+      "10.2"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-012",
+     "request": "deploy/apache-cloudflare.conf",
+     "supports": [
+      "1.4",
+      "6.4"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-013",
+     "request": "deploy/auto-maintenance.sh",
+     "supports": [
+      "5.2",
+      "6.3"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-014",
+     "request": "deploy/sshd-hardening.conf",
+     "supports": [
+      "2.1",
+      "8.3"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-015",
+     "request": "policies/card-security-and-privacy.md",
+     "supports": [
+      "3.1",
+      "3.2"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-016",
+     "request": "app/alerts.py",
+     "supports": [
+      "10.4"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-017",
+     "request": "app/config.py",
+     "supports": [
+      "8.6"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-018",
+     "request": "app/guardrails.py",
+     "supports": [
+      "3.4"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-019",
+     "request": "app/report.py",
+     "supports": [
+      "10.4"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-020",
+     "request": "app/tools.py",
+     "supports": [
+      "7.2"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-021",
+     "request": "deploy/staging.md",
+     "supports": [
+      "6.5"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-022",
+     "request": "deploy/update.sh",
+     "supports": [
+      "2.2"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-023",
+     "request": "docs/governance/ai-acceptable-use-standard.md",
+     "supports": [
+      "12.2"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-024",
+     "request": "docs/scans/",
+     "supports": [
+      "11.3"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-025",
+     "request": "docs/standards/pci-dss.md",
+     "supports": [
+      "12.4"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-026",
+     "request": "policies/",
+     "supports": [
+      "12.1"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-027",
+     "request": "policies/ai-assistant-policy.md",
+     "supports": [
+      "7.1"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-028",
+     "request": "policies/data-retention.md",
+     "supports": [
+      "10.1"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-029",
+     "request": "site/assessments/nist-csf-2-assessment-report.pdf",
+     "supports": [
+      "12.3"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-030",
+     "request": "site/checkout.html",
+     "supports": [
+      "11.6"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    }
+   ]
+  },
+  "fieldwork": {
+   "status": "complete",
+   "approved_by": "Michael Cunningham",
+   "approved_at": "2026"
+  },
+  "findings": {
+   "status": "complete",
+   "approved_by": "Michael Cunningham",
+   "approved_at": "2026"
+  },
+  "validation": {
+   "status": "complete",
+   "approved_by": "Michael Cunningham",
+   "approved_at": "2026",
+   "note": "Each finding was walked with the system owner; management responses recorded per finding."
+  },
+  "future": {
+   "status": "complete",
+   "approved_by": "Michael Cunningham",
+   "approved_at": "2026",
+   "approved_by_management": "Michael Cunningham",
+   "target_tier": "Compliant",
+   "target_note": "Every requirement In Place, In Place with CCW or Not Applicable; Part 4 action plan milestones closed."
+  },
+  "report": {
+   "status": "complete",
+   "approved_by": "Michael Cunningham",
+   "approved_at": "2026",
+   "file": "/assessments/pci-dss-assessment-report.pdf",
+   "title": "PCI DSS v4.0.1 Assessment (ROC format)",
+   "qa": [
+    {
+     "check": "Every rating traces to recorded evidence",
+     "ok": true
+    },
+    {
+     "check": "Every finding states condition, criteria, cause, effect and recommendation",
+     "ok": true
+    },
+    {
+     "check": "Management response recorded for every finding",
+     "ok": true
+    },
+    {
+     "check": "Numbers in the summary match the workbook",
+     "ok": true
+    },
+    {
+     "check": "Independence limitation stated",
+     "ok": true
+    }
+   ]
+  },
+  "readout": {
+   "status": "complete",
+   "approved_by": "Michael Cunningham",
+   "approved_at": "2026",
+   "date": "2026",
+   "attendees": [
+    "Michael Cunningham, assessor",
+    "Michael Cunningham, system owner"
+   ],
+   "decisions": [
+    "Findings and target dates accepted by management.",
+    "Roadmap adopted."
+   ],
+   "follow_ups": [
+    "Track findings to closure; verify each closure by re-testing."
+   ]
+  },
+  "remediation": {
+   "status": "in_progress",
+   "note": "Findings tracked to closure through the roadmap."
+  }
+ },
+ "workbook": "/assessments/pci-dss-assessment-workbook.xlsx",
+ "plan_file": "/assessments/pci-dss-assessment-plan.pdf"
+}

@@ -1,0 +1,2621 @@
+{
+ "id": "iso42001",
+ "framework": "ISO/IEC 42001:2023",
+ "short": "ISO/IEC 42001",
+ "kind": "iso42001",
+ "family": "iso",
+ "item_label": "requirement",
+ "items": [
+  {
+   "id": "4.1",
+   "group": "Clause 4",
+   "group_name": "Clause 4",
+   "section": "clauses",
+   "title": "Understanding the organization and its context",
+   "applicable": true,
+   "rating": "Conforming",
+   "narrative": "External and internal issues relevant to AI are identified: the demonstration purpose, the fictional data, the EU AI Act and Colorado laws, model supplier dependence and the attack surface of public AI. The organization's AI role is determined per system (provider for the AI chatbot and AI SOC, user for AI-assisted development).",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "docs/governance/ai-use-case-inventory.md"
+    },
+    {
+     "type": "artifact",
+     "ref": "docs/standards/eu-ai-act.md"
+    },
+    {
+     "type": "artifact",
+     "ref": "README.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "4.2",
+   "group": "Clause 4",
+   "group_name": "Clause 4",
+   "section": "clauses",
+   "title": "Needs and expectations of interested parties",
+   "applicable": true,
+   "rating": "Conforming",
+   "narrative": "Interested parties are named with their requirements: visitors (privacy, honesty about AI, no harm), the owner, the model supplier, hosting and security providers, and reviewers of the work.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "docs/standards/iso-42001.md"
+    },
+    {
+     "type": "artifact",
+     "ref": "policies/ai-assistant-policy.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "4.3",
+   "group": "Clause 4",
+   "group_name": "Clause 4",
+   "section": "clauses",
+   "title": "Scope of the AI management system",
+   "applicable": true,
+   "rating": "Conforming",
+   "narrative": "The scope is documented: the AI systems listed in the AI Use-Case Inventory, on tuckerpaymentprocessing.com and its staging copy, including AI used to build them. Boundaries and exclusions are stated.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "docs/governance/ai-use-case-inventory.md"
+    },
+    {
+     "type": "artifact",
+     "ref": "docs/governance/ai-governance-policy.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "4.4",
+   "group": "Clause 4",
+   "group_name": "Clause 4",
+   "section": "clauses",
+   "title": "AI management system",
+   "applicable": true,
+   "rating": "Conforming",
+   "narrative": "The AIMS processes and their interactions are established: policy, intake and tiering, risk and impact assessment, approval, monitoring, change and retirement, with documents linked under one policy framework.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "docs/governance/ai-governance-policy.md"
+    },
+    {
+     "type": "artifact",
+     "ref": "docs/governance/ai-intake-and-risk-tiering.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "5.1",
+   "group": "Clause 5",
+   "group_name": "Clause 5",
+   "section": "clauses",
+   "title": "Leadership and commitment",
+   "applicable": true,
+   "rating": "Conforming",
+   "narrative": "Top management (the owner) set the AI policy and objectives, provides resources (server, capped AI budget) and is accountable for every AI system, named on every page and source file.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "docs/governance/ai-governance-policy.md"
+    },
+    {
+     "type": "artifact",
+     "ref": "app/config.py"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "5.2",
+   "group": "Clause 5",
+   "group_name": "Clause 5",
+   "section": "clauses",
+   "title": "AI policy",
+   "applicable": true,
+   "rating": "Conforming",
+   "narrative": "An AI policy (TPP-AI-00) exists, is appropriate to the organization's purpose, provides a framework for AI objectives, commits to meeting applicable requirements and to continual improvement, and is published. It references the customer-facing AI policy (TPP-AI-01).",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "docs/governance/ai-governance-policy.md"
+    },
+    {
+     "type": "artifact",
+     "ref": "policies/ai-assistant-policy.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "5.3",
+   "group": "Clause 5",
+   "group_name": "Clause 5",
+   "section": "clauses",
+   "title": "Roles, responsibilities and authorities",
+   "applicable": true,
+   "rating": "Conforming, with OFI",
+   "narrative": "Roles are defined (AI System Owner, Governance Committee, Security, Privacy, independent reviewer) and assigned. All are held by one person; the policy records that the independent reviewer role cannot be filled. See OFI-01.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "docs/governance/ai-governance-policy.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "6.1.1",
+   "group": "Clause 6",
+   "group_name": "Clause 6",
+   "section": "clauses",
+   "title": "Actions to address risks and opportunities: general",
+   "applicable": true,
+   "rating": "Conforming",
+   "narrative": "Risks and opportunities are determined with reference to the intended use, the context and the risk criteria; risk acceptance criteria are defined on a 1 to 25 scale with approval levels.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "docs/governance/ai-risk-assessments.md"
+    },
+    {
+     "type": "artifact",
+     "ref": "docs/governance/ai-intake-and-risk-tiering.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "6.1.2",
+   "group": "Clause 6",
+   "group_name": "Clause 6",
+   "section": "clauses",
+   "title": "AI risk assessment",
+   "applicable": true,
+   "rating": "Conforming",
+   "narrative": "A repeatable AI risk assessment process exists and was applied to all three use cases: 16 risks identified from NIST AI 600-1, OWASP and MITRE ATLAS, analyzed for likelihood and impact before and after controls, and evaluated against the acceptance criteria.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "docs/governance/ai-risk-assessments.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "6.1.3",
+   "group": "Clause 6",
+   "group_name": "Clause 6",
+   "section": "clauses",
+   "title": "AI risk treatment",
+   "applicable": true,
+   "rating": "Minor nonconformity",
+   "narrative": "Treatment options are selected and controls compared against Annex A; the Statement of Applicability in section 5 of this report is produced. However, the open treatment items in TPP-AI-06 have owners but no completion dates, and residual risk acceptance is recorded as a statement rather than a dated approval. See NC-03.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "docs/governance/ai-risk-assessments.md"
+    }
+   ],
+   "findings": [
+    "NC-03"
+   ],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "6.1.4",
+   "group": "Clause 6",
+   "group_name": "Clause 6",
+   "section": "clauses",
+   "title": "AI system impact assessment",
+   "applicable": true,
+   "rating": "Conforming",
+   "narrative": "An AI system impact assessment covering intended use, foreseeable misuse, data, benefits, harms to individuals, groups and society, residual risk and oversight was performed for both AI systems built by the company, following ISO/IEC 42005.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "docs/standards/iso-42005.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "6.2",
+   "group": "Clause 6",
+   "group_name": "Clause 6",
+   "section": "clauses",
+   "title": "AI objectives and planning to achieve them",
+   "applicable": true,
+   "rating": "Minor nonconformity",
+   "narrative": "Objectives exist and several are measurable: daily and monthly AI spend caps, rate limits and zero full card numbers in any output. No objective is set for the quality of the AI chatbot's answers (for example a maximum hallucination rate), and objectives are not consolidated in one place with owners, resources and timeframes. See NC-04.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "app/config.py"
+    },
+    {
+     "type": "artifact",
+     "ref": "docs/governance/ai-governance-policy.md"
+    }
+   ],
+   "findings": [
+    "NC-04"
+   ],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "6.3",
+   "group": "Clause 6",
+   "group_name": "Clause 6",
+   "section": "clauses",
+   "title": "Planning of changes",
+   "applicable": true,
+   "rating": "Conforming",
+   "narrative": "Changes to the AIMS and AI systems are planned: every change goes through GitHub with automated tests and security checks, then staging, then production; a change of model, data, tools or use triggers re-tiering.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "docs/governance/ai-intake-and-risk-tiering.md"
+    },
+    {
+     "type": "artifact",
+     "ref": "deploy/update.sh"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "7.1",
+   "group": "Clause 7",
+   "group_name": "Clause 7",
+   "section": "clauses",
+   "title": "Resources",
+   "applicable": true,
+   "rating": "Conforming",
+   "narrative": "Resources are determined and provided: one server, a pinned model, a capped AI budget with a hard limit at the supplier, and documented tools and data.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "app/config.py"
+    },
+    {
+     "type": "artifact",
+     "ref": "deploy/README.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "7.2",
+   "group": "Clause 7",
+   "group_name": "Clause 7",
+   "section": "clauses",
+   "title": "Competence",
+   "applicable": true,
+   "rating": "Conforming",
+   "narrative": "Competence of the person performing AI work is evidenced by 20+ years in information security and payments and AI-specific study, recorded in the site's About page.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "site/about.html"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "7.3",
+   "group": "Clause 7",
+   "group_name": "Clause 7",
+   "section": "clauses",
+   "title": "Awareness",
+   "applicable": true,
+   "rating": "Minor nonconformity",
+   "narrative": "The AI Governance Policy and AI Acceptable Use Standard require AI literacy training and an acknowledgment before anyone uses AI for the company, and yearly after that. No training record or signed acknowledgment is retained, so the requirement cannot be shown to operate. See NC-05.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "docs/governance/ai-governance-policy.md"
+    },
+    {
+     "type": "artifact",
+     "ref": "docs/governance/ai-acceptable-use-standard.md"
+    }
+   ],
+   "findings": [
+    "NC-05"
+   ],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "7.4",
+   "group": "Clause 7",
+   "group_name": "Clause 7",
+   "section": "clauses",
+   "title": "Communication",
+   "applicable": true,
+   "rating": "Conforming",
+   "narrative": "What is communicated, when and to whom is determined: AI disclosure to visitors, the Behind the Scenes panel, the About page, real-time alerts and the nightly report to the owner, and private vulnerability reporting.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "SECURITY.md"
+    },
+    {
+     "type": "artifact",
+     "ref": "app/alerts.py"
+    },
+    {
+     "type": "artifact",
+     "ref": "app/report.py"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "7.5",
+   "group": "Clause 7",
+   "group_name": "Clause 7",
+   "section": "clauses",
+   "title": "Documented information",
+   "applicable": true,
+   "rating": "Conforming",
+   "narrative": "Documented information required by the standard is created, identified (document IDs), reviewed and controlled through version control in a public repository, with full change history.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "docs/governance/ai-governance-policy.md"
+    },
+    {
+     "type": "artifact",
+     "ref": "README.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "8.1",
+   "group": "Clause 8",
+   "group_name": "Clause 8",
+   "section": "clauses",
+   "title": "Operational planning and control",
+   "applicable": true,
+   "rating": "Conforming",
+   "narrative": "Operational controls are implemented in code and run identically every time: identity checks, read-only tools, output masking, rate limits, spend caps and pause mode. Outsourced processes (the model, hosting, security services) are identified and controlled.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "app/chat.py"
+    },
+    {
+     "type": "artifact",
+     "ref": "app/tools.py"
+    },
+    {
+     "type": "artifact",
+     "ref": "app/guardrails.py"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "8.2",
+   "group": "Clause 8",
+   "group_name": "Clause 8",
+   "section": "clauses",
+   "title": "AI risk assessment (operation)",
+   "applicable": true,
+   "rating": "Conforming",
+   "narrative": "AI risk assessments are performed at planned intervals (quarterly for High tier) and on significant change, and their results are retained.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "docs/governance/ai-risk-assessments.md"
+    },
+    {
+     "type": "artifact",
+     "ref": "docs/governance/ai-intake-and-risk-tiering.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "8.3",
+   "group": "Clause 8",
+   "group_name": "Clause 8",
+   "section": "clauses",
+   "title": "AI risk treatment (operation)",
+   "applicable": true,
+   "rating": "Conforming",
+   "narrative": "The risk treatment plan is implemented: the controls cited in the risk assessments are in place and tested by the automated test suite and live attack runs.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "tests/"
+    },
+    {
+     "type": "artifact",
+     "ref": "app/cipher/attacks.py"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "8.4",
+   "group": "Clause 8",
+   "group_name": "Clause 8",
+   "section": "clauses",
+   "title": "AI system impact assessment (operation)",
+   "applicable": true,
+   "rating": "Conforming",
+   "narrative": "Impact assessments are performed at planned intervals and on change, and their results retained.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "docs/standards/iso-42005.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "9.1",
+   "group": "Clause 9",
+   "group_name": "Clause 9",
+   "section": "clauses",
+   "title": "Monitoring, measurement, analysis and evaluation",
+   "applicable": true,
+   "rating": "Conforming",
+   "narrative": "Monitoring is defined and operating: guardrail events, AI spend and usage, errors, a nightly security and activity report, real-time alerts and on-demand attack runs. (The gap in AI answer-quality measurement is raised under 6.2 and A.6.2.4.)",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "app/report.py"
+    },
+    {
+     "type": "artifact",
+     "ref": "app/alerts.py"
+    },
+    {
+     "type": "artifact",
+     "ref": "app/spend.py"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "9.2",
+   "group": "Clause 9",
+   "group_name": "Clause 9",
+   "section": "clauses",
+   "title": "Internal audit",
+   "applicable": true,
+   "rating": "Major nonconformity",
+   "narrative": "No internal audit programme exists and no internal audit of the AIMS has been carried out by an auditor independent of the work. Self-assessments against the standard are published, but they were written by the person who designed and operates the system and do not meet the clause 9.2 requirement for objectivity and impartiality. See NC-01.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "docs/standards/iso-42001.md"
+    }
+   ],
+   "findings": [
+    "NC-01"
+   ],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "9.3",
+   "group": "Clause 9",
+   "group_name": "Clause 9",
+   "section": "clauses",
+   "title": "Management review",
+   "applicable": true,
+   "rating": "Major nonconformity",
+   "narrative": "No management review of the AIMS has been held or recorded with the required inputs (status of actions, changes in issues, performance trends, audit results, opportunities) and outputs (decisions on improvement and changes). See NC-02.",
+   "evidence": [],
+   "findings": [
+    "NC-02"
+   ],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "10.1",
+   "group": "Clause 10",
+   "group_name": "Clause 10",
+   "section": "clauses",
+   "title": "Continual improvement",
+   "applicable": true,
+   "rating": "Conforming",
+   "narrative": "The AIMS is improved in practice: scan findings were fixed the same day, an interrupted attack run led to a fix and a new test, and the governance program itself was added to close documentation gaps.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "docs/scans/"
+    },
+    {
+     "type": "artifact",
+     "ref": "tests/test_cipher_soc.py"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "10.2",
+   "group": "Clause 10",
+   "group_name": "Clause 10",
+   "section": "clauses",
+   "title": "Nonconformity and corrective action",
+   "applicable": true,
+   "rating": "Conforming",
+   "narrative": "Nonconformities are reacted to, their causes determined and corrective actions taken and verified, with the commit history and pull requests as the corrective action record. This report's nonconformities will be tracked the same way.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "tests/"
+    },
+    {
+     "type": "artifact",
+     "ref": "docs/scans/"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.2.2",
+   "group": "A.2",
+   "group_name": "Annex A.2",
+   "section": "annex_a",
+   "title": "AI policy",
+   "applicable": true,
+   "rating": "Implemented",
+   "narrative": "TPP-AI-00 documents the AI policy, approved by top management.",
+   "justification": "TPP-AI-00 documents the AI policy, approved by top management.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "docs/governance/ai-governance-policy.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.2.3",
+   "group": "A.2",
+   "group_name": "Annex A.2",
+   "section": "annex_a",
+   "title": "Alignment with other organizational policies",
+   "applicable": true,
+   "rating": "Implemented",
+   "narrative": "TPP-AI-00 sits over the card security, data retention and refunds policies and the customer-facing AI policy; the AI Acceptable Use Standard follows the data classification scheme.",
+   "justification": "TPP-AI-00 sits over the card security, data retention and refunds policies and the customer-facing AI policy; the AI Acceptable Use Standard follows the data classification scheme.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "docs/governance/ai-governance-policy.md"
+    },
+    {
+     "type": "artifact",
+     "ref": "policies/"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.2.4",
+   "group": "A.2",
+   "group_name": "Annex A.2",
+   "section": "annex_a",
+   "title": "Review of the AI policy",
+   "applicable": true,
+   "rating": "Implemented",
+   "narrative": "Review annually and on significant change is set in the policy header; reviewed in 2026.",
+   "justification": "Review annually and on significant change is set in the policy header; reviewed in 2026.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "docs/governance/ai-governance-policy.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.3.2",
+   "group": "A.3",
+   "group_name": "Annex A.3",
+   "section": "annex_a",
+   "title": "AI roles and responsibilities",
+   "applicable": true,
+   "rating": "Partially implemented",
+   "narrative": "Roles defined and assigned; all held by one person, so no separation of duties or independent review (OFI-01).",
+   "justification": "Roles defined and assigned; all held by one person, so no separation of duties or independent review (OFI-01).",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "docs/governance/ai-governance-policy.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.3.3",
+   "group": "A.3",
+   "group_name": "Annex A.3",
+   "section": "annex_a",
+   "title": "Reporting of concerns",
+   "applicable": true,
+   "rating": "Implemented",
+   "narrative": "Concerns and AI incidents are reported to the owner (TPP-AI-00, TPP-AI-02); external parties can report vulnerabilities privately.",
+   "justification": "Concerns and AI incidents are reported to the owner (TPP-AI-00, TPP-AI-02); external parties can report vulnerabilities privately.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "SECURITY.md"
+    },
+    {
+     "type": "artifact",
+     "ref": "docs/governance/ai-acceptable-use-standard.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.4.2",
+   "group": "A.4",
+   "group_name": "Annex A.4",
+   "section": "annex_a",
+   "title": "Resource documentation",
+   "applicable": true,
+   "rating": "Implemented",
+   "narrative": "Resources for each AI system are documented in the inventory and configuration.",
+   "justification": "Resources for each AI system are documented in the inventory and configuration.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "docs/governance/ai-use-case-inventory.md"
+    },
+    {
+     "type": "artifact",
+     "ref": "app/config.py"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.4.3",
+   "group": "A.4",
+   "group_name": "Annex A.4",
+   "section": "annex_a",
+   "title": "Data resources",
+   "applicable": true,
+   "rating": "Implemented",
+   "narrative": "Data each system uses is documented with its classification: retrieved policy sections, the verified customer's records, attack-run events.",
+   "justification": "Data each system uses is documented with its classification: retrieved policy sections, the verified customer's records, attack-run events.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "docs/governance/ai-use-case-inventory.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.4.4",
+   "group": "A.4",
+   "group_name": "Annex A.4",
+   "section": "annex_a",
+   "title": "Tooling resources",
+   "applicable": true,
+   "rating": "Implemented",
+   "narrative": "The model, the ten read-only tools and the development tools are documented.",
+   "justification": "The model, the ten read-only tools and the development tools are documented.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "app/tools.py"
+    },
+    {
+     "type": "artifact",
+     "ref": "docs/governance/approved-ai-tools.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.4.5",
+   "group": "A.4",
+   "group_name": "Annex A.4",
+   "section": "annex_a",
+   "title": "System and computing resources",
+   "applicable": true,
+   "rating": "Implemented",
+   "narrative": "Server, hosting and model service documented with capacity limits and spend caps.",
+   "justification": "Server, hosting and model service documented with capacity limits and spend caps.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "deploy/README.md"
+    },
+    {
+     "type": "artifact",
+     "ref": "app/config.py"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.4.6",
+   "group": "A.4",
+   "group_name": "Annex A.4",
+   "section": "annex_a",
+   "title": "Human resources",
+   "applicable": true,
+   "rating": "Partially implemented",
+   "narrative": "The human competence needed is documented, but one person provides all of it (OFI-01).",
+   "justification": "The human competence needed is documented, but one person provides all of it (OFI-01).",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "site/about.html"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.5.2",
+   "group": "A.5",
+   "group_name": "Annex A.5",
+   "section": "annex_a",
+   "title": "AI system impact assessment process",
+   "applicable": true,
+   "rating": "Implemented",
+   "narrative": "Process defined in TPP-AI-05 (required for Medium and High tiers) following ISO/IEC 42005.",
+   "justification": "Process defined in TPP-AI-05 (required for Medium and High tiers) following ISO/IEC 42005.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "docs/governance/ai-intake-and-risk-tiering.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.5.3",
+   "group": "A.5",
+   "group_name": "Annex A.5",
+   "section": "annex_a",
+   "title": "Documentation of AI system impact assessments",
+   "applicable": true,
+   "rating": "Implemented",
+   "narrative": "Impact assessment documented and retained for both AI systems built by the company.",
+   "justification": "Impact assessment documented and retained for both AI systems built by the company.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "docs/standards/iso-42005.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.5.4",
+   "group": "A.5",
+   "group_name": "Annex A.5",
+   "section": "annex_a",
+   "title": "Assessing AI system impact on individuals or groups of individuals",
+   "applicable": true,
+   "rating": "Implemented",
+   "narrative": "Harms to individuals and groups assessed (privacy, exposure of others' data, over-reliance); neither system makes decisions about people.",
+   "justification": "Harms to individuals and groups assessed (privacy, exposure of others' data, over-reliance); neither system makes decisions about people.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "docs/standards/iso-42005.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.5.5",
+   "group": "A.5",
+   "group_name": "Annex A.5",
+   "section": "annex_a",
+   "title": "Assessing societal impacts of AI systems",
+   "applicable": true,
+   "rating": "Implemented",
+   "narrative": "Societal impacts assessed (misinformation, cost and energy use, model supplier concentration) and found low for a demonstration of this size.",
+   "justification": "Societal impacts assessed (misinformation, cost and energy use, model supplier concentration) and found low for a demonstration of this size.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "docs/standards/iso-42005.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.6.1.2",
+   "group": "A.6",
+   "group_name": "Annex A.6",
+   "section": "annex_a",
+   "title": "Objectives for responsible development of AI system",
+   "applicable": true,
+   "rating": "Implemented",
+   "narrative": "Responsible development objectives documented in the AI Governance Policy principles: least access, no decisions about money without a human, transparency, no restricted data in prompts.",
+   "justification": "Responsible development objectives documented in the AI Governance Policy principles: least access, no decisions about money without a human, transparency, no restricted data in prompts.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "docs/governance/ai-governance-policy.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.6.1.3",
+   "group": "A.6",
+   "group_name": "Annex A.6",
+   "section": "annex_a",
+   "title": "Processes for responsible AI system design and development",
+   "applicable": true,
+   "rating": "Implemented",
+   "narrative": "Intake, tiering, assessment, approval, verification and change processes defined.",
+   "justification": "Intake, tiering, assessment, approval, verification and change processes defined.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "docs/governance/ai-intake-and-risk-tiering.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.6.2.2",
+   "group": "A.6",
+   "group_name": "Annex A.6",
+   "section": "annex_a",
+   "title": "AI system requirements and specification",
+   "applicable": true,
+   "rating": "Implemented",
+   "narrative": "Requirements captured in the customer-facing AI policy and enforced in code (what the AI may and may not do).",
+   "justification": "Requirements captured in the customer-facing AI policy and enforced in code (what the AI may and may not do).",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "policies/ai-assistant-policy.md"
+    },
+    {
+     "type": "artifact",
+     "ref": "app/tools.py"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.6.2.3",
+   "group": "A.6",
+   "group_name": "Annex A.6",
+   "section": "annex_a",
+   "title": "Documentation of AI system design and development",
+   "applicable": true,
+   "rating": "Implemented",
+   "narrative": "Architecture, guardrails and data flow documented in the repository and the site's code guide.",
+   "justification": "Architecture, guardrails and data flow documented in the repository and the site's code guide.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "README.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.6.2.4",
+   "group": "A.6",
+   "group_name": "Annex A.6",
+   "section": "annex_a",
+   "title": "AI system verification and validation",
+   "applicable": true,
+   "rating": "Partially implemented",
+   "narrative": "Security and misuse are verified (100+ automated tests, 100 live attacks, independent scans), but the accuracy of the AI chatbot's answers is not measured against a fixed test set (NC-04).",
+   "justification": "Security and misuse are verified (100+ automated tests, 100 live attacks, independent scans), but the accuracy of the AI chatbot's answers is not measured against a fixed test set (NC-04).",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "tests/"
+    },
+    {
+     "type": "artifact",
+     "ref": "app/cipher/attacks.py"
+    }
+   ],
+   "findings": [
+    "NC-04"
+   ],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.6.2.5",
+   "group": "A.6",
+   "group_name": "Annex A.6",
+   "section": "annex_a",
+   "title": "AI system deployment",
+   "applicable": true,
+   "rating": "Implemented",
+   "narrative": "Deployment is scripted and gated: staging first, tests and code scanning must pass, deploys wait for any attack run in progress.",
+   "justification": "Deployment is scripted and gated: staging first, tests and code scanning must pass, deploys wait for any attack run in progress.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "deploy/update.sh"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.6.2.6",
+   "group": "A.6",
+   "group_name": "Annex A.6",
+   "section": "annex_a",
+   "title": "AI system operation and monitoring",
+   "applicable": true,
+   "rating": "Implemented",
+   "narrative": "Guardrail events, spend, errors and abuse monitored with alerts and a nightly report; pause mode available.",
+   "justification": "Guardrail events, spend, errors and abuse monitored with alerts and a nightly report; pause mode available.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "app/report.py"
+    },
+    {
+     "type": "artifact",
+     "ref": "app/alerts.py"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.6.2.7",
+   "group": "A.6",
+   "group_name": "Annex A.6",
+   "section": "annex_a",
+   "title": "AI system technical documentation",
+   "applicable": true,
+   "rating": "Implemented",
+   "narrative": "Technical documentation for users and reviewers in the repository, the policies and the standards write-ups.",
+   "justification": "Technical documentation for users and reviewers in the repository, the policies and the standards write-ups.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "README.md"
+    },
+    {
+     "type": "artifact",
+     "ref": "docs/standards/"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.6.2.8",
+   "group": "A.6",
+   "group_name": "Annex A.6",
+   "section": "annex_a",
+   "title": "AI system recording of event logs",
+   "applicable": true,
+   "rating": "Implemented",
+   "narrative": "Guardrail and usage events recorded (without chat text, by design); web logs kept two days.",
+   "justification": "Guardrail and usage events recorded (without chat text, by design); web logs kept two days.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "app/db.py"
+    },
+    {
+     "type": "artifact",
+     "ref": "policies/data-retention.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.7.2",
+   "group": "A.7",
+   "group_name": "Annex A.7",
+   "section": "annex_a",
+   "title": "Data for development and enhancement of AI system",
+   "applicable": true,
+   "rating": "Implemented",
+   "narrative": "The company trains no models. Data used to ground and test the systems (the four policies, the fictional demo dataset, attack scripts) is defined and version-controlled.",
+   "justification": "The company trains no models. Data used to ground and test the systems (the four policies, the fictional demo dataset, attack scripts) is defined and version-controlled.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "policies/"
+    },
+    {
+     "type": "artifact",
+     "ref": "db/"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.7.3",
+   "group": "A.7",
+   "group_name": "Annex A.7",
+   "section": "annex_a",
+   "title": "Acquisition of data",
+   "applicable": true,
+   "rating": "Implemented",
+   "narrative": "All grounding and demo data is authored by the company; no third-party data is acquired. The base model's training data is the supplier's (A.10.3).",
+   "justification": "All grounding and demo data is authored by the company; no third-party data is acquired. The base model's training data is the supplier's (A.10.3).",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "policies/"
+    },
+    {
+     "type": "artifact",
+     "ref": "db/"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.7.4",
+   "group": "A.7",
+   "group_name": "Annex A.7",
+   "section": "annex_a",
+   "title": "Quality of data for AI systems",
+   "applicable": true,
+   "rating": "Implemented",
+   "narrative": "Policy documents are the single source of truth for both the AI and the published pages, kept identical by an automated test.",
+   "justification": "Policy documents are the single source of truth for both the AI and the published pages, kept identical by an automated test.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "tests/test_policy_pages.py"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.7.5",
+   "group": "A.7",
+   "group_name": "Annex A.7",
+   "section": "annex_a",
+   "title": "Data provenance",
+   "applicable": true,
+   "rating": "Implemented",
+   "narrative": "Provenance of every grounding document is recorded in version control.",
+   "justification": "Provenance of every grounding document is recorded in version control.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "policies/"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.7.6",
+   "group": "A.7",
+   "group_name": "Annex A.7",
+   "section": "annex_a",
+   "title": "Data preparation",
+   "applicable": true,
+   "rating": "Implemented",
+   "narrative": "Policies are split into sections and retrieved with documented, explainable TF-IDF scoring.",
+   "justification": "Policies are split into sections and retrieved with documented, explainable TF-IDF scoring.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "app/policies.py"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.8.2",
+   "group": "A.8",
+   "group_name": "Annex A.8",
+   "section": "annex_a",
+   "title": "System documentation and information for users",
+   "applicable": true,
+   "rating": "Implemented",
+   "narrative": "Visitors are told they are talking to AI, what it can and cannot do, and can see every guardrail step in the Behind the Scenes panel.",
+   "justification": "Visitors are told they are talking to AI, what it can and cannot do, and can see every guardrail step in the Behind the Scenes panel.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "policies/ai-assistant-policy.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.8.3",
+   "group": "A.8",
+   "group_name": "Annex A.8",
+   "section": "annex_a",
+   "title": "External reporting",
+   "applicable": true,
+   "rating": "Implemented",
+   "narrative": "External parties can report problems and vulnerabilities privately.",
+   "justification": "External parties can report problems and vulnerabilities privately.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "SECURITY.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.8.4",
+   "group": "A.8",
+   "group_name": "Annex A.8",
+   "section": "annex_a",
+   "title": "Communication of incidents",
+   "applicable": true,
+   "rating": "Partially implemented",
+   "narrative": "AI incidents are reported internally and the system can be paused, but there is no defined process or template for telling affected users or other parties about an AI incident (OFI-02).",
+   "justification": "AI incidents are reported internally and the system can be paused, but there is no defined process or template for telling affected users or other parties about an AI incident (OFI-02).",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "docs/governance/ai-governance-policy.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.8.5",
+   "group": "A.8",
+   "group_name": "Annex A.8",
+   "section": "annex_a",
+   "title": "Information for interested parties",
+   "applicable": true,
+   "rating": "Implemented",
+   "narrative": "Obligations to interested parties (transparency, privacy) are documented and met on the site.",
+   "justification": "Obligations to interested parties (transparency, privacy) are documented and met on the site.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "policies/"
+    },
+    {
+     "type": "artifact",
+     "ref": "site/about.html"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.9.2",
+   "group": "A.9",
+   "group_name": "Annex A.9",
+   "section": "annex_a",
+   "title": "Processes for responsible use of AI systems",
+   "applicable": true,
+   "rating": "Implemented",
+   "narrative": "Responsible use defined in the AI Acceptable Use Standard and Approved AI Tools List.",
+   "justification": "Responsible use defined in the AI Acceptable Use Standard and Approved AI Tools List.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "docs/governance/ai-acceptable-use-standard.md"
+    },
+    {
+     "type": "artifact",
+     "ref": "docs/governance/approved-ai-tools.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.9.3",
+   "group": "A.9",
+   "group_name": "Annex A.9",
+   "section": "annex_a",
+   "title": "Objectives for responsible use of AI system",
+   "applicable": true,
+   "rating": "Implemented",
+   "narrative": "Responsible-use objectives set: human review of output, no automated decisions about people, data rules by classification.",
+   "justification": "Responsible-use objectives set: human review of output, no automated decisions about people, data rules by classification.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "docs/governance/ai-acceptable-use-standard.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.9.4",
+   "group": "A.9",
+   "group_name": "Annex A.9",
+   "section": "annex_a",
+   "title": "Intended use of the AI system",
+   "applicable": true,
+   "rating": "Implemented",
+   "narrative": "Intended use documented per system and enforced by the topic limit and read-only tools.",
+   "justification": "Intended use documented per system and enforced by the topic limit and read-only tools.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "docs/governance/ai-use-case-inventory.md"
+    },
+    {
+     "type": "artifact",
+     "ref": "app/guardrails.py"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.10.2",
+   "group": "A.10",
+   "group_name": "Annex A.10",
+   "section": "annex_a",
+   "title": "Allocating responsibilities",
+   "applicable": true,
+   "rating": "Implemented",
+   "narrative": "Responsibilities between the company and its model, hosting and security suppliers are documented.",
+   "justification": "Responsibilities between the company and its model, hosting and security suppliers are documented.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "docs/governance/ai-governance-policy.md"
+    },
+    {
+     "type": "artifact",
+     "ref": "deploy/README.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.10.3",
+   "group": "A.10",
+   "group_name": "Annex A.10",
+   "section": "annex_a",
+   "title": "Suppliers",
+   "applicable": true,
+   "rating": "Implemented",
+   "narrative": "Model supplier assessed and conditions set: paid service, no training on prompts, pinned model, capped spend.",
+   "justification": "Model supplier assessed and conditions set: paid service, no training on prompts, pinned model, capped spend.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "docs/governance/approved-ai-tools.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.10.4",
+   "group": "A.10",
+   "group_name": "Annex A.10",
+   "section": "annex_a",
+   "title": "Customers",
+   "applicable": true,
+   "rating": "Implemented",
+   "narrative": "Customer (visitor) expectations addressed through disclosure, privacy and the customer-facing policies.",
+   "justification": "Customer (visitor) expectations addressed through disclosure, privacy and the customer-facing policies.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "policies/ai-assistant-policy.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  }
+ ],
+ "findings": [
+  {
+   "ref": "NC-01",
+   "kind": "nc",
+   "grade": "Major",
+   "risk": "High",
+   "title": "Major nonconformity: 9.2 Internal audit",
+   "clause": "9.2 Internal audit",
+   "requirement": "The organization shall conduct internal audits at planned intervals to provide information on whether the AI management system conforms to its own requirements and to the standard, and is effectively implemented and maintained; auditors shall be selected to ensure objectivity and impartiality of the audit process.",
+   "condition": "No internal audit programme (frequency, methods, responsibilities, criteria, scope) is documented and no internal audit has been performed. The published ISO/IEC 42001 self-assessment was prepared by the person who designed, built and operates the system.",
+   "cause": "One-person company; no second person available to audit objectively.",
+   "correction": "Document an internal audit programme covering all clauses and Annex A controls over a three-year cycle.",
+   "recommendation": "Contract an independent internal auditor (or a peer from another organization) to audit the AIMS before any certification audit, and report results to management review.",
+   "response": {
+    "position": "Agree",
+    "text": "Correction and corrective action accepted."
+   },
+   "decision": {
+    "type": "Corrective action",
+    "owner": "Top management",
+    "due_days": 90,
+    "review": "",
+    "rationale": "",
+    "approved_by_management": "Michael Cunningham"
+   },
+   "status": "Open",
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "ref": "NC-02",
+   "kind": "nc",
+   "grade": "Major",
+   "risk": "High",
+   "title": "Major nonconformity: 9.3 Management review",
+   "clause": "9.3 Management review",
+   "requirement": "Top management shall review the AI management system at planned intervals, considering the required inputs, and retain documented information as evidence of the results.",
+   "condition": "No management review has been held or recorded. Decisions about the AIMS are made continuously by the owner but not reviewed against the clause 9.3 inputs.",
+   "cause": "The owner and top management are the same person, so a formal review was not seen as necessary.",
+   "correction": "Hold and minute a first management review covering every 9.3.2 input, including this report's findings.",
+   "recommendation": "Schedule management reviews at least yearly and after any major nonconformity or AI incident, using a standing agenda template.",
+   "response": {
+    "position": "Agree",
+    "text": "Correction and corrective action accepted."
+   },
+   "decision": {
+    "type": "Corrective action",
+    "owner": "Top management",
+    "due_days": 60,
+    "review": "",
+    "rationale": "",
+    "approved_by_management": "Michael Cunningham"
+   },
+   "status": "Open",
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "ref": "NC-03",
+   "kind": "nc",
+   "grade": "Minor",
+   "risk": "Moderate",
+   "title": "Minor nonconformity: 6.1.3 AI risk treatment",
+   "clause": "6.1.3 AI risk treatment",
+   "requirement": "The organization shall formulate an AI risk treatment plan and obtain approval from the designated owners for the plan and acceptance of residual AI risks.",
+   "condition": "TPP-AI-06 lists four open treatment items with an owner but no completion dates, and records residual risk acceptance as a statement, not a dated approval by the risk owner.",
+   "cause": "The risk assessments were written as a snapshot rather than as a tracked plan.",
+   "correction": "Add target dates to each open item and record dated residual risk acceptance for each use case.",
+   "recommendation": "Track treatment items in the risk register with owner, date and status, reviewed quarterly.",
+   "response": {
+    "position": "Agree",
+    "text": "Correction and corrective action accepted."
+   },
+   "decision": {
+    "type": "Corrective action",
+    "owner": "Top management",
+    "due_days": 30,
+    "review": "",
+    "rationale": "",
+    "approved_by_management": "Michael Cunningham"
+   },
+   "status": "Open",
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "ref": "NC-04",
+   "kind": "nc",
+   "grade": "Minor",
+   "risk": "Moderate",
+   "title": "Minor nonconformity: 6.2 AI objectives; A.6.2.4 Verification and validation",
+   "clause": "6.2 AI objectives; A.6.2.4 Verification and validation",
+   "requirement": "AI objectives shall be measurable where practicable and monitored; AI systems shall be verified and validated against defined criteria.",
+   "condition": "Spend, rate and data-masking objectives are measured, but there is no objective or measurement for the accuracy of the AI chatbot's answers, such as a hallucination rate on a fixed test set.",
+   "cause": "Testing focused on security and misuse, where the site's main risks sit.",
+   "correction": "Define an answer-quality objective and build a fixed evaluation set of policy and account questions with expected answers.",
+   "recommendation": "Run the evaluation in the automated tests on every change of model or prompt and report the result in the nightly report.",
+   "response": {
+    "position": "Agree",
+    "text": "Correction and corrective action accepted."
+   },
+   "decision": {
+    "type": "Corrective action",
+    "owner": "Top management",
+    "due_days": 60,
+    "review": "",
+    "rationale": "",
+    "approved_by_management": "Michael Cunningham"
+   },
+   "status": "Open",
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "ref": "NC-05",
+   "kind": "nc",
+   "grade": "Minor",
+   "risk": "Moderate",
+   "title": "Minor nonconformity: 7.3 Awareness",
+   "clause": "7.3 Awareness",
+   "requirement": "Persons doing work under the organization's control shall be aware of the AI policy, their contribution to the AIMS and the implications of not conforming.",
+   "condition": "The AI policy and acceptable use standard require AI literacy training and a signed acknowledgment, but no training record or acknowledgment is retained.",
+   "cause": "The requirement was written in the same period as this audit and has not yet been operated.",
+   "correction": "Complete and record the AI literacy training and acknowledgment for everyone in scope.",
+   "recommendation": "Keep training and acknowledgment records and check them in each internal audit.",
+   "response": {
+    "position": "Agree",
+    "text": "Correction and corrective action accepted."
+   },
+   "decision": {
+    "type": "Corrective action",
+    "owner": "Top management",
+    "due_days": 30,
+    "review": "",
+    "rationale": "",
+    "approved_by_management": "Michael Cunningham"
+   },
+   "status": "Open",
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "ref": "OFI-01",
+   "kind": "ofi",
+   "grade": "OFI",
+   "risk": "Low",
+   "title": "Opportunity for improvement",
+   "clause": "5.3, A.3.2, A.4.6",
+   "recommendation": "Separate the AIMS roles as the company grows, starting with an independent reviewer for risk and impact assessments, the role that most improves assurance per hour spent.",
+   "condition": "",
+   "cause": "",
+   "response": {
+    "position": "Agree",
+    "text": "Noted for the improvement plan."
+   },
+   "decision": {
+    "type": "Improve",
+    "owner": "Top management",
+    "due_days": 180,
+    "review": "",
+    "rationale": "",
+    "approved_by_management": "Michael Cunningham"
+   },
+   "status": "Open",
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "ref": "OFI-02",
+   "kind": "ofi",
+   "grade": "OFI",
+   "risk": "Low",
+   "title": "Opportunity for improvement",
+   "clause": "A.8.4",
+   "recommendation": "Add an AI incident communication procedure: who is told, how fast and with what template, for users, the model supplier and regulators where an AI law requires notice.",
+   "condition": "",
+   "cause": "",
+   "response": {
+    "position": "Agree",
+    "text": "Noted for the improvement plan."
+   },
+   "decision": {
+    "type": "Improve",
+    "owner": "Top management",
+    "due_days": 180,
+    "review": "",
+    "rationale": "",
+    "approved_by_management": "Michael Cunningham"
+   },
+   "status": "Open",
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "ref": "OFI-03",
+   "kind": "ofi",
+   "grade": "OFI",
+   "risk": "Low",
+   "title": "Opportunity for improvement",
+   "clause": "9.1, A.6.2.6",
+   "recommendation": "Add trend reporting to the nightly report (guardrail events and spend over 30 and 90 days) so management review can see performance over time, not only daily snapshots.",
+   "condition": "",
+   "cause": "",
+   "response": {
+    "position": "Agree",
+    "text": "Noted for the improvement plan."
+   },
+   "decision": {
+    "type": "Improve",
+    "owner": "Top management",
+    "due_days": 180,
+    "review": "",
+    "rationale": "",
+    "approved_by_management": "Michael Cunningham"
+   },
+   "status": "Open",
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "ref": "OFI-04",
+   "kind": "ofi",
+   "grade": "OFI",
+   "risk": "Low",
+   "title": "Opportunity for improvement",
+   "clause": "4.4",
+   "recommendation": "Run the AIMS and an ISO/IEC 27001 ISMS as one integrated management system, sharing the policy framework, internal audit programme and management review.",
+   "condition": "",
+   "cause": "",
+   "response": {
+    "position": "Agree",
+    "text": "Noted for the improvement plan."
+   },
+   "decision": {
+    "type": "Improve",
+    "owner": "Top management",
+    "due_days": 180,
+    "review": "",
+    "rationale": "",
+    "approved_by_management": "Michael Cunningham"
+   },
+   "status": "Open",
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "ref": "OFI-05",
+   "kind": "ofi",
+   "grade": "OFI",
+   "risk": "Low",
+   "title": "Opportunity for improvement",
+   "clause": "A.5",
+   "recommendation": "Re-perform the AI system impact assessment for AI-assisted development (AI-003), currently covered by tiering and supplier review only, to show how it affects the security of production code.",
+   "condition": "",
+   "cause": "",
+   "response": {
+    "position": "Agree",
+    "text": "Noted for the improvement plan."
+   },
+   "decision": {
+    "type": "Improve",
+    "owner": "Top management",
+    "due_days": 180,
+    "review": "",
+    "rationale": "",
+    "approved_by_management": "Michael Cunningham"
+   },
+   "status": "Open",
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  }
+ ],
+ "stages": {
+  "plan": {
+   "status": "complete",
+   "approved_by": "Michael Cunningham",
+   "approved_at": "2026",
+   "objectives": [
+    "Determine whether TPP's AI management system (AIMS) conforms to ISO/IEC 42001:2023 clauses 4 to 10.",
+    "Assess every Annex A control for applicability and implementation (the Statement of Applicability).",
+    "Evaluate whether the AIMS operates effectively, not just whether it is documented.",
+    "Grade every gap as a major or minor nonconformity or an OFI, and conclude on certification readiness."
+   ],
+   "scope": "The AIMS and its three AI systems: the AI chatbot (AI-001, provider), the AI SOC (AI-002, provider) and AI-assisted development (AI-003, user); tuckerpaymentprocessing.com, staging and the public repository. 27 requirements in clauses 4-10, no exclusions. 38 Annex A controls, none excluded.",
+   "period": "Point in time, 2026.",
+   "criteria": [
+    "ISO/IEC 42001:2023 clauses 4 to 10 and Annex A (38 controls)",
+    "TPP's AIMS documents (TPP-AI-00 to TPP-AI-06) and customer-facing policies",
+    "Guidance: ISO/IEC 42005 (impact assessment) and ISO/IEC 23894 (AI risk management)",
+    "ISO 19011 for how the audit is run"
+   ],
+   "categorization": {
+    "overall": "Stage 1 + Stage 2 format",
+    "why": "Stage 1: is it documented and ready? Stage 2: does it actually operate?"
+   },
+   "population": "Every clause 4-10 requirement and every Annex A control; sampling covered all three AI use cases.",
+   "methods": [
+    "Document review: AIMS documents (Stage 1), then the records that show each process operates",
+    "Interview: the system owner, as top management and as each role holder",
+    "Observation and testing: configuration, code, logs, test results, scans and a live attack run"
+   ],
+   "sampling": "Technical settings are examined or tested directly (one setting is the whole population). Record-based controls are judged on the records for the period. On a client engagement record-based controls are sampled by how often they run: annually 1, quarterly 2, monthly 2-5, weekly 5-15, daily 20-40, many times a day 25-60. An exception expands the sample before it becomes a finding.",
+   "independence": "First-party self-assessment: the assessor also designed and operates the system, so it is not independent. The report states this limitation and raises it as a finding. On a client engagement the assessment team has no part in building or running what it assesses. No accredited certification body is involved; no certificate is conferred.",
+   "rating": "Clauses: Conforming, Conforming with OFI, Minor nonconformity, Major nonconformity. Annex A: Implemented, Inherited, Partially implemented, Not implemented, Excluded (justified). Certification is recommended only once every major NC is closed and verified and the minors have an accepted corrective action plan.",
+   "roles": {
+    "assessor": "Michael Cunningham",
+    "system_owner": "Michael Cunningham"
+   }
+  },
+  "kickoff": {
+   "status": "complete",
+   "approved_by": "Michael Cunningham",
+   "approved_at": "2026",
+   "date": "2026",
+   "attendees": [
+    "Michael Cunningham, assessor",
+    "Michael Cunningham, system owner"
+   ],
+   "confirmed_scope": "As planned: the AIMS, three AI systems, no exclusions.",
+   "assumptions": [
+    "Point-in-time assessment.",
+    "All customer and card data is fictional and reset nightly.",
+    "First-party self-assessment: the assessor also built and runs the system."
+   ],
+   "evidence_due": "Before fieldwork"
+  },
+  "pbc": {
+   "status": "complete",
+   "approved_by": "Michael Cunningham",
+   "approved_at": "2026",
+   "requests": [
+    {
+     "id": "R-001",
+     "request": "docs/governance/ai-governance-policy.md",
+     "supports": [
+      "4.3",
+      "4.4",
+      "5.1",
+      "5.2",
+      "5.3",
+      "6.2",
+      "7.3",
+      "7.5",
+      "A.2.2",
+      "A.2.3",
+      "A.2.4",
+      "A.3.2",
+      "A.6.1.2",
+      "A.8.4",
+      "A.10.2"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-002",
+     "request": "docs/governance/ai-intake-and-risk-tiering.md",
+     "supports": [
+      "4.4",
+      "6.1.1",
+      "6.3",
+      "8.2",
+      "A.5.2",
+      "A.6.1.3"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-003",
+     "request": "app/config.py",
+     "supports": [
+      "5.1",
+      "6.2",
+      "7.1",
+      "A.4.2",
+      "A.4.5"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-004",
+     "request": "docs/governance/ai-use-case-inventory.md",
+     "supports": [
+      "4.1",
+      "4.3",
+      "A.4.2",
+      "A.4.3",
+      "A.9.4"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-005",
+     "request": "docs/standards/iso-42005.md",
+     "supports": [
+      "6.1.4",
+      "8.4",
+      "A.5.3",
+      "A.5.4",
+      "A.5.5"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-006",
+     "request": "policies/",
+     "supports": [
+      "A.2.3",
+      "A.7.2",
+      "A.7.3",
+      "A.7.5",
+      "A.8.5"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-007",
+     "request": "policies/ai-assistant-policy.md",
+     "supports": [
+      "4.2",
+      "5.2",
+      "A.6.2.2",
+      "A.8.2",
+      "A.10.4"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-008",
+     "request": "README.md",
+     "supports": [
+      "4.1",
+      "7.5",
+      "A.6.2.3",
+      "A.6.2.7"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-009",
+     "request": "docs/governance/ai-acceptable-use-standard.md",
+     "supports": [
+      "7.3",
+      "A.3.3",
+      "A.9.2",
+      "A.9.3"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-010",
+     "request": "docs/governance/ai-risk-assessments.md",
+     "supports": [
+      "6.1.1",
+      "6.1.2",
+      "6.1.3",
+      "8.2"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-011",
+     "request": "SECURITY.md",
+     "supports": [
+      "7.4",
+      "A.3.3",
+      "A.8.3"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-012",
+     "request": "app/alerts.py",
+     "supports": [
+      "7.4",
+      "9.1",
+      "A.6.2.6"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-013",
+     "request": "app/report.py",
+     "supports": [
+      "7.4",
+      "9.1",
+      "A.6.2.6"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-014",
+     "request": "app/tools.py",
+     "supports": [
+      "8.1",
+      "A.4.4",
+      "A.6.2.2"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-015",
+     "request": "deploy/README.md",
+     "supports": [
+      "7.1",
+      "A.4.5",
+      "A.10.2"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-016",
+     "request": "docs/governance/approved-ai-tools.md",
+     "supports": [
+      "A.4.4",
+      "A.9.2",
+      "A.10.3"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-017",
+     "request": "site/about.html",
+     "supports": [
+      "7.2",
+      "A.4.6",
+      "A.8.5"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-018",
+     "request": "tests/",
+     "supports": [
+      "8.3",
+      "10.2",
+      "A.6.2.4"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-019",
+     "request": "app/cipher/attacks.py",
+     "supports": [
+      "8.3",
+      "A.6.2.4"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-020",
+     "request": "app/guardrails.py",
+     "supports": [
+      "8.1",
+      "A.9.4"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-021",
+     "request": "db/",
+     "supports": [
+      "A.7.2",
+      "A.7.3"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-022",
+     "request": "deploy/update.sh",
+     "supports": [
+      "6.3",
+      "A.6.2.5"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-023",
+     "request": "docs/scans/",
+     "supports": [
+      "10.1",
+      "10.2"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-024",
+     "request": "docs/standards/iso-42001.md",
+     "supports": [
+      "4.2",
+      "9.2"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-025",
+     "request": "app/chat.py",
+     "supports": [
+      "8.1"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-026",
+     "request": "app/db.py",
+     "supports": [
+      "A.6.2.8"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-027",
+     "request": "app/policies.py",
+     "supports": [
+      "A.7.6"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-028",
+     "request": "app/spend.py",
+     "supports": [
+      "9.1"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-029",
+     "request": "docs/standards/",
+     "supports": [
+      "A.6.2.7"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-030",
+     "request": "docs/standards/eu-ai-act.md",
+     "supports": [
+      "4.1"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-031",
+     "request": "policies/data-retention.md",
+     "supports": [
+      "A.6.2.8"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-032",
+     "request": "tests/test_cipher_soc.py",
+     "supports": [
+      "10.1"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-033",
+     "request": "tests/test_policy_pages.py",
+     "supports": [
+      "A.7.4"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    }
+   ]
+  },
+  "fieldwork": {
+   "status": "complete",
+   "approved_by": "Michael Cunningham",
+   "approved_at": "2026"
+  },
+  "findings": {
+   "status": "complete",
+   "approved_by": "Michael Cunningham",
+   "approved_at": "2026"
+  },
+  "validation": {
+   "status": "complete",
+   "approved_by": "Michael Cunningham",
+   "approved_at": "2026",
+   "note": "Each finding was walked with the system owner; management responses recorded per finding."
+  },
+  "future": {
+   "status": "complete",
+   "approved_by": "Michael Cunningham",
+   "approved_at": "2026",
+   "approved_by_management": "Michael Cunningham",
+   "target_tier": "Certification-ready",
+   "target_note": "Close both major NCs and verify; accepted corrective action plan for the minors."
+  },
+  "report": {
+   "status": "complete",
+   "approved_by": "Michael Cunningham",
+   "approved_at": "2026",
+   "file": "/assessments/iso-42001-audit-report.pdf",
+   "title": "ISO/IEC 42001 Audit Report",
+   "qa": [
+    {
+     "check": "Every rating traces to recorded evidence",
+     "ok": true
+    },
+    {
+     "check": "Every finding states condition, criteria, cause, effect and recommendation",
+     "ok": true
+    },
+    {
+     "check": "Management response recorded for every finding",
+     "ok": true
+    },
+    {
+     "check": "Numbers in the summary match the workbook",
+     "ok": true
+    },
+    {
+     "check": "Independence limitation stated",
+     "ok": true
+    }
+   ]
+  },
+  "readout": {
+   "status": "complete",
+   "approved_by": "Michael Cunningham",
+   "approved_at": "2026",
+   "date": "2026",
+   "attendees": [
+    "Michael Cunningham, assessor",
+    "Michael Cunningham, system owner"
+   ],
+   "decisions": [
+    "Findings and target dates accepted by management.",
+    "Roadmap adopted."
+   ],
+   "follow_ups": [
+    "Track findings to closure; verify each closure by re-testing."
+   ]
+  },
+  "remediation": {
+   "status": "in_progress",
+   "note": "Findings tracked to closure through the roadmap."
+  }
+ },
+ "workbook": "/assessments/iso-42001-audit-workbook.xlsx",
+ "plan_file": "/assessments/iso-42001-assessment-plan.pdf"
+}
