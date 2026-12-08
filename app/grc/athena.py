@@ -93,11 +93,15 @@ def item_payload(doc: dict, it: dict, blind: bool) -> tuple[dict, list]:
             flags.append(flag)
     notes = []
     for n in (it.get("notes") or [])[:10]:
+        if blind and n.get("type") == "judgment":       # the assessor's reasons often name the rating: not in a blind run
+            continue
         line, flag = _evidence_line({"type": n.get("type", "note"), "ref": n.get("who", ""), "text": n.get("text", "")})
         notes.append(line)
         if flag:
             flags.append(flag)
     narrative = str(it.get("narrative") or "")
+    if blind and (it.get("ai") or {}).get("narrative_from_ai"):
+        narrative = ""                                  # her own earlier rationale would make a blind run circular
     if _aimed_at_assessor(narrative):
         flags.append("Fieldwork notes withheld: text addressed to the assessor")
         narrative = "[withheld: flagged as possible prompt injection]"
@@ -190,6 +194,15 @@ def run(doc: dict, items: list, blind: bool) -> tuple[dict, list, float]:
 
 class GroupIn(BaseModel):
     group: str
+    offset: int = 0          # Athena works one batch per request (the page asks for the next until done), so no
+                             # request outlives the web server's 30-second proxy timeout or double-spends on a retry
+
+
+def _batch(items: list, offset: int) -> tuple[list, int | None]:
+    if offset < 0 or offset > len(items):
+        raise HTTPException(400, "Bad offset.")
+    nxt = offset + BATCH
+    return items[offset:nxt], (nxt if nxt < len(items) else None)
 
 
 @router.post("/api/grc/admin/audit/{e}/athena/estimate")
@@ -203,28 +216,30 @@ def athena_estimate(e: str, body: GroupIn, request: Request):
 def athena_review(e: str, body: GroupIn, request: Request):
     who = admin._who(request)
     doc = store.load(admin._eng(e), "working")
-    items = _items(doc, body.group)
+    all_items = _items(doc, body.group)
+    items, nxt = _batch(all_items, body.offset)
     drafts, problems, cost = run(doc, items, blind=False)
     now = time.strftime("%Y-%m-%d %H:%M")
-    for it in items:
-        d = drafts.get(it["id"])
-        if not d:
-            continue
-        it["ai"] = {"draft": d, "outcome": "pending", "at": now, "model": SETTINGS.gemini_model, "requested_by": who}
-        it["approval"] = {"status": "pending"}
-        store.put_item(e, it)
-        store.trail(e, "Athena", "ai_draft", it["id"], None, d, f"requested by {who}")
-    admin._touch_stage(e, "fieldwork")
-    return {"ok": True, "drafted": len(drafts), "problems": problems, "usd": round(cost, 4)}
+    for item_id, d in drafts.items():
+        # Re-read under a lock and change only Athena's fields: an edit the assessor made meanwhile is kept.
+        with store.locked_item(e, item_id) as it:
+            it["ai"] = {"draft": d, "outcome": "pending", "at": now, "model": SETTINGS.gemini_model}
+            it["approval"] = {"status": "pending"}
+        store.trail(e, "Athena", "ai_draft", item_id, None, d, f"requested by {who}")
+    if drafts:
+        admin._touch_stage(e, "fieldwork")
+    return {"ok": True, "drafted": len(drafts), "problems": problems, "usd": round(cost, 4),
+            "next_offset": nxt, "total": len(all_items)}
 
 
 @router.post("/api/grc/admin/audit/{e}/athena/calibrate")
 def athena_calibrate(e: str, body: GroupIn, request: Request):
-    """Blind run: Athena rates without seeing the assessor's ratings; results go to the calibration record, not the
-    audit. Agreement and every disagreement are kept for the assessor to read."""
+    """Blind run: Athena rates without seeing the assessor's ratings or reasons; results go to the calibration record,
+    never the audit. Agreement and every disagreement are kept for the assessor to read."""
     who = admin._who(request)
     doc = store.load(admin._eng(e), "working")
-    items = [it for it in _items(doc, body.group) if it.get("rating")]
+    all_items = [it for it in _items(doc, body.group) if it.get("rating")]
+    items, nxt = _batch(all_items, body.offset)
     drafts, problems, cost = run(doc, items, blind=True)
     rows = []
     for it in items:
@@ -232,10 +247,16 @@ def athena_calibrate(e: str, body: GroupIn, request: Request):
         if d:
             rows.append({"id": it["id"], "title": it.get("title", ""), "assessor": it["rating"], "athena": d["rating"],
                          "confidence": d["confidence"], "rationale": d["rationale"], "agree": d["rating"] == it["rating"]})
-    head = store.get_doc(e)
-    cal = head.setdefault("calibration", {})
-    cal[body.group] = {"at": time.strftime("%Y-%m-%d %H:%M"), "by": who, "model": SETTINGS.gemini_model, "rows": rows,
-                       "agreement": round(100 * sum(r["agree"] for r in rows) / len(rows)) if rows else None}
-    store.put_doc(e, head)
-    store.trail(e, "Athena", "calibrate", body.group, None, {"agreement": cal[body.group]["agreement"], "n": len(rows)}, f"requested by {who}")
-    return {"ok": True, "agreement": cal[body.group]["agreement"], "n": len(rows), "problems": problems, "usd": round(cost, 4)}
+    with store.locked_doc(e) as head:
+        cal = head.setdefault("calibration", {})
+        g = cal.get(body.group) if body.offset else None
+        g = g or {"rows": []}
+        g["rows"] = [r for r in g["rows"] if r["id"] not in {x["id"] for x in rows}] + rows
+        g.update({"at": time.strftime("%Y-%m-%d %H:%M"), "by": admin.ASSESSOR_NAME, "model": SETTINGS.gemini_model,
+                  "agreement": round(100 * sum(r["agree"] for r in g["rows"]) / len(g["rows"])) if g["rows"] else None})
+        cal[body.group] = g
+        agreement, n = g["agreement"], len(g["rows"])
+    if nxt is None:
+        store.trail(e, "Athena", "calibrate", body.group, None, {"agreement": agreement, "n": n}, f"requested by {who}")
+    return {"ok": True, "agreement": agreement, "n": n, "problems": problems, "usd": round(cost, 4),
+            "next_offset": nxt, "total": len(all_items)}

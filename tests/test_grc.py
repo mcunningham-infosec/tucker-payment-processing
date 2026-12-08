@@ -104,7 +104,7 @@ def test_rating_change_needs_basis_and_is_trailed(client, owner):
 
 
 def test_evidence_links_must_be_https(client, owner):
-    r = client.post("/api/grc/admin/audit/csf/item/AC-2", json={"evidence": [{"type": "link", "ref": "javascript:alert(1)"}]}, headers=ORIGIN)
+    r = client.post("/api/grc/admin/audit/csf/item/AC-2", json={"add_evidence": {"type": "link", "ref": "javascript:alert(1)"}}, headers=ORIGIN)
     assert r.status_code == 400
 
 
@@ -113,7 +113,7 @@ def test_risk_decisions(client, owner):
     assert bad.status_code == 400 and "rationale" in bad.json()["detail"]
     ok = client.post("/api/grc/admin/audit/csf/finding/F-02", json={"fields": {"decision": {
         "type": "Accept", "rationale": "Demo system, owner on call.", "review": "Quarterly", "signoff": True}}}, headers=ORIGIN)
-    assert ok.status_code == 200 and ok.json()["finding"]["decision"]["approved_by_management"] == OWNER
+    assert ok.status_code == 200 and "management" in ok.json()["finding"]["decision"]["approved_by_management"]
     nc = client.post("/api/grc/admin/audit/iso42001/finding/NC-01", json={"fields": {"decision": {
         "type": "Accept", "rationale": "x" * 10, "review": "Yearly"}}}, headers=ORIGIN)
     assert nc.status_code == 400 and "10.2" in nc.json()["detail"]
@@ -148,8 +148,11 @@ def test_athena_drafts_stay_pending_until_decided(client, owner, monkeypatch):
     batches = [answers[k:k + athena.BATCH] for k in range(0, len(answers), athena.BATCH)]
     fake = FakeLLM([ModelTurn(text=json.dumps({"items": b}), tokens_in=1000, tokens_out=500) for b in batches])
     monkeypatch.setattr(athena, "_llm", {"client": fake})
-    r = client.post("/api/grc/admin/audit/airmf/athena/review", json={"group": "Govern"}, headers=ORIGIN).json()
-    assert r["drafted"] == len(group) - 1 and any("off-scale" in p for p in r["problems"]), r
+    drafted, problems, offset = 0, [], 0
+    while offset is not None:                                               # one batch per request, like the page
+        r = client.post("/api/grc/admin/audit/airmf/athena/review", json={"group": "Govern", "offset": offset}, headers=ORIGIN).json()
+        drafted, problems, offset = drafted + r["drafted"], problems + r["problems"], r["next_offset"]
+    assert drafted == len(group) - 1 and any("off-scale" in p for p in problems)
     w = store.load("airmf", "working")
     assert model.open_items(w)["drafts"] == len(group) - 1
     sent = fake.seen[0][0]["text"]
@@ -223,3 +226,41 @@ def test_grc_chat_end_to_end_uses_the_record():
     labels = [e["label"] for e in r["events"]]
     assert any("Page context checked" in x for x in labels) and any("published audit record" in x for x in labels)
     assert any("Audit-record check" in x for x in labels) and "AC-5" in r["reply"]
+
+
+def test_review_findings_fixed(client, owner):
+    """Regressions from the code review."""
+    # an ISO 42001 OFI can't be turned into a risk-accepted major NC in one request, or later
+    ofi = client.post("/api/grc/admin/audit/iso42001/finding", json={"fields": {"grade": "OFI", "title": "Try it"}}, headers=ORIGIN).json()["finding"]
+    assert ofi["ref"].startswith("OFI-")
+    r = client.post(f"/api/grc/admin/audit/iso42001/finding/{ofi['ref']}", json={"fields": {"grade": "Major", "decision": {
+        "type": "Accept", "rationale": "x" * 10, "review": "Yearly", "signoff": True}}}, headers=ORIGIN)
+    assert r.status_code == 400
+    client.post(f"/api/grc/admin/audit/iso42001/finding/{ofi['ref']}", json={"fields": {"decision": {
+        "type": "Accept", "rationale": "x" * 10, "review": "Yearly"}}}, headers=ORIGIN)
+    assert client.post(f"/api/grc/admin/audit/iso42001/finding/{ofi['ref']}", json={"fields": {"grade": "Major"}}, headers=ORIGIN).status_code == 400
+    # publish refuses open work even when every stage is marked complete
+    assert client.post("/api/grc/admin/audit/iso42001/publish", json={"confirm": "publish"}, headers=ORIGIN).status_code == 409
+    # bad input is a 4xx, never a 500
+    assert client.post("/api/grc/admin/audit/csf/item/NOPE/decide", json={"action": "approve"}, headers=ORIGIN).status_code == 404
+    assert client.post("/api/grc/admin/audit/csf/finding/F-02", json={"fields": {"decision": {"type": "Mitigate", "due_days": "soon"}}}, headers=ORIGIN).status_code == 400
+    # the owner's sign-in email never lands in the audit record
+    client.post("/api/grc/admin/audit/csf/item/AC-2", json={"rating": "Partially satisfied", "basis": "Stale account found."}, headers=ORIGIN)
+    assert OWNER not in json.dumps(store.load("csf", "working"))
+    # applicability changes need a basis too
+    assert client.post("/api/grc/admin/audit/csf/item/AC-3", json={"applicable": False}, headers=ORIGIN).status_code == 400
+
+
+def test_citation_check_handles_enhancements():
+    text, bad, ok = chat.check_grc_citations("(GRC Platform, NIST CSF 2.0 audit, AC-2(1)) and (GRC Platform, NIST CSF 2.0 audit, ZZ-99(9))")
+    assert ok == 1 and bad == ["ZZ-99(9)"]
+    text, bad, ok = chat.check_grc_citations("(GRC Platform, NIST AI RMF audit, AC-5)")      # AC-5 isn't an AI RMF id
+    assert bad == ["AC-5"]
+
+
+def test_blind_calibration_hides_the_assessors_reasons():
+    doc = store.seed("csf")
+    it = dict(doc["items"][1])
+    it["notes"] = [{"type": "judgment", "text": "Rated Partially satisfied because of a stale account."}]
+    payload, _ = athena.item_payload(doc, it, blind=True)
+    assert "stale account" not in json.dumps(payload)

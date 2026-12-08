@@ -100,7 +100,8 @@
 .grc-step.on { border-color:var(--athena); background:var(--grc-soft); font-weight:700; }
 .grc-step-t { line-height:1.15; }
 .grc-adminbar { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-top:10px; padding:8px 10px; border-radius:12px; background:#fff8e6; border:1px dashed #e0a400; }
-.grc-pager { display:flex; justify-content:space-between; gap:10px; margin:4px 0 8px; }
+.grc-pager { display:flex; justify-content:space-between; align-items:center; gap:10px; margin:4px 0 8px; }
+.grc-pager .cta, .grc-pager .ghost { margin:0; }
 
 /* Dashboard */
 .grc-dash { display:flex; flex-direction:column; gap:18px; }

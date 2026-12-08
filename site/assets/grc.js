@@ -91,6 +91,7 @@
       headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify(body || {}) })
       .then(function (r) {
         return r.json().catch(function () { return {}; }).then(function (j) {
+          if (r.status === 413) throw new Error("That's too much text in one save. Shorten it and try again.");
           if (!r.ok) throw new Error(j.detail || ("Save failed (" + r.status + ")"));
           return j;
         });
@@ -140,7 +141,7 @@
     rows.forEach(function (r) {
       var f = field(r[0], c[r[1]]);
       if (f && ADMIN) f.appendChild(editButton(r[0], c[r[1]], function (val) {
-        return post("/client", { field: r[1], value: val }).then(function () { msg("Saved."); init(); });
+        return post("/client", { field: r[1], value: val }).then(function () { return init().then(function () { msg("Saved."); }); });
       }));
       if (f) grid.appendChild(f);
     });
@@ -206,8 +207,8 @@
     function act(what, label, warn) {
       return h("button", { type: "button", class: "ghost", text: label, onclick: function () {
         var typed = window.prompt(warn + '\n\nType "' + what + '" to confirm.');
-        if (typed !== what) return;
-        post("/audit/" + auditId + "/" + what, { confirm: what }).then(function () { msg("Done: " + label + "."); reloadAudit(); })
+        if (typed !== what) { if (typed !== null) msg('Cancelled: type "' + what + '" exactly to confirm.', true); return; }
+        post("/audit/" + auditId + "/" + what, { confirm: what }).then(function () { return reloadAudit().then(function () { msg("Done: " + label + "."); }); })
           .catch(function (e) { msg(e.message, true); });
       } });
     }
@@ -232,7 +233,7 @@
       adminBar(), stepper()]));
     var view = { overview: viewOverview, plan: viewPlan, kickoff: viewKickoff, pbc: viewPbc, fieldwork: viewFieldwork,
       findings: viewFindings, validation: viewValidation, future: viewFuture, report: viewReport, readout: viewReadout,
-      remediation: viewRemediation, outputs: viewOutputs, disclosure: viewDisclosure, trail: viewTrail }[cur.split(":")[0]] || viewOverview;
+      remediation: viewRemediation, outputs: viewOutputs, disclosure: viewDisclosure, trail: ADMIN ? viewTrail : null }[cur.split(":")[0]] || viewOverview;
     root.appendChild(view());
     var nextPrev = pager(cur);
     if (nextPrev) root.appendChild(nextPrev);
@@ -261,9 +262,9 @@
     if (ADMIN && sid !== "remediation") card.appendChild(h("div", { class: "grc-stage-actions" }, [
       status !== "complete" ? h("button", { type: "button", class: "cta", text: "Mark " + info.name.toLowerCase() + " complete",
         onclick: function () { post("/audit/" + auditId + "/stage/" + sid, { status: "complete" })
-          .then(function () { msg(info.name + " complete."); reloadAudit(); }).catch(function (e) { msg(e.message, true); }); } }) :
+          .then(function () { return reloadAudit().then(function () { msg(info.name + " complete."); }); }).catch(function (e) { msg(e.message, true); }); } }) :
         h("button", { type: "button", class: "ghost", text: "Reopen",
-          onclick: function () { post("/audit/" + auditId + "/stage/" + sid, { status: "in_progress" }).then(reloadAudit); } })]));
+          onclick: function () { post("/audit/" + auditId + "/stage/" + sid, { status: "in_progress" }).then(reloadAudit).catch(function (e) { msg(e.message, true); }); } })]));
     return card;
   }
 
@@ -271,6 +272,8 @@
   function editButton(label, value, save) {
     return h("button", { type: "button", class: "grc-edit", text: "Edit", "aria-label": "Edit " + label, onclick: function (ev) {
       var holder = ev.target.parentNode;
+      var open = holder.querySelector(".grc-editbox");
+      if (open) { open.querySelector("textarea").focus(); return; }
       var isList = Array.isArray(value);
       var ta = h("textarea", { rows: isList ? Math.max(3, value.length + 1) : 4, class: "grc-ta" });
       ta.value = isList ? value.join("\n") : (value || "");
@@ -290,7 +293,7 @@
       h("div", { class: "grc-v muted-line", text: "Not recorded yet." })]) : null);
     if (f && ADMIN) f.appendChild(editButton(label, value === undefined ? (Array.isArray(value) ? [] : "") : value, function (v) {
       var body = { fields: {} }; body.fields[key] = v;
-      return post("/audit/" + auditId + "/stage/" + sid, body).then(function () { msg("Saved."); reloadAudit(); });
+      return post("/audit/" + auditId + "/stage/" + sid, body).then(function () { return reloadAudit().then(function () { msg("Saved."); }); });
     }));
     return f;
   }
@@ -328,7 +331,7 @@
       tbl.appendChild(tb);
       var fs = Object.keys(s.findings).map(function (k) { return chip(s.findings[k] + " " + k, ratingKind(k)); });
       wrap.appendChild(h("section", { class: "card" }, [h("h2", { text: "Headline results" }),
-        h("p", null, [h("strong", { text: s.overall + "%" }), " overall across " + s.items + " " + plural(s.item_label, s.items)]), tbl,
+        h("p", null, [h("strong", { text: s.overall + "%" }), " overall across " + s.items + " " + plural(s.item_label, s.items)]), h("div", { class: "grc-scroll" }, [tbl]),
         h("p", { class: "grc-chips" }, [h("span", { class: "grc-k", text: "Findings " })].concat(fs))]));
     }
     var dec = keyDecisions();
@@ -385,7 +388,7 @@
     var tb = h("tbody");
     reqs.forEach(function (r) {
       var statusCell = ADMIN ? select(["requested", "received", "accepted", "insufficient", "re-requested"], r.status, function (v) {
-        post("/audit/" + auditId + "/pbc/" + r.id, { status: v }).then(function () { msg("Saved."); reloadAudit(); }).catch(function (e) { msg(e.message, true); });
+        post("/audit/" + auditId + "/pbc/" + r.id, { status: v }).then(function () { return reloadAudit().then(function () { msg("Saved."); }); }).catch(function (e) { msg(e.message, true); });
       }) : chip(r.status, r.status === "accepted" ? "good" : r.status === "insufficient" ? "bad" : "part");
       tb.appendChild(h("tr", null, [h("td", { text: r.id }), h("td", { class: "grc-mono", text: r.request }),
         h("td", { text: r.supports.length + " " + state.audit.item_label + (r.supports.length === 1 ? "" : "s"), title: r.supports.join(", ") }),
@@ -420,20 +423,24 @@
     var groups = a.groups.map(function (g) { return g.name; });
     var ratings = [];
     a.items.forEach(function (it) { if (it.rating && ratings.indexOf(it.rating) < 0) ratings.push(it.rating); });
-    var q = h("input", { type: "search", class: "grc-search", placeholder: "Search id, title, narrative or evidence", value: f.q });
+    var q = h("input", { type: "search", class: "grc-search", placeholder: "Search controls and evidence", value: f.q });
     q.addEventListener("input", function () { f.q = q.value; drawRows(); });
-    var filters = h("div", { class: "grc-filters" }, [
-      select(groups, f.group, function (v) { f.group = v; drawRows(); }, "All " + (a.kind === "csf" ? "families" : a.kind === "airmf" ? "functions" : "clauses and Annex A")),
+    var gsel = select(groups, f.group, function (v) { f.group = v; drawRows(); }, "All " + (a.kind === "csf" ? "families" : a.kind === "airmf" ? "functions" : "clauses and Annex A"));
+    var filters = h("div", { class: "grc-filters" }, [gsel,
       select(ratings, f.rating, function (v) { f.rating = v; drawRows(); }, "Any rating"), q]);
     var gsum = h("div", { class: "grc-groups" });
     a.groups.forEach(function (g) {
-      gsum.appendChild(h("button", { type: "button", class: "grc-group" + (f.group === g.name ? " on" : ""), onclick: function () {
-        f.group = f.group === g.name ? "" : g.name; render(); } }, [h("span", { text: g.code || g.name }),
+      gsum.appendChild(h("button", { type: "button", class: "grc-group" + (f.group === g.name ? " on" : ""), "data-group": g.name, "aria-pressed": f.group === g.name ? "true" : "false", onclick: function () {
+        f.group = f.group === g.name ? "" : g.name; gsel.value = f.group; drawRows(); } }, [h("span", { text: g.code || g.name }),
         h("small", { text: g.score === null ? "n/a" : g.score + "%" })]));
     });
     var tb = h("tbody"), shown = h("p", { class: "muted-line" });
     function drawRows() {
       clear(tb);
+      Array.prototype.forEach.call(gsum.children, function (b) {
+        var on = b.getAttribute("data-group") === f.group;
+        b.className = "grc-group" + (on ? " on" : ""); b.setAttribute("aria-pressed", on ? "true" : "false");
+      });
       var n = 0, qq = (f.q || "").toLowerCase();
       a.items.forEach(function (it) {
         if (f.group && (it.group_name || it.group) !== f.group) return;
@@ -441,8 +448,10 @@
         if (qq && JSON.stringify([it.id, it.title, it.narrative, it.evidence]).toLowerCase().indexOf(qq) < 0) return;
         n++;
         var pending = it.ai && it.ai.draft && (!it.ai.outcome || it.ai.outcome === "pending");
-        tb.appendChild(h("tr", { class: "grc-click" + (state.item === it.id ? " on" : ""), tabindex: "0", onclick: function () { openItem(it.id); },
-          onkeydown: function (e) { if (e.key === "Enter") openItem(it.id); } }, [
+        tb.appendChild(h("tr", { class: "grc-click" + (state.item === it.id ? " on" : ""), tabindex: "0", role: "button", "data-id": it.id,
+          "aria-label": it.id + " " + it.title + ", " + (it.rating || "not rated") + ". Open details.",
+          onclick: function () { openItem(it.id); },
+          onkeydown: function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openItem(it.id); } } }, [
           h("td", { class: "grc-mono", text: it.id }), h("td", { text: it.title }),
           h("td", null, [it.rating ? chip(it.rating, ratingKind(it.applicable === false ? "not applicable" : it.rating)) : chip("not rated", "none"),
             pending ? chip("Athena draft", "ai") : null]),
@@ -464,6 +473,7 @@
 
   function openItem(id) {
     state.item = id;
+    Array.prototype.forEach.call(document.querySelectorAll("tr.grc-click"), function (r) { r.classList.toggle("on", r.getAttribute("data-id") === id); });
     var d = document.getElementById("grc-detail");
     if (d) { drawDetail(d); d.scrollIntoView({ behavior: "smooth", block: "start" }); }
     setContext();
@@ -482,17 +492,18 @@
     card.appendChild(h("p", { class: "muted-line", text: meta }));
     if (ADMIN) {
       var basis = h("input", { type: "text", class: "grc-input", maxlength: "1000", placeholder: "Basis for judgment (required to change a rating)" });
-      var rs = select(Object.keys(scaleFor(it) || {}), it.rating, function () {}, "Not rated");
+      var rs = select(scaleFor(it) || [], it.rating, function () {}, "Not rated");
       var app = h("input", { type: "checkbox" }); app.checked = it.applicable !== false;
       var nar = h("textarea", { class: "grc-ta", rows: "4" }); nar.value = it.narrative || "";
       card.appendChild(h("div", { class: "grc-edit-grid" }, [h("label", null, ["Rating ", rs]), h("label", null, [app, " Applicable"]), basis]));
       card.appendChild(h("label", { class: "grc-k", text: it.section === "annex_a" ? "Justification / narrative" : "Assessment narrative" }));
       card.appendChild(nar);
       card.appendChild(h("div", { class: "grc-row" }, [h("button", { type: "button", class: "cta", text: "Save", onclick: function () {
-        var body = { narrative: nar.value, applicable: app.checked, basis: basis.value };
+        var body = { narrative: nar.value, basis: basis.value };
+        if (app.checked !== (it.applicable !== false)) body.applicable = app.checked;
         if (rs.value !== (it.rating || "")) body.rating = rs.value;
         if (it.section === "annex_a") body.justification = nar.value;
-        post("/audit/" + auditId + "/item/" + encodeURIComponent(it.id), body).then(function () { msg("Saved " + it.id + "."); reloadAudit(); })
+        post("/audit/" + auditId + "/item/" + encodeURIComponent(it.id), body).then(function () { return reloadAudit().then(function () { msg("Saved " + it.id + "."); }); })
           .catch(function (e) { msg(e.message, true); });
       } })]));
     } else {
@@ -508,8 +519,7 @@
         e.type === "link" && /^https:\/\//.test(e.ref) ? h("a", { href: e.ref, target: "_blank", rel: "noopener noreferrer", text: e.ref }) : h("span", { class: "grc-mono", text: e.ref || "" }),
         e.text ? h("div", { class: "muted-line", text: e.text }) : null,
         ADMIN ? h("button", { type: "button", class: "grc-x", text: "Remove", "aria-label": "Remove evidence", onclick: function () {
-          var rows = it.evidence.slice(); rows.splice(i, 1);
-          post("/audit/" + auditId + "/item/" + encodeURIComponent(it.id), { evidence: rows }).then(reloadAudit).catch(function (er) { msg(er.message, true); });
+          post("/audit/" + auditId + "/item/" + encodeURIComponent(it.id), { remove_evidence: i }).then(reloadAudit).catch(function (er) { msg(er.message, true); });
         } }) : null]));
     });
     if (ADMIN) {
@@ -517,8 +527,8 @@
       var er = h("input", { type: "text", class: "grc-input", maxlength: "300", placeholder: "File, config, report or https:// link" });
       var ex = h("input", { type: "text", class: "grc-input", maxlength: "1500", placeholder: "What it shows (optional)" });
       ev.appendChild(h("div", { class: "grc-add" }, [et, er, ex, h("button", { type: "button", class: "ghost", text: "Add evidence", onclick: function () {
-        var rows = (it.evidence || []).concat([{ type: et.value, ref: er.value, text: ex.value }]);
-        post("/audit/" + auditId + "/item/" + encodeURIComponent(it.id), { evidence: rows }).then(function () { msg("Evidence added."); reloadAudit(); })
+        if (!er.value.trim() && !ex.value.trim()) { msg("Say what the evidence is first.", true); return; }
+        post("/audit/" + auditId + "/item/" + encodeURIComponent(it.id), { add_evidence: { type: et.value, ref: er.value, text: ex.value } }).then(function () { return reloadAudit().then(function () { msg("Evidence added."); }); })
           .catch(function (e) { msg(e.message, true); });
       } })]));
     }
@@ -536,7 +546,7 @@
       var nx = h("input", { type: "text", class: "grc-input", maxlength: "1500", placeholder: "What was said or seen" });
       notes.appendChild(h("div", { class: "grc-add" }, [nt, nw, nx, h("button", { type: "button", class: "ghost", text: "Add", onclick: function () {
         post("/audit/" + auditId + "/item/" + encodeURIComponent(it.id), { add_note: { type: nt.value, who: nw.value, text: nx.value } })
-          .then(function () { msg("Added."); reloadAudit(); }).catch(function (e) { msg(e.message, true); });
+          .then(function () { return reloadAudit().then(function () { msg("Added."); }); }).catch(function (e) { msg(e.message, true); });
       } })]));
       notes.appendChild(h("p", { class: "muted-line", text: "How Athena weighs these: an interview alone is a lead; an interview backed by an observation or an artifact is credible; your own observation is strong evidence the control operated when you saw it." }));
     }
@@ -559,7 +569,7 @@
       !pending && ai.basis ? field("Assessor's reason", ai.basis) : null]);
     if (ADMIN && pending) {
       var basis = h("input", { type: "text", class: "grc-input", maxlength: "1000", placeholder: "Your reason (required to override or reject)" });
-      var rs = select(Object.keys(scaleFor(it) || {}), d.rating, function () {});
+      var rs = select(scaleFor(it) || [], d.rating, function () {});
       box.appendChild(h("div", { class: "grc-row" }, [
         h("button", { type: "button", class: "cta", text: "Approve as is", onclick: function () { decide(it.id, "approve", null, ""); } }),
         rs, h("button", { type: "button", class: "ghost", text: "Edit then approve", onclick: function () { decide(it.id, "edit", rs.value, basis.value); } }),
@@ -570,7 +580,7 @@
   function decide(id, action, rating, basis) {
     var body = { action: action, basis: basis || "" };
     if (rating) body.rating = rating;
-    post("/audit/" + auditId + "/item/" + encodeURIComponent(id) + "/decide", body).then(function () { msg("Decision recorded."); reloadAudit(); })
+    post("/audit/" + auditId + "/item/" + encodeURIComponent(id) + "/decide", body).then(function () { return reloadAudit().then(function () { msg("Decision recorded."); }); })
       .catch(function (e) { msg(e.message, true); });
   }
 
@@ -598,12 +608,26 @@
         } }),
         h("button", { type: "button", class: "ghost", text: "Calibration run (blind)", title: "Athena rates the group without seeing your ratings; results go to the disclosure page, not the audit", onclick: function (ev) {
           if (!gsel.value) return;
-          ev.target.disabled = true; out.textContent = "Athena is rating blind\u2026";
-          post("/audit/" + auditId + "/athena/calibrate", { group: gsel.value }).then(function (r) {
-            msg("Calibration: Athena agreed with you on " + (r.agreement === null ? "-" : r.agreement + "%") + " of " + r.n + ". See #disclosure.");
+          ev.target.disabled = true;
+          loop("calibrate", gsel.value, out, function (tot, last) {
+            msg("Calibration: Athena agreed with you on " + (last.agreement === null ? "-" : last.agreement + "%") + " of " + last.n + ". See the disclosure page.");
             reloadAudit();
-          }).catch(function (e) { msg(e.message, true); ev.target.disabled = false; out.textContent = ""; });
+          }, function () { ev.target.disabled = false; });
         } })]), out]);
+  }
+
+  // Athena works one batch per request; ask for the next until the group is done.
+  function loop(kind, group, out, done, always) {
+    var tot = { drafted: 0, usd: 0, problems: [] };
+    function step(offset) {
+      out.textContent = (kind === "review" ? "Athena is reviewing" : "Athena is rating blind") + "\u2026 " + offset + " done";
+      return post("/audit/" + auditId + "/athena/" + kind, { group: group, offset: offset }).then(function (r) {
+        tot.drafted += r.drafted || 0; tot.usd += r.usd || 0; tot.problems = tot.problems.concat(r.problems || []);
+        if (r.next_offset !== null && r.next_offset !== undefined) return step(r.next_offset);
+        out.textContent = ""; done(tot, r);
+      });
+    }
+    step(0).catch(function (e) { msg(e.message, true); out.textContent = ""; }).then(always);
   }
 
   function findingCard(f, extra) {
@@ -636,9 +660,10 @@
     var basis = h("input", { type: "text", class: "grc-input", placeholder: "Basis for judgment (why this changed)" });
     box.appendChild(h("div", { class: "grc-row" }, [sev, basis, h("button", { type: "button", class: "cta", text: "Save finding", onclick: function () {
       var fields = { basis: basis.value };
-      keys.forEach(function (k) { fields[k] = inputs[k].value; });
-      fields[state.audit.kind === "iso42001" ? "grade" : "risk"] = sev.value;
-      post("/audit/" + auditId + "/finding/" + f.ref, { fields: fields }).then(function () { msg("Saved " + f.ref + "."); reloadAudit(); })
+      keys.forEach(function (k) { if (inputs[k].value !== (f[k] || "")) fields[k] = inputs[k].value; });
+      var sk = state.audit.kind === "iso42001" ? "grade" : "risk";
+      if (sev.value !== f[sk]) fields[sk] = sev.value;
+      post("/audit/" + auditId + "/finding/" + f.ref, { fields: fields }).then(function () { return reloadAudit().then(function () { msg("Saved " + f.ref + "."); }); })
         .catch(function (e) { msg(e.message, true); });
     } }), h("button", { type: "button", class: "ghost", text: "Remove finding", onclick: function () {
       if (basis.value.length < 5) { msg("Say why the finding is removed (basis for judgment).", true); return; }
@@ -662,7 +687,7 @@
     });
     if (ADMIN) kids.push(h("button", { type: "button", class: "ghost", text: "Add a finding", onclick: function () {
       var t = window.prompt("Finding title"); if (!t) return;
-      post("/audit/" + auditId + "/finding", { fields: { title: t } }).then(function () { msg("Finding added."); reloadAudit(); }).catch(function (e) { msg(e.message, true); });
+      post("/audit/" + auditId + "/finding", { fields: { title: t } }).then(function () { return reloadAudit().then(function () { msg("Finding added."); }); }).catch(function (e) { msg(e.message, true); });
     } }));
     return stageCard("findings", kids);
   }
@@ -679,7 +704,7 @@
         var pos = select(["Agree", "Partially agree", "Disagree"], r.position || "Agree", function () {});
         var tx = h("input", { type: "text", class: "grc-input", value: r.text || "", maxlength: "2000", placeholder: "Management's response" });
         row.appendChild(h("div", { class: "grc-row" }, [pos, tx, h("button", { type: "button", class: "ghost", text: "Save", onclick: function () {
-          post("/audit/" + auditId + "/finding/" + f.ref, { fields: { response: { position: pos.value, text: tx.value } } }).then(function () { msg("Saved."); reloadAudit(); })
+          post("/audit/" + auditId + "/finding/" + f.ref, { fields: { response: { position: pos.value, text: tx.value } } }).then(function () { return reloadAudit().then(function () { msg("Saved."); }); })
             .catch(function (e) { msg(e.message, true); });
         } })]));
       }
@@ -696,7 +721,7 @@
     var tb = h("tbody");
     s.functions.forEach(function (f) { tb.appendChild(h("tr", null, [h("td", { text: f.name }), h("td", { text: f.score + "%" }), h("td", { text: f.current }), h("td", { text: f.target })])); });
     kids.push(h("h3", { text: "Current vs target" }));
-    kids.push(h("table", { class: "grc-table" }, [h("thead", null, [h("tr", null, [h("th", { text: "Area" }), h("th", { text: "Score" }), h("th", { text: "Current" }), h("th", { text: "Target" })])]), tb]));
+    kids.push(h("div", { class: "grc-scroll" }, [h("table", { class: "grc-table" }, [h("thead", null, [h("tr", null, [h("th", { text: "Area" }), h("th", { text: "Score" }), h("th", { text: "Current" }), h("th", { text: "Target" })])]), tb])]));
     if (a.profile) {
       var gap = a.profile.filter(function (p) { return p.current !== p.target; }).length;
       kids.push(h("p", { class: "muted-line", text: a.profile.length + " CSF subcategories in the profile; " + gap + " below their target of Achieved. The full current vs target profile is in the outputs." }));
@@ -704,9 +729,9 @@
     kids.push(h("h3", { text: "Prioritized roadmap" }));
     a.roadmap.forEach(function (b) {
       kids.push(h("h4", { text: "Within " + b.within_days + " days" }));
-      kids.push(h("table", { class: "grc-table" }, [h("tbody", null, b.items.map(function (x) {
+      kids.push(h("div", { class: "grc-scroll" }, [h("table", { class: "grc-table" }, [h("tbody", null, b.items.map(function (x) {
         return h("tr", null, [h("td", { class: "grc-mono", text: x.ref }), h("td", null, [chip(x.risk, ratingKind(x.risk))]), h("td", { text: x.action || x.title }), h("td", { text: x.decision })]);
-      }))]));
+      }))])]));
     });
     kids.push(h("h3", { text: "Risk decisions (management)" }));
     a.findings.forEach(function (f) {
@@ -725,8 +750,8 @@
         var so = h("input", { type: "checkbox" }); so.checked = !!d.approved_by_management;
         row.appendChild(h("div", { class: "grc-row wrap" }, [ty, ow, du, rv, ra, h("label", null, [so, " Management sign-off"]),
           h("button", { type: "button", class: "ghost", text: "Save decision", onclick: function () {
-            post("/audit/" + auditId + "/finding/" + f.ref, { fields: { decision: { type: ty.value, owner: ow.value, due_days: +du.value, review: rv.value, rationale: ra.value, signoff: so.checked } } })
-              .then(function () { msg("Saved."); reloadAudit(); }).catch(function (e) { msg(e.message, true); });
+            post("/audit/" + auditId + "/finding/" + f.ref, { fields: { decision: { type: ty.value, owner: ow.value, due_days: Math.max(1, parseInt(du.value, 10) || 90), review: rv.value, rationale: ra.value, signoff: so.checked } } })
+              .then(function () { return reloadAudit().then(function () { msg("Saved."); }); }).catch(function (e) { msg(e.message, true); });
           } })]));
       }
       kids.push(row);
@@ -758,7 +783,7 @@
     a.findings.forEach(function (f) {
       var d = f.decision || {};
       var statusCell = ADMIN ? select(["Open", "In progress", "Closed", "Closed - verified"], f.status || "Open", function (v) {
-        post("/audit/" + auditId + "/finding/" + f.ref, { fields: { status: v } }).then(function () { msg("Saved."); reloadAudit(); }).catch(function (e) { msg(e.message, true); });
+        post("/audit/" + auditId + "/finding/" + f.ref, { fields: { status: v } }).then(function () { return reloadAudit().then(function () { msg("Saved."); }); }).catch(function (e) { msg(e.message, true); });
       }) : chip(f.status || "Open", /Closed/.test(f.status || "") ? "good" : "part");
       tb.appendChild(h("tr", null, [h("td", { class: "grc-mono", text: f.ref }), h("td", { text: f.title }), h("td", { text: d.type || "" }),
         h("td", { text: d.owner || "" }), h("td", { text: (d.due_days || "?") + " days" }), h("td", null, [statusCell])]));
@@ -910,10 +935,11 @@
         T(a.short + (a.kind === "iso42001" ? " Audit Report" : " Assessment Report"), "title"),
         T(a.framework + ". Generated " + new Date().toISOString().slice(0, 10) + " from the approved audit record.", "muted"),
         T("1  Executive summary", "h1"),
-        T((a.stages.report || {}).exec_summary || ("Overall result: " + s.overall + "% across " + s.items + " " + s.item_label + "s. " +
-          Object.keys(s.findings).map(function (k) { return s.findings[k] + " " + k; }).join(", ") + " findings.")),
+        T((a.stages.report || {}).exec_summary || (s.overall === null ? "Not yet scored: no " + plural(s.item_label, 2) + " have been rated." :
+          "Overall result: " + s.overall + "% across " + s.items + " " + plural(s.item_label, s.items) + ". " +
+          (Object.keys(s.findings).length ? Object.keys(s.findings).map(function (k) { return s.findings[k] + " " + k; }).join(", ") + " findings." : "No findings recorded."))),
         { table: { headerRows: 1, widths: ["*", "auto", "*", "*"], body: [["Area", "Score", "Current", "Target"].map(function (x) { return T(x, "th"); })]
-          .concat(s.functions.map(function (f) { return [f.name, f.score + "%", f.current, f.target]; })) }, layout: "lightHorizontalLines", margin: [0, 8, 0, 8] },
+          .concat(s.functions.map(function (f) { return [f.name, s.overall === null ? "-" : f.score + "%", s.overall === null ? "Not scored" : f.current, f.target]; })) }, layout: "lightHorizontalLines", margin: [0, 8, 0, 8] },
         T("2  Scope and approach", "h1"),
         T("Objectives", "h2"), { ul: plan.objectives || [] }, T("Scope", "h2"), T(plan.scope), T("Criteria", "h2"), { ul: plan.criteria || [] },
         T("Methods", "h2"), { ul: plan.methods || [] }, T("Sampling", "h2"), T(plan.sampling), T("Independence", "h2"), T(plan.independence),
@@ -921,7 +947,7 @@
       a.findings.forEach(function (f) {
         content.push(T(f.ref + "  " + (f.title || "") + "  (" + (f.grade || f.risk) + ")", "h2"));
         [["Condition", f.condition], ["Criteria", f.criteria], ["Cause", f.cause], ["Effect", f.effect], ["Correction", f.correction],
-          ["Recommendation", f.recommendation], ["Management response", (f.response || {}).text], ["Decision", (f.decision || {}).type + ", owner " + ((f.decision || {}).owner || "-") + ", due in " + ((f.decision || {}).due_days || "?") + " days"]]
+          ["Recommendation", f.recommendation], ["Management response", (f.response || {}).text ? ((f.response.position || "Agree") + ": " + f.response.text) : ""], ["Decision", (f.decision || {}).type ? f.decision.type + ", owner " + (f.decision.owner || "-") + ", due in " + (f.decision.due_days || "?") + " days" : ""]]
           .forEach(function (r) { if (r[1]) content.push({ text: [{ text: r[0] + ": ", bold: true }, String(r[1])], margin: [0, 1, 0, 1] }); });
       });
       content.push(T("4  Remediation roadmap", "h1"));
@@ -1052,12 +1078,17 @@
     if (!box || box.hidden) return;
     box.classList.add("out");
     try { sessionStorage.setItem("grc_intro_seen", "1"); } catch (e) { /* fine */ }
-    setTimeout(function () { box.hidden = true; }, 600);
+    setTimeout(function () { box.hidden = true; var t = root.querySelector("h1"); if (t) { t.setAttribute("tabindex", "-1"); t.focus(); } }, 600);
   }
   (function () {
     var go = document.getElementById("grc-intro-go");
     if (go) go.addEventListener("click", hideIntro);
-    document.addEventListener("keydown", function (e) { if (e.key === "Escape") hideIntro(); });
+    document.addEventListener("keydown", function (e) {
+      var box = document.getElementById("grc-intro");
+      if (!box || box.hidden) return;
+      if (e.key === "Escape") hideIntro();
+      else if (e.key === "Tab") { e.preventDefault(); go.focus(); }     // the intro is modal: focus stays on its button
+    });
     if (!auditId && !ADMIN) showIntro(false);
   })();
 
@@ -1069,12 +1100,11 @@
   function init() {
     var p = auditId ? get(API + "/audit/" + encodeURIComponent(auditId)).then(function (d) { state.audit = d; })
       : get(API + "/home").then(function (d) { state.home = d; });
-    p.then(render).catch(function (e) {
+    return p.then(render).catch(function (e) {
       clear(root).appendChild(h("section", { class: "card" }, [h("h1", { text: "GRC Platform" }), h("p", { class: "grc-msg bad", text: e.message })]));
     });
   }
   window.addEventListener("hashchange", function () {
-    if (currentStage() !== "fieldwork") state.item = state.item && currentStage().indexOf("fieldwork") === 0 ? state.item : null;
     render(); window.scrollTo(0, root.offsetTop - 10);
   });
   init();

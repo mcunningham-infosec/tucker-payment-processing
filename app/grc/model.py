@@ -158,8 +158,8 @@ def functions(doc: dict) -> list:
 
 def open_items(doc: dict) -> dict:
     """What still needs a human decision: drafts awaiting approval, evidence outstanding, responses and decisions pending."""
-    drafts = sum(1 for it in doc["items"] if (it.get("approval") or {}).get("status") != "approved")
-    drafts += sum(1 for f in doc["findings"] if (f.get("approval") or {}).get("status") != "approved")
+    drafts = sum(1 for it in doc["items"] if (it.get("approval") or {}).get("status") == "pending")
+    drafts += sum(1 for f in doc["findings"] if (f.get("approval") or {}).get("status") == "pending")
     pbc = sum(1 for r in doc["stages"].get("pbc", {}).get("requests", []) if r.get("status") != "accepted")
     responses = sum(1 for f in doc["findings"] if not (f.get("response") or {}).get("text"))
     decisions = sum(1 for f in doc["findings"] if not (f.get("decision") or {}).get("approved_by_management"))

@@ -91,6 +91,42 @@ def get_item(engagement: str, item_id: str) -> dict:
     return r["data"]
 
 
+from contextlib import contextmanager
+
+
+@contextmanager
+def locked_item(engagement: str, item_id: str):
+    """Read one control FOR UPDATE, let the caller change it, write it back, all in one transaction, so two saves
+    (or an Athena run and an edit) can't overwrite each other. Raises KeyError if it doesn't exist."""
+    ensure_seeded()
+    with db.connect() as c:
+        with c.transaction():
+            r = c.execute("SELECT data FROM grc.items WHERE copy = 'working' AND engagement = %s AND item_id = %s FOR UPDATE",
+                          (engagement, item_id)).fetchone()
+            if not r:
+                raise KeyError(item_id)
+            item = r["data"]
+            yield item
+            c.execute("UPDATE grc.items SET data = %s, updated_at = now() WHERE copy = 'working' AND engagement = %s "
+                      "AND item_id = %s", (Jsonb(item), engagement, item_id))
+
+
+@contextmanager
+def locked_doc(engagement: str):
+    """The working copy's document (stages, findings, profile) locked for one read-modify-write."""
+    ensure_seeded()
+    with db.connect() as c:
+        with c.transaction():
+            r = c.execute("SELECT doc FROM grc.docs WHERE copy = 'working' AND engagement = %s FOR UPDATE",
+                          (engagement,)).fetchone()
+            if not r:
+                raise KeyError(engagement)
+            doc = r["doc"]
+            yield doc
+            c.execute("UPDATE grc.docs SET doc = %s, updated_at = now() WHERE copy = 'working' AND engagement = %s",
+                      (Jsonb({k: v for k, v in doc.items() if k != "items"}), engagement))
+
+
 def put_item(engagement: str, item: dict):
     with db.connect() as c:
         n = c.execute("UPDATE grc.items SET data = %s, updated_at = now() WHERE copy = 'working' AND engagement = %s "
@@ -114,6 +150,13 @@ def put_doc(engagement: str, doc: dict):
     with db.connect() as c:
         c.execute("UPDATE grc.docs SET doc = %s, updated_at = now() WHERE copy = 'working' AND engagement = %s",
                   (Jsonb(head), engagement))
+
+
+def copy_client_to_published():
+    with db.connect() as c:
+        c.execute("INSERT INTO grc.docs (copy, engagement, doc) SELECT 'published', engagement, doc FROM grc.docs "
+                  "WHERE copy = 'working' AND engagement = %s ON CONFLICT (copy, engagement) DO UPDATE SET "
+                  "doc = EXCLUDED.doc, updated_at = now()", (CLIENT,))
 
 
 def publish(engagement: str):

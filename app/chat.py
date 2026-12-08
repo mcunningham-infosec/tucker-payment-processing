@@ -416,22 +416,26 @@ def _grc_context(context: dict | None, events: list) -> str:
             + (f", with control {item} open." if item else "."))
 
 
-_GRC_CITE = re.compile(r"\(GRC Platform,\s*([^,()]{3,60}),\s*([A-Za-z0-9 .\-]{1,30})\)")
+_GRC_CITE = re.compile(r"\(GRC Platform,\s*([^,()]{3,60}),\s*([A-Za-z0-9 .\-]{1,24}(?:\(\d{1,2}\))?)\)")
 
 
 def check_grc_citations(text: str):
     """Code checks Athena's audit citations: every cited control, subcategory, clause or finding id must exist in
     the published audit she names. A citation that doesn't is removed. Returns (text, removed_ids, verified_count)."""
     from .grc import store as grc_store
-    known = set()
+    audits = []
     for e in grc_store.ENGAGEMENTS:
         d = grc_store.load(e, "published")
-        known |= {x["id"].lower() for x in d["items"]} | {f["ref"].lower() for f in d["findings"]}
+        names = {d["short"].lower(), d["framework"].lower(), e}
+        audits.append((names, {x["id"].lower() for x in d["items"]} | {f["ref"].lower() for f in d["findings"]}))
     removed, kept = [], 0
 
     def fix(m):
         nonlocal kept
-        if m.group(2).strip().lower() in known:
+        name, ident = m.group(1).lower(), m.group(2).strip().lower()
+        # The id must exist in the audit she names (or, if the name matches none, in some audit).
+        named = [ids for names, ids in audits if any(n in name or name.replace(" audit", "").strip() in n for n in names)]
+        if ident in set().union(*(named or [ids for _, ids in audits])):
             kept += 1
             return m.group(0)
         removed.append(m.group(2).strip())
