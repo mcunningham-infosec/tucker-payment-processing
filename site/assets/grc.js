@@ -146,7 +146,9 @@
       h("div", { class: "grc-hero-btns" }, [
         h("button", { type: "button", class: "grc-replay", text: "How an audit flows ▶", onclick: function () { showIntro(true); } }),
         ADMIN ? h("a", { class: "grc-replay", href: "grc.html", text: "Public view" }) :
-          h("a", { class: "grc-replay", href: "grc-admin.html", title: "Owner only: Google sign-in through Cloudflare Access", text: "🔒 Assessor login" })])
+          h("a", { class: "grc-replay", href: "grc-admin.html", title: "Owner only: Google sign-in through Cloudflare Access", text: "🔒 Assessor login" }),
+        // Same sign-in for this one-person demo; a real product would give management its own separate access.
+        ADMIN ? null : h("a", { class: "grc-replay", href: "grc-admin.html", title: "Owner only: same Cloudflare Access sign-in as the assessor in this one-person demo; a real product would give management separate access", text: "🔒 Management login" })])
     ]));
     root.appendChild(clientCard(c));
     var grid = h("section", { class: "grc-audits", "aria-label": "Audits" });
