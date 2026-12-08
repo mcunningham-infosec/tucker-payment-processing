@@ -143,7 +143,10 @@
         "control, the evidence behind its rating, the findings and management's decisions. Athena, the AI GRC Analyst, " +
         "can draft; the assessor approves every word before it counts. You're seeing the published, read-only audits." }),
       h("p", { id: "grc-msg", class: "grc-msg", hidden: true, role: "status" }),
-      h("button", { type: "button", class: "grc-replay", text: "How an audit flows ▶", onclick: function () { showIntro(true); } })
+      h("div", { class: "grc-hero-btns" }, [
+        h("button", { type: "button", class: "grc-replay", text: "How an audit flows ▶", onclick: function () { showIntro(true); } }),
+        ADMIN ? h("a", { class: "grc-replay", href: "grc.html", text: "Public view" }) :
+          h("a", { class: "grc-replay", href: "grc-admin.html", title: "Owner only: Google sign-in through Cloudflare Access", text: "🔒 Assessor login" })])
     ]));
     root.appendChild(clientCard(c));
     var grid = h("section", { class: "grc-audits", "aria-label": "Audits" });

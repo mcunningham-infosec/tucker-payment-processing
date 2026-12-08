@@ -217,3 +217,4 @@
 .grc-terms { display:grid; grid-template-columns:minmax(180px,260px) 1fr; gap:6px 16px; margin:12px 0 0; }
 .grc-terms dt { font-weight:700; } .grc-terms dd { margin:0; }
 @media (max-width:640px) { .grc-terms { grid-template-columns:1fr; } .grc-terms dd { margin-bottom:8px; } }
+.grc-hero-btns { display:flex; gap:8px; flex-wrap:wrap; } .grc-hero-btns a.grc-replay { text-decoration:none; display:inline-flex; align-items:center; }
