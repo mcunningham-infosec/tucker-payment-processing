@@ -14,6 +14,7 @@
  */
 (function () {
   "use strict";
+  var TOURING = /[?&]tour=/.test(location.search);    // read before tour.js tidies the address
 
   var ADMIN = document.body.getAttribute("data-grc-admin") === "1";
   var API = ADMIN ? "api/grc/admin" : "api/grc";
@@ -111,6 +112,24 @@
       a ? "What evidence was requested for the " + a.short + " audit?" : "Which audits are in the GRC Platform?");
   }
 
+  // ---------- audit terms, in plain English ----------
+  var TERMS = [
+    ["Evidence request list (PBC)", "What the auditor asks the client to provide. PBC means \"prepared by client\"."],
+    ["Fieldwork", "Testing each control against the evidence: reading documents, checking configuration, interviewing people, watching it work."],
+    ["Finding", "A gap the audit found, written up with the condition, the requirement it misses, the cause, the effect and a recommendation."],
+    ["Nonconformity (NC), major or minor", "ISO's word for a requirement not met. Major means the requirement isn't working at all; minor means a lapse."],
+    ["Opportunity for improvement (OFI)", "Not a failure, just something that could work better. ISO audits note these alongside nonconformities."],
+    ["Statement of Applicability (SoA)", "The ISO list of which Annex A controls apply, which don't and why."],
+    ["POA&M", "Plan of Action and Milestones: the US federal name for a remediation plan. Each gap, who fixes it, the steps and the due date."],
+    ["Current and target state", "Where the company scores today and where management decides it should be. The gap between them drives the roadmap."],
+    ["Risk acceptance", "Management deciding, in writing, to live with a gap for now, with an owner and a date to look again."],
+    ["Compensating control (CCW)", "PCI DSS's way to meet a requirement another way when the exact one can't be met, documented on a worksheet."]];
+  function glossary() {
+    var dl = h("dl", { class: "grc-terms" });
+    TERMS.forEach(function (t) { dl.appendChild(h("dt", { text: t[0] })); dl.appendChild(h("dd", { text: t[1] })); });
+    return h("details", { class: "card grc-glossary" }, [h("summary", { text: "Audit terms, in plain English" }), dl]);
+  }
+
   // ---------- platform home ----------
   function renderHome(d) {
     var c = d.client;
@@ -130,6 +149,7 @@
     var grid = h("section", { class: "grc-audits", "aria-label": "Audits" });
     d.audits.forEach(function (s) { grid.appendChild(auditCard(s)); });
     root.appendChild(grid);
+    root.appendChild(glossary());
     window.TPP_CHAT_CONTEXT = { audit: "", stage: "home", item: "" };
   }
 
@@ -862,13 +882,13 @@
         csv("evidence-request-list-" + auditId + ".csv", [["Request", "Evidence requested", "Supports", "Status"]].concat(
           ((a.stages.pbc || {}).requests || []).map(function (r) { return [r.id, r.request, r.supports.join(" "), r.status]; }))); }],
       ["Fieldwork workbook", "Every " + a.item_label + ": rating, narrative, evidence, notes and linked findings.", function () { workbookCsv(); }],
-      ["Findings register and " + (isIso(a) ? "corrective action plan" : a.kind === "pci" ? "Part 4 action plan" : "POA&M"), "Every finding with risk, recommendation, management response, owner, due date and status.", function () { findingsCsv(); }],
+      ["Findings register and " + (isIso(a) ? "corrective action plan" : a.kind === "pci" ? "Part 4 action plan" : "remediation plan (POA&M)"), "Every finding with risk, recommendation, management response, owner, due date and status.", function () { findingsCsv(); }],
       ["Risk acceptance register", "Every risk management accepted, with rationale, owner and review date.", function () { acceptCsv(); }],
       ["Prioritized roadmap", "Findings sequenced by due date and risk.", function () { roadmapCsv(); }]];
     if (a.profile) outs.push(["Current vs target profile", "Every CSF 2.0 subcategory: score, current and target.", function () {
       csv("csf-profile-" + auditId + ".csv", [["Function", "Category", "Subcategory", "Outcome", "Score", "Current", "Target", "Basis"]].concat(
         a.profile.map(function (p) { return [p.function, p.category, p.id, p.outcome, p.score === null ? "" : Math.round(p.score * 100) + "%", p.current, p.target, p.derived ? "Derived from category" : "Mapped controls"]; }))); }]);
-    if (isIso(a)) outs.push(["Statement of Applicability and NC register", "All " + a.items.filter(function (i) { return i.section === "annex_a"; }).length + " Annex A controls with applicability, status and justification, plus every nonconformity.", function () { soaCsv(); }]);
+    if (isIso(a)) outs.push(["Statement of Applicability and nonconformity register", "All " + a.items.filter(function (i) { return i.section === "annex_a"; }).length + " Annex A controls with applicability, status and justification, plus every nonconformity.", function () { soaCsv(); }]);
     outs.push(["Readout summary", "Attendees, decisions and follow-ups from the readout.", function () {
       var r = a.stages.readout || {};
       csv("readout-" + auditId + ".csv", [["Date", r.date || ""]].concat((r.attendees || []).map(function (x) { return ["Attendee", x]; }))
@@ -1011,9 +1031,9 @@
     { t: "Management signs off", s: "target, roadmap, risk acceptance", c: "human" }];
   var OUT = [
     { t: "Audit report", s: "built from approved content only" },
-    { t: "Roadmap + POA&M", s: "prioritized by risk and date" },
+    { t: "Action plan", s: "who fixes what, by when" },
     { t: "Risk register", s: "accepted risks, owners, reviews" },
-    { t: "SoA + NC register", s: "the ISO 42001 artifacts" },
+    { t: "Gaps + what applies", s: "the ISO 42001 records" },
     { t: "AI-use disclosure", s: "Athena vs assessor, side by side" }];
 
   function reducedMotion() { return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches); }
@@ -1112,6 +1132,7 @@
     if (!box) return;
     var seen = false;
     try { seen = sessionStorage.getItem("grc_intro_seen") === "1"; } catch (e) { /* storage blocked: show it */ }
+    if (!force && TOURING) return;                       // on the guided tour Athena introduces the page instead
     if (seen && !force) return;
     drawIntro();
     box.hidden = false;
