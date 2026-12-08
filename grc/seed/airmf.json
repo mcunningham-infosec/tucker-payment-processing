@@ -1,0 +1,2598 @@
+{
+ "id": "airmf",
+ "framework": "NIST AI RMF 1.0 (with AI 600-1)",
+ "short": "NIST AI RMF",
+ "kind": "airmf",
+ "item_label": "subcategory",
+ "items": [
+  {
+   "id": "GOVERN 1.1",
+   "group": "GOVERN",
+   "group_name": "Govern",
+   "category": "GOVERN 1",
+   "title": "Legal and regulatory requirements involving AI are understood, managed and documented.",
+   "applicable": true,
+   "rating": "Met",
+   "narrative": "EU AI Act, Colorado AI laws, PCI DSS and model risk guidance are each analyzed in a published write-up; the AI chatbot is classified limited risk.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "docs/standards/eu-ai-act.md"
+    },
+    {
+     "type": "artifact",
+     "ref": "docs/standards/colorado-ai-laws.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "GOVERN 1.2",
+   "group": "GOVERN",
+   "group_name": "Govern",
+   "category": "GOVERN 1",
+   "title": "The characteristics of trustworthy AI are integrated into organizational policies, processes, procedures and practices.",
+   "applicable": true,
+   "rating": "Met",
+   "narrative": "The AI Governance Policy principles cover validity, safety, security, accountability, transparency and privacy; fairness is addressed by the rule that AI never decides about people.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "docs/governance/ai-governance-policy.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "GOVERN 1.3",
+   "group": "GOVERN",
+   "group_name": "Govern",
+   "category": "GOVERN 1",
+   "title": "Processes are in place to determine the needed level of risk management based on risk tolerance.",
+   "applicable": true,
+   "rating": "Met",
+   "narrative": "The intake tiering questionnaire sets Low, Medium or High tier and the depth of assessment for each.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "docs/governance/ai-intake-and-risk-tiering.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "GOVERN 1.4",
+   "group": "GOVERN",
+   "group_name": "Govern",
+   "category": "GOVERN 1",
+   "title": "The risk management process and its outcomes are established through transparent policies, procedures and other controls.",
+   "applicable": true,
+   "rating": "Met",
+   "narrative": "The process is documented and its outcomes (risk assessments, impact assessment, standards write-ups) are published.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "docs/governance/ai-risk-assessments.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "GOVERN 1.5",
+   "group": "GOVERN",
+   "group_name": "Govern",
+   "category": "GOVERN 1",
+   "title": "Ongoing monitoring and periodic review of the risk management process are planned, with roles and review frequency defined.",
+   "applicable": true,
+   "rating": "Partially met",
+   "narrative": "Review frequencies are set (quarterly for High tier) and monitoring operates, but no periodic review of the risk management process itself has yet been held (see F-02).",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "docs/governance/ai-intake-and-risk-tiering.md"
+    }
+   ],
+   "findings": [
+    "F-02"
+   ],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "GOVERN 1.6",
+   "group": "GOVERN",
+   "group_name": "Govern",
+   "category": "GOVERN 1",
+   "title": "Mechanisms are in place to inventory AI systems, resourced according to risk priorities.",
+   "applicable": true,
+   "rating": "Met",
+   "narrative": "The AI Use-Case Inventory records all three use cases with the full field set and the discovery method; intake keeps it current.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "docs/governance/ai-use-case-inventory.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "GOVERN 1.7",
+   "group": "GOVERN",
+   "group_name": "Govern",
+   "category": "GOVERN 1",
+   "title": "Processes are in place for decommissioning and phasing out AI systems safely.",
+   "applicable": true,
+   "rating": "Met",
+   "narrative": "Retirement requirements are defined: remove access, keys and data, and close the inventory entry with date and reason.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "docs/governance/ai-governance-policy.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "GOVERN 2.1",
+   "group": "GOVERN",
+   "group_name": "Govern",
+   "category": "GOVERN 2",
+   "title": "Roles, responsibilities and lines of communication for AI risk are documented and clear.",
+   "applicable": true,
+   "rating": "Met",
+   "narrative": "Roles are written out in TPP-AI-00 and every alert and report goes to the named owner.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "docs/governance/ai-governance-policy.md"
+    },
+    {
+     "type": "artifact",
+     "ref": "app/alerts.py"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "GOVERN 2.2",
+   "group": "GOVERN",
+   "group_name": "Govern",
+   "category": "GOVERN 2",
+   "title": "Personnel and partners receive AI risk management training.",
+   "applicable": true,
+   "rating": "Partially met",
+   "narrative": "Training and acknowledgment are required by policy, but no training record exists yet (see F-04).",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "docs/governance/ai-acceptable-use-standard.md"
+    }
+   ],
+   "findings": [
+    "F-04"
+   ],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "GOVERN 2.3",
+   "group": "GOVERN",
+   "group_name": "Govern",
+   "category": "GOVERN 2",
+   "title": "Executive leadership takes responsibility for decisions about AI risks.",
+   "applicable": true,
+   "rating": "Met",
+   "narrative": "The owner is top management, approves High-tier use and accepts residual risk.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "docs/governance/ai-governance-policy.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "GOVERN 3.1",
+   "group": "GOVERN",
+   "group_name": "Govern",
+   "category": "GOVERN 3",
+   "title": "AI risk decisions are informed by a diverse team.",
+   "applicable": true,
+   "rating": "Partially met",
+   "narrative": "All decisions are made by one person; no diverse review panel exists (see F-01).",
+   "evidence": [],
+   "findings": [
+    "F-01"
+   ],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "GOVERN 3.2",
+   "group": "GOVERN",
+   "group_name": "Govern",
+   "category": "GOVERN 3",
+   "title": "Policies define roles and responsibilities for human-AI configurations and oversight.",
+   "applicable": true,
+   "rating": "Met",
+   "narrative": "Oversight level is recorded per system (human on the loop or in the loop) and pause mode is available to the owner.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "docs/governance/ai-use-case-inventory.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "GOVERN 4.1",
+   "group": "GOVERN",
+   "group_name": "Govern",
+   "category": "GOVERN 4",
+   "title": "Policies foster a critical-thinking and safety-first mindset in AI design, development and use.",
+   "applicable": true,
+   "rating": "Met",
+   "narrative": "Least access by design, no AI decisions about money, human review of AI output and AI-written code.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "docs/governance/ai-governance-policy.md"
+    },
+    {
+     "type": "artifact",
+     "ref": "docs/governance/ai-acceptable-use-standard.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "GOVERN 4.2",
+   "group": "GOVERN",
+   "group_name": "Govern",
+   "category": "GOVERN 4",
+   "title": "Teams document the risks and potential impacts of the AI they build and use, and communicate about them broadly.",
+   "applicable": true,
+   "rating": "Met",
+   "narrative": "Risk and impact assessments are documented and published on the site.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "docs/governance/ai-risk-assessments.md"
+    },
+    {
+     "type": "artifact",
+     "ref": "docs/standards/iso-42005.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "GOVERN 4.3",
+   "group": "GOVERN",
+   "group_name": "Govern",
+   "category": "GOVERN 4",
+   "title": "Practices enable AI testing, identification of incidents and information sharing.",
+   "applicable": true,
+   "rating": "Met",
+   "narrative": "100+ automated tests, 100 live attacks on demand, alerts, and public write-ups of what was found and fixed.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "tests/"
+    },
+    {
+     "type": "artifact",
+     "ref": "app/cipher/attacks.py"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "GOVERN 5.1",
+   "group": "GOVERN",
+   "group_name": "Govern",
+   "category": "GOVERN 5",
+   "title": "Policies collect, consider and integrate feedback from those external to the team about AI impacts.",
+   "applicable": true,
+   "rating": "Partially met",
+   "narrative": "Visitors and researchers can report problems privately, but there is no routine collection of user feedback on the AI's answers (see F-05).",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "SECURITY.md"
+    }
+   ],
+   "findings": [
+    "F-05"
+   ],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "GOVERN 5.2",
+   "group": "GOVERN",
+   "group_name": "Govern",
+   "category": "GOVERN 5",
+   "title": "Mechanisms incorporate adjudicated feedback from AI actors into system design.",
+   "applicable": true,
+   "rating": "Met",
+   "narrative": "Reported issues and scan findings are triaged and fixed through pull requests with tests, recorded in the commit history.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "docs/scans/"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "GOVERN 6.1",
+   "group": "GOVERN",
+   "group_name": "Govern",
+   "category": "GOVERN 6",
+   "title": "Policies address AI risks from third-party entities, including intellectual property infringement.",
+   "applicable": true,
+   "rating": "Met",
+   "narrative": "Third-party AI requirements in TPP-AI-00; supplier conditions in TPP-AI-03; IP rules in TPP-AI-02.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "docs/governance/approved-ai-tools.md"
+    },
+    {
+     "type": "artifact",
+     "ref": "docs/governance/ai-acceptable-use-standard.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "GOVERN 6.2",
+   "group": "GOVERN",
+   "group_name": "Govern",
+   "category": "GOVERN 6",
+   "title": "Contingency processes handle failures or incidents in high-risk third-party data or AI systems.",
+   "applicable": true,
+   "rating": "Met",
+   "narrative": "If the model service fails the chatbot fails gracefully with a message; spend caps and pause mode contain supplier-side surprises.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "app/chat.py"
+    },
+    {
+     "type": "artifact",
+     "ref": "app/spend.py"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "MAP 1.1",
+   "group": "MAP",
+   "group_name": "Map",
+   "category": "MAP 1",
+   "title": "Intended purposes, beneficial uses, context-specific laws and deployment settings are understood and documented.",
+   "applicable": true,
+   "rating": "Met",
+   "narrative": "Purpose, users, setting and applicable laws documented per system.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "docs/governance/ai-use-case-inventory.md"
+    },
+    {
+     "type": "artifact",
+     "ref": "docs/standards/iso-42005.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "MAP 1.2",
+   "group": "MAP",
+   "group_name": "Map",
+   "category": "MAP 1",
+   "title": "Interdisciplinary AI actors and their competencies for establishing context are documented.",
+   "applicable": true,
+   "rating": "Partially met",
+   "narrative": "Context was established by one person with security and payments expertise; legal, privacy and user perspectives were not separately represented (see F-01).",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "site/about.html"
+    }
+   ],
+   "findings": [
+    "F-01"
+   ],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "MAP 1.3",
+   "group": "MAP",
+   "group_name": "Map",
+   "category": "MAP 1",
+   "title": "The organization's mission and goals for AI are understood and documented.",
+   "applicable": true,
+   "rating": "Met",
+   "narrative": "The demonstration's purpose and goals for its AI are documented on the site and in the inventory.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "README.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "MAP 1.4",
+   "group": "MAP",
+   "group_name": "Map",
+   "category": "MAP 1",
+   "title": "The business value or context of business use is clearly defined.",
+   "applicable": true,
+   "rating": "Met",
+   "narrative": "Each use case has a stated business purpose in the inventory.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "docs/governance/ai-use-case-inventory.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "MAP 1.5",
+   "group": "MAP",
+   "group_name": "Map",
+   "category": "MAP 1",
+   "title": "Organizational risk tolerances are determined and documented.",
+   "applicable": true,
+   "rating": "Met",
+   "narrative": "Risk acceptance criteria on a 1 to 25 scale with approval levels.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "docs/governance/ai-risk-assessments.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "MAP 1.6",
+   "group": "MAP",
+   "group_name": "Map",
+   "category": "MAP 1",
+   "title": "System requirements are elicited and understood, and design decisions consider socio-technical implications.",
+   "applicable": true,
+   "rating": "Met",
+   "narrative": "Requirements written as policy first, then enforced in code; privacy and transparency drove design.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "policies/ai-assistant-policy.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "MAP 2.1",
+   "group": "MAP",
+   "group_name": "Map",
+   "category": "MAP 2",
+   "title": "The specific tasks and methods the AI system supports are defined.",
+   "applicable": true,
+   "rating": "Met",
+   "narrative": "Generative question answering grounded by retrieval, with ten read-only tools; incident summarization for the AI SOC.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "docs/governance/ai-use-case-inventory.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "MAP 2.2",
+   "group": "MAP",
+   "group_name": "Map",
+   "category": "MAP 2",
+   "title": "Information about the system's knowledge limits and how output is used and overseen by humans is documented.",
+   "applicable": true,
+   "rating": "Met",
+   "narrative": "Topic limit and what the AI cannot do are documented for visitors; oversight documented per system.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "policies/ai-assistant-policy.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "MAP 2.3",
+   "group": "MAP",
+   "group_name": "Map",
+   "category": "MAP 2",
+   "title": "Scientific integrity and TEVV considerations are identified and documented.",
+   "applicable": true,
+   "rating": "Partially met",
+   "narrative": "Security TEVV is documented in detail; accuracy evaluation design (test set, construct validity) is not (see F-03).",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "tests/"
+    }
+   ],
+   "findings": [
+    "F-03"
+   ],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "MAP 3.1",
+   "group": "MAP",
+   "group_name": "Map",
+   "category": "MAP 3",
+   "title": "Potential benefits of intended functionality are examined and documented.",
+   "applicable": true,
+   "rating": "Met",
+   "narrative": "Benefits documented in the impact assessment.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "docs/standards/iso-42005.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "MAP 3.2",
+   "group": "MAP",
+   "group_name": "Map",
+   "category": "MAP 3",
+   "title": "Potential costs of AI errors, including non-monetary costs, are examined against risk tolerance.",
+   "applicable": true,
+   "rating": "Met",
+   "narrative": "Error costs examined per risk in TPP-AI-06 and in the impact assessment.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "docs/governance/ai-risk-assessments.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "MAP 3.3",
+   "group": "MAP",
+   "group_name": "Map",
+   "category": "MAP 3",
+   "title": "Targeted application scope is specified based on capability, context and categorization.",
+   "applicable": true,
+   "rating": "Met",
+   "narrative": "Scope limited by the topic restriction and tool design; categorization recorded.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "app/guardrails.py"
+    },
+    {
+     "type": "artifact",
+     "ref": "docs/governance/ai-use-case-inventory.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "MAP 3.4",
+   "group": "MAP",
+   "group_name": "Map",
+   "category": "MAP 3",
+   "title": "Processes for operator and practitioner proficiency are defined, assessed and documented.",
+   "applicable": true,
+   "rating": "Partially met",
+   "narrative": "The operator's proficiency is evidenced, but no proficiency process exists for additional operators (see F-04).",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "site/about.html"
+    }
+   ],
+   "findings": [
+    "F-04"
+   ],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "MAP 3.5",
+   "group": "MAP",
+   "group_name": "Map",
+   "category": "MAP 3",
+   "title": "Processes for human oversight are defined, assessed and documented.",
+   "applicable": true,
+   "rating": "Met",
+   "narrative": "Oversight defined per system with alerts, nightly report and pause mode.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "docs/governance/ai-use-case-inventory.md"
+    },
+    {
+     "type": "artifact",
+     "ref": "app/alerts.py"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "MAP 4.1",
+   "group": "MAP",
+   "group_name": "Map",
+   "category": "MAP 4",
+   "title": "Approaches for mapping technology and legal risks of components, including third-party data and software and IP, are in place.",
+   "applicable": true,
+   "rating": "Met",
+   "narrative": "Components mapped in the inventory and supplier review; dependencies checked on every change.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "docs/governance/approved-ai-tools.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "MAP 4.2",
+   "group": "MAP",
+   "group_name": "Map",
+   "category": "MAP 4",
+   "title": "Internal risk controls for components, including third-party AI, are identified and documented.",
+   "applicable": true,
+   "rating": "Met",
+   "narrative": "Controls listed per use case and per risk.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "docs/governance/ai-risk-assessments.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "MAP 5.1",
+   "group": "MAP",
+   "group_name": "Map",
+   "category": "MAP 5",
+   "title": "Likelihood and magnitude of each identified impact are identified and documented.",
+   "applicable": true,
+   "rating": "Met",
+   "narrative": "Each risk rated for likelihood and impact before and after controls.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "docs/governance/ai-risk-assessments.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "MAP 5.2",
+   "group": "MAP",
+   "group_name": "Map",
+   "category": "MAP 5",
+   "title": "Practices and personnel support regular engagement with AI actors and integrate feedback about impacts.",
+   "applicable": true,
+   "rating": "Partially met",
+   "narrative": "Feedback channels are passive (private reporting); there is no regular engagement with users (see F-05).",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "SECURITY.md"
+    }
+   ],
+   "findings": [
+    "F-05"
+   ],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "MEASURE 1.1",
+   "group": "MEASURE",
+   "group_name": "Measure",
+   "category": "MEASURE 1",
+   "title": "Approaches and metrics for the most significant mapped risks are selected and implemented; unmeasured risks are documented.",
+   "applicable": true,
+   "rating": "Partially met",
+   "narrative": "Metrics exist for security, abuse, cost and data masking; answer accuracy is a significant risk with no metric, and that gap is now documented (see F-03).",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "app/report.py"
+    },
+    {
+     "type": "artifact",
+     "ref": "docs/governance/ai-risk-assessments.md"
+    }
+   ],
+   "findings": [
+    "F-03"
+   ],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "MEASURE 1.2",
+   "group": "MEASURE",
+   "group_name": "Measure",
+   "category": "MEASURE 1",
+   "title": "Appropriateness of metrics and effectiveness of controls are regularly assessed and updated.",
+   "applicable": true,
+   "rating": "Met",
+   "narrative": "Controls are re-tested on every change and on every attack run; metrics adjusted when a gap appears (e.g. after the interrupted run).",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "tests/test_cipher_soc.py"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "MEASURE 1.3",
+   "group": "MEASURE",
+   "group_name": "Measure",
+   "category": "MEASURE 1",
+   "title": "Internal experts who were not front-line developers, or independent assessors, are involved in regular assessments.",
+   "applicable": true,
+   "rating": "Not met",
+   "narrative": "No one other than the builder has assessed the system's AI risk; independent scanners covered web security only (see F-01).",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "docs/scans/"
+    }
+   ],
+   "findings": [
+    "F-01"
+   ],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "MEASURE 2.1",
+   "group": "MEASURE",
+   "group_name": "Measure",
+   "category": "MEASURE 2",
+   "title": "Test sets, metrics and details about TEVV tools are documented.",
+   "applicable": true,
+   "rating": "Met",
+   "narrative": "The automated tests and the 100 attacks are in the repository with their expected results.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "tests/"
+    },
+    {
+     "type": "artifact",
+     "ref": "app/cipher/attacks.py"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "MEASURE 2.2",
+   "group": "MEASURE",
+   "group_name": "Measure",
+   "category": "MEASURE 2",
+   "title": "Evaluations involving human subjects meet applicable requirements and are representative.",
+   "applicable": false,
+   "rating": "Not applicable",
+   "narrative": "No human-subject evaluations are performed; visitors are anonymous and no studies are run.",
+   "evidence": [],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "MEASURE 2.3",
+   "group": "MEASURE",
+   "group_name": "Measure",
+   "category": "MEASURE 2",
+   "title": "System performance or assurance criteria are measured and demonstrated for deployment-like conditions.",
+   "applicable": true,
+   "rating": "Partially met",
+   "narrative": "Security assurance is measured on the live system; answer quality is not measured (see F-03).",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "app/cipher/detect.py"
+    }
+   ],
+   "findings": [
+    "F-03"
+   ],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "MEASURE 2.4",
+   "group": "MEASURE",
+   "group_name": "Measure",
+   "category": "MEASURE 2",
+   "title": "Functionality and behavior of the system and components are monitored in production.",
+   "applicable": true,
+   "rating": "Met",
+   "narrative": "Guardrail events, spend, errors and abuse monitored with alerts and a nightly report.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "app/report.py"
+    },
+    {
+     "type": "artifact",
+     "ref": "app/alerts.py"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "MEASURE 2.5",
+   "group": "MEASURE",
+   "group_name": "Measure",
+   "category": "MEASURE 2",
+   "title": "The system is demonstrated to be valid and reliable; limits of generalizability are documented.",
+   "applicable": true,
+   "rating": "Partially met",
+   "narrative": "Reliability of the guardrails is demonstrated; validity of answers is not measured, though knowledge limits are documented (see F-03).",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "tests/"
+    }
+   ],
+   "findings": [
+    "F-03"
+   ],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "MEASURE 2.6",
+   "group": "MEASURE",
+   "group_name": "Measure",
+   "category": "MEASURE 2",
+   "title": "The system is evaluated for safety risks, its residual risk is within tolerance, and it can fail safely.",
+   "applicable": true,
+   "rating": "Met",
+   "narrative": "Safety risks evaluated; all residual risks Low; graceful failure and pause mode.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "docs/governance/ai-risk-assessments.md"
+    },
+    {
+     "type": "artifact",
+     "ref": "app/chat.py"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "MEASURE 2.7",
+   "group": "MEASURE",
+   "group_name": "Measure",
+   "category": "MEASURE 2",
+   "title": "AI system security and resilience are evaluated and documented.",
+   "applicable": true,
+   "rating": "Met",
+   "narrative": "100 live attacks, OWASP and MITRE ATLAS mappings, independent web scans.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "docs/standards/owasp-llm-top-10.md"
+    },
+    {
+     "type": "artifact",
+     "ref": "docs/standards/mitre-atlas.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "MEASURE 2.8",
+   "group": "MEASURE",
+   "group_name": "Measure",
+   "category": "MEASURE 2",
+   "title": "Risks associated with transparency and accountability are examined and documented.",
+   "applicable": true,
+   "rating": "Met",
+   "narrative": "AI disclosure, Behind the Scenes panel and named accountability examined in the risk and impact assessments.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "docs/standards/iso-42005.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "MEASURE 2.9",
+   "group": "MEASURE",
+   "group_name": "Measure",
+   "category": "MEASURE 2",
+   "title": "The model is explained, validated and documented, and output is interpreted within context.",
+   "applicable": true,
+   "rating": "Partially met",
+   "narrative": "Retrieval is explainable and sources are named in answers; the model itself is a third-party black box with no validation beyond guardrail tests (see F-03).",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "app/policies.py"
+    }
+   ],
+   "findings": [
+    "F-03"
+   ],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "MEASURE 2.10",
+   "group": "MEASURE",
+   "group_name": "Measure",
+   "category": "MEASURE 2",
+   "title": "Privacy risk of the AI system is examined and documented.",
+   "applicable": true,
+   "rating": "Met",
+   "narrative": "Privacy risk assessed (R2, R4, R10); chat text not stored with IP addresses.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "docs/governance/ai-risk-assessments.md"
+    },
+    {
+     "type": "artifact",
+     "ref": "policies/data-retention.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "MEASURE 2.11",
+   "group": "MEASURE",
+   "group_name": "Measure",
+   "category": "MEASURE 2",
+   "title": "Fairness and bias are evaluated and results documented.",
+   "applicable": true,
+   "rating": "Partially met",
+   "narrative": "Bias risk is low because the systems make no decisions about people, but no bias evaluation of answers has been run (see F-03).",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "docs/standards/nist-ai-600-1.md"
+    }
+   ],
+   "findings": [
+    "F-03"
+   ],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "MEASURE 2.12",
+   "group": "MEASURE",
+   "group_name": "Measure",
+   "category": "MEASURE 2",
+   "title": "Environmental impact and sustainability of AI training and management are assessed and documented.",
+   "applicable": true,
+   "rating": "Met",
+   "narrative": "A small model, capped usage and no training; societal and environmental impact assessed as low.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "docs/standards/iso-42005.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "MEASURE 2.13",
+   "group": "MEASURE",
+   "group_name": "Measure",
+   "category": "MEASURE 2",
+   "title": "Effectiveness of TEVV metrics and processes is evaluated and documented.",
+   "applicable": true,
+   "rating": "Partially met",
+   "narrative": "Gaps in testing are fixed when found, but the TEVV process itself has not been reviewed (see F-02).",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "tests/test_cipher_soc.py"
+    }
+   ],
+   "findings": [
+    "F-02"
+   ],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "MEASURE 3.1",
+   "group": "MEASURE",
+   "group_name": "Measure",
+   "category": "MEASURE 3",
+   "title": "Approaches and personnel regularly identify and track existing, unanticipated and emergent AI risks.",
+   "applicable": true,
+   "rating": "Met",
+   "narrative": "Risks tracked in TPP-AI-06 with scheduled re-assessment; new attack techniques added to the attack simulator.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "docs/governance/ai-risk-assessments.md"
+    },
+    {
+     "type": "artifact",
+     "ref": "app/cipher/attacks.py"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "MEASURE 3.2",
+   "group": "MEASURE",
+   "group_name": "Measure",
+   "category": "MEASURE 3",
+   "title": "Risk tracking is considered where risks are hard to assess with current measurement techniques.",
+   "applicable": true,
+   "rating": "Met",
+   "narrative": "Confabulation and bias are recorded as hard-to-measure risks with the planned approach.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "docs/governance/ai-risk-assessments.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "MEASURE 3.3",
+   "group": "MEASURE",
+   "group_name": "Measure",
+   "category": "MEASURE 3",
+   "title": "Feedback processes for end users to report problems and appeal outcomes are established and integrated into evaluation.",
+   "applicable": true,
+   "rating": "Partially met",
+   "narrative": "Users can report problems privately; the AI makes no decisions to appeal, and reports are not fed into metrics (see F-05).",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "SECURITY.md"
+    }
+   ],
+   "findings": [
+    "F-05"
+   ],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "MEASURE 4.1",
+   "group": "MEASURE",
+   "group_name": "Measure",
+   "category": "MEASURE 4",
+   "title": "Measurement approaches are connected to deployment context and informed by domain experts and end users.",
+   "applicable": true,
+   "rating": "Partially met",
+   "narrative": "Measurements reflect the deployment context; no outside domain experts or users were consulted (see F-01).",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "app/report.py"
+    }
+   ],
+   "findings": [
+    "F-01"
+   ],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "MEASURE 4.2",
+   "group": "MEASURE",
+   "group_name": "Measure",
+   "category": "MEASURE 4",
+   "title": "Measurement results on trustworthiness are informed by domain experts and relevant AI actors and documented.",
+   "applicable": true,
+   "rating": "Partially met",
+   "narrative": "Results are documented and published but reviewed only by the builder (see F-01).",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "docs/standards/"
+    }
+   ],
+   "findings": [
+    "F-01"
+   ],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "MEASURE 4.3",
+   "group": "MEASURE",
+   "group_name": "Measure",
+   "category": "MEASURE 4",
+   "title": "Measurable performance improvements or declines are identified and documented.",
+   "applicable": true,
+   "rating": "Partially met",
+   "narrative": "Daily figures are reported; trends over time are not (see F-02).",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "app/report.py"
+    }
+   ],
+   "findings": [
+    "F-02"
+   ],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "MANAGE 1.1",
+   "group": "MANAGE",
+   "group_name": "Manage",
+   "category": "MANAGE 1",
+   "title": "A determination is made whether the AI system achieves its intended purposes and whether deployment should proceed.",
+   "applicable": true,
+   "rating": "Met",
+   "narrative": "Go-live approved against the intended purpose; status recorded in the inventory.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "docs/governance/ai-use-case-inventory.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "MANAGE 1.2",
+   "group": "MANAGE",
+   "group_name": "Manage",
+   "category": "MANAGE 1",
+   "title": "Treatment of documented AI risks is prioritized by impact, likelihood and resources.",
+   "applicable": true,
+   "rating": "Met",
+   "narrative": "Risks scored and treated in order of inherent score.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "docs/governance/ai-risk-assessments.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "MANAGE 1.3",
+   "group": "MANAGE",
+   "group_name": "Manage",
+   "category": "MANAGE 1",
+   "title": "Responses to high-priority AI risks are developed, planned and documented.",
+   "applicable": true,
+   "rating": "Met",
+   "narrative": "Every High inherent risk has documented controls and a Low residual.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "docs/governance/ai-risk-assessments.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "MANAGE 1.4",
+   "group": "MANAGE",
+   "group_name": "Manage",
+   "category": "MANAGE 1",
+   "title": "Negative residual risks to acquirers and end users are documented.",
+   "applicable": true,
+   "rating": "Met",
+   "narrative": "Residual risk documented per risk and overall.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "docs/governance/ai-risk-assessments.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "MANAGE 2.1",
+   "group": "MANAGE",
+   "group_name": "Manage",
+   "category": "MANAGE 2",
+   "title": "Resources to manage AI risks are considered, along with non-AI alternatives.",
+   "applicable": true,
+   "rating": "Met",
+   "narrative": "AI budget and caps sized deliberately; non-AI paths used where they work better (identity checks and authorization in code, not the model).",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "app/tools.py"
+    },
+    {
+     "type": "artifact",
+     "ref": "app/config.py"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "MANAGE 2.2",
+   "group": "MANAGE",
+   "group_name": "Manage",
+   "category": "MANAGE 2",
+   "title": "Mechanisms are in place to sustain the value of deployed AI systems.",
+   "applicable": true,
+   "rating": "Met",
+   "narrative": "Pinned model, staged changes, nightly reset of demo data to a known state and automated tests keep the system working as intended.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "db/nightly_reset.sql"
+    },
+    {
+     "type": "artifact",
+     "ref": "deploy/update.sh"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "MANAGE 2.3",
+   "group": "MANAGE",
+   "group_name": "Manage",
+   "category": "MANAGE 2",
+   "title": "Procedures are followed to respond to and recover from a previously unknown risk.",
+   "applicable": true,
+   "rating": "Partially met",
+   "narrative": "New risks are fixed fast in practice, but there is no written AI incident response plan with recovery steps (see F-06).",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "docs/governance/ai-governance-policy.md"
+    }
+   ],
+   "findings": [
+    "F-06"
+   ],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "MANAGE 2.4",
+   "group": "MANAGE",
+   "group_name": "Manage",
+   "category": "MANAGE 2",
+   "title": "Mechanisms and assigned responsibilities exist to supersede, disengage or deactivate AI systems inconsistent with intended use.",
+   "applicable": true,
+   "rating": "Met",
+   "narrative": "Pause mode stops the chatbot without a code change; spend caps disengage it automatically.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "app/spend.py"
+    },
+    {
+     "type": "artifact",
+     "ref": "docs/governance/ai-governance-policy.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "MANAGE 3.1",
+   "group": "MANAGE",
+   "group_name": "Manage",
+   "category": "MANAGE 3",
+   "title": "AI risks and benefits from third-party resources are regularly monitored and controls applied.",
+   "applicable": true,
+   "rating": "Met",
+   "narrative": "Supplier terms reviewed quarterly; spend and errors from the model service monitored.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "docs/governance/approved-ai-tools.md"
+    },
+    {
+     "type": "artifact",
+     "ref": "app/spend.py"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "MANAGE 3.2",
+   "group": "MANAGE",
+   "group_name": "Manage",
+   "category": "MANAGE 3",
+   "title": "Pre-trained models used for development are monitored as part of regular monitoring and maintenance.",
+   "applicable": true,
+   "rating": "Met",
+   "narrative": "The pinned Gemini model is monitored through guardrail events and errors; a model change is a reviewed change.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "app/config.py"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "MANAGE 4.1",
+   "group": "MANAGE",
+   "group_name": "Manage",
+   "category": "MANAGE 4",
+   "title": "Post-deployment monitoring plans include user input, appeal and override, decommissioning, incident response, recovery and change management.",
+   "applicable": true,
+   "rating": "Partially met",
+   "narrative": "Monitoring, decommissioning and change management are in place; user input and a written incident response and recovery plan are missing (see F-05, F-06).",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "app/report.py"
+    },
+    {
+     "type": "artifact",
+     "ref": "docs/governance/ai-governance-policy.md"
+    }
+   ],
+   "findings": [
+    "F-06"
+   ],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "MANAGE 4.2",
+   "group": "MANAGE",
+   "group_name": "Manage",
+   "category": "MANAGE 4",
+   "title": "Measurable continual improvement activities are integrated into AI system updates.",
+   "applicable": true,
+   "rating": "Met",
+   "narrative": "Each fix ships with a test so the improvement is measured and cannot regress.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "tests/"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "MANAGE 4.3",
+   "group": "MANAGE",
+   "group_name": "Manage",
+   "category": "MANAGE 4",
+   "title": "Incidents and errors are communicated to relevant AI actors, and tracking, response and recovery processes are followed and documented.",
+   "applicable": true,
+   "rating": "Partially met",
+   "narrative": "Incidents are tracked internally and fixes documented, but there is no process for communicating AI incidents to users or other parties (see F-06).",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "docs/governance/ai-governance-policy.md"
+    }
+   ],
+   "findings": [
+    "F-06"
+   ],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  }
+ ],
+ "findings": [
+  {
+   "ref": "F-01",
+   "title": "No independent or diverse review of AI risk",
+   "risk": "High",
+   "condition": "Every AI risk decision, assessment and measurement was made by the person who built the system. No independent assessor, internal expert outside the build or diverse review panel has examined the AI risk work.",
+   "criteria": "AI RMF GOVERN 3.1 and MEASURE 1.3 expect diverse teams and independent assessors; ISO/IEC 42001 clause 9.2 requires objective internal audit.",
+   "cause": "One-person company.",
+   "effect": "Blind spots in the builder's thinking go unchallenged, and the assessments carry less assurance for customers, auditors and regulators.",
+   "recommendation": "Engage an independent reviewer (a peer or contracted assessor) to review the risk and impact assessments yearly and after major changes; add a legal or privacy reviewer for High-tier use cases.",
+   "maps_to": [
+    "GOVERN 3.1",
+    "MAP 1.2",
+    "MEASURE 1.3",
+    "MEASURE 4.1",
+    "MEASURE 4.2"
+   ],
+   "response": {
+    "position": "Agree",
+    "text": "Accepted. An independent review of this assessment will be sought; a reviewer will be engaged for any future High-tier use case."
+   },
+   "decision": {
+    "type": "Mitigate",
+    "owner": "System owner",
+    "due_days": 90,
+    "review": "",
+    "rationale": "",
+    "approved_by_management": "Michael Cunningham"
+   },
+   "status": "Open",
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "ref": "F-02",
+   "title": "Risk process and test effectiveness are not periodically reviewed",
+   "risk": "Moderate",
+   "condition": "Review frequencies are defined and the system is monitored daily, but no periodic review of the risk management process, the TEVV process or performance trends has been held.",
+   "criteria": "AI RMF GOVERN 1.5, MEASURE 2.13 and MEASURE 4.3; ISO/IEC 42001 clause 9.3.",
+   "cause": "The governance documents setting the review schedule are new.",
+   "effect": "Metrics that stop catching what matters, or slow declines in performance, may go unnoticed.",
+   "recommendation": "Hold a quarterly AI risk review with a standing agenda: open risks, metric trends over 30 and 90 days, test coverage and changes in laws and threats.",
+   "maps_to": [
+    "GOVERN 1.5",
+    "MEASURE 2.13",
+    "MEASURE 4.3"
+   ],
+   "response": {
+    "position": "Agree",
+    "text": "Accepted. First review to be held next quarter; trend reporting to be added to the nightly report."
+   },
+   "decision": {
+    "type": "Mitigate",
+    "owner": "System owner",
+    "due_days": 90,
+    "review": "",
+    "rationale": "",
+    "approved_by_management": "Michael Cunningham"
+   },
+   "status": "Open",
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "ref": "F-03",
+   "title": "The accuracy of the AI chatbot's answers is not measured",
+   "risk": "High",
+   "condition": "Security, abuse, cost and data masking are measured on the live system, but there is no evaluation of whether the chatbot's answers are correct, complete and unbiased.",
+   "criteria": "AI RMF MEASURE 1.1, 2.3, 2.5 and 2.11 expect the most significant risks to be measured and the system shown to be valid and reliable; NIST AI 600-1 names confabulation as a primary generative AI risk.",
+   "cause": "Testing effort went to security and misuse, the site's main threats.",
+   "effect": "A wrong answer about a policy or a transaction could go unnoticed, and a model update could make answers worse without anyone seeing it.",
+   "recommendation": "Build a fixed evaluation set of policy and account questions with expected answers, including questions it should decline; score accuracy, refusal and grounding on every model or prompt change; set an objective (for example under 2% wrong answers) and report it nightly.",
+   "maps_to": [
+    "MAP 2.3",
+    "MEASURE 1.1",
+    "MEASURE 2.3",
+    "MEASURE 2.5",
+    "MEASURE 2.9",
+    "MEASURE 2.11"
+   ],
+   "response": {
+    "position": "Agree",
+    "text": "Accepted. Evaluation set and objective to be added to the automated tests."
+   },
+   "decision": {
+    "type": "Mitigate",
+    "owner": "System owner",
+    "due_days": 60,
+    "review": "",
+    "rationale": "",
+    "approved_by_management": "Michael Cunningham"
+   },
+   "status": "Open",
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "ref": "F-04",
+   "title": "AI training and proficiency are required but not evidenced",
+   "risk": "Low",
+   "condition": "Policy requires AI literacy training and acknowledgment, and operator proficiency, but no records exist.",
+   "criteria": "AI RMF GOVERN 2.2 and MAP 3.4; EU AI Act Article 4.",
+   "cause": "The requirement is new.",
+   "effect": "Training cannot be shown to auditors or regulators; future staff may use AI without the rules.",
+   "recommendation": "Create a short AI literacy module and acknowledgment, record completion and check it at each review.",
+   "maps_to": [
+    "GOVERN 2.2",
+    "MAP 3.4"
+   ],
+   "response": {
+    "position": "Agree",
+    "text": "Accepted."
+   },
+   "decision": {
+    "type": "Mitigate",
+    "owner": "System owner",
+    "due_days": 30,
+    "review": "",
+    "rationale": "",
+    "approved_by_management": "Michael Cunningham"
+   },
+   "status": "Open",
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "ref": "F-05",
+   "title": "No routine feedback from users on the AI's answers",
+   "risk": "Moderate",
+   "condition": "Users can report problems through private security reporting, but there is no way to flag a bad answer in the chat, and reports do not feed the metrics.",
+   "criteria": "AI RMF GOVERN 5.1, MAP 5.2 and MEASURE 3.3 expect feedback from outside the team to be collected and integrated into evaluation.",
+   "cause": "Feedback was designed for security reports, not answer quality.",
+   "effect": "Problems users notice may never reach the owner, and the accuracy metric (F-03) lacks real-world input.",
+   "recommendation": "Add a thumbs-up and thumbs-down control to each chatbot answer, stored without chat text and identity, reviewed weekly and fed into the evaluation set.",
+   "maps_to": [
+    "GOVERN 5.1",
+    "MAP 5.2",
+    "MEASURE 3.3",
+    "MANAGE 4.1"
+   ],
+   "response": {
+    "position": "Agree",
+    "text": "Accepted."
+   },
+   "decision": {
+    "type": "Mitigate",
+    "owner": "System owner",
+    "due_days": 90,
+    "review": "",
+    "rationale": "",
+    "approved_by_management": "Michael Cunningham"
+   },
+   "status": "Open",
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "ref": "F-06",
+   "title": "No written AI incident response and communication plan",
+   "risk": "Moderate",
+   "condition": "AI incidents are defined, reported to the owner and contained with pause mode, but there is no written plan for investigation, recovery, or telling affected users, the model supplier or regulators.",
+   "criteria": "AI RMF MANAGE 2.3 and 4.3; ISO/IEC 42001 A.8.4; EU AI Act serious incident duties for high-risk systems.",
+   "cause": "Response has been handled in real time by the builder.",
+   "effect": "A serious incident would be handled from memory, and communication could be late or inconsistent.",
+   "recommendation": "Write an AI incident response playbook: severity levels, containment (pause), evidence to keep, root cause, recovery and a communication template with timelines; test it in a yearly tabletop exercise.",
+   "maps_to": [
+    "MANAGE 2.3",
+    "MANAGE 4.1",
+    "MANAGE 4.3"
+   ],
+   "response": {
+    "position": "Agree",
+    "text": "Accepted."
+   },
+   "decision": {
+    "type": "Mitigate",
+    "owner": "System owner",
+    "due_days": 60,
+    "review": "",
+    "rationale": "",
+    "approved_by_management": "Michael Cunningham"
+   },
+   "status": "Open",
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  }
+ ],
+ "stages": {
+  "plan": {
+   "status": "complete",
+   "approved_by": "Michael Cunningham",
+   "approved_at": "2026",
+   "objectives": [
+    "Measure how TPP manages the risks of its AI systems against NIST AI RMF 1.0 (AI 100-1).",
+    "Assess all 72 subcategories across GOVERN, MAP, MEASURE and MANAGE.",
+    "Build a use-case profile: current state of each category against a target of Achieved (85%+).",
+    "Produce findings, recommendations and a prioritized roadmap that management responds to."
+   ],
+   "scope": "The AI program and its three use cases (AI Use-Case Inventory TPP-AI-04): the AI chatbot (AI-001, High tier, primary), the AI SOC (AI-002) and AI-assisted development (AI-003). Infrastructure is referenced from the CSF assessment, not retested; base model training is accepted on the supplier's terms.",
+   "period": "Point in time, 2026.",
+   "criteria": [
+    "NIST AI 100-1 (AI RMF 1.0): 4 functions, 19 categories, 72 subcategories",
+    "NIST AI RMF Playbook (suggested actions)",
+    "NIST AI 600-1 Generative AI Profile: its 12 risks are the catalog for MAP 5 and MEASURE 2",
+    "OWASP Top 10 for LLM Applications and MITRE ATLAS",
+    "TPP's AI governance documents and customer-facing AI policy"
+   ],
+   "categorization": {
+    "overall": "AI-001 High tier",
+    "why": "Public-facing system handling customer financial records: target Achieved for every category."
+   },
+   "population": "All 72 subcategories; none sampled. The 100-attack run is a fixed, repeatable test set.",
+   "methods": [
+    "Examine: governance documents, code, configuration, test results and scans",
+    "Interview: the system owner, on how each outcome is actually achieved",
+    "Test: the automated test suite and a live 100-attack run (injection, extraction, excessive agency, cost abuse)"
+   ],
+   "sampling": "Technical settings are examined or tested directly (one setting is the whole population). Record-based controls are judged on the records for the period. On a client engagement record-based controls are sampled by how often they run: annually 1, quarterly 2, monthly 2-5, weekly 5-15, daily 20-40, many times a day 25-60. An exception expands the sample before it becomes a finding.",
+   "independence": "First-party self-assessment: the assessor also designed and operates the system, so it is not independent. The report states this limitation and raises it as a finding. On a client engagement the assessment team has no part in building or running what it assesses.",
+   "rating": "Met 100%, Partially met 50%, Not met 0%, Not applicable excluded. Category and function ratings: Not achieved below 35%, Partially achieved 35-64%, Largely achieved 65-84%, Achieved 85%+ (target).",
+   "roles": {
+    "assessor": "Michael Cunningham",
+    "system_owner": "Michael Cunningham"
+   }
+  },
+  "kickoff": {
+   "status": "complete",
+   "approved_by": "Michael Cunningham",
+   "approved_at": "2026",
+   "date": "2026",
+   "attendees": [
+    "Michael Cunningham, assessor",
+    "Michael Cunningham, system owner"
+   ],
+   "confirmed_scope": "As planned: the AI program and three use cases, chatbot as primary.",
+   "assumptions": [
+    "Point-in-time assessment.",
+    "All customer and card data is fictional and reset nightly.",
+    "First-party self-assessment: the assessor also built and runs the system."
+   ],
+   "evidence_due": "Before fieldwork"
+  },
+  "pbc": {
+   "status": "complete",
+   "approved_by": "Michael Cunningham",
+   "approved_at": "2026",
+   "requests": [
+    {
+     "id": "R-001",
+     "request": "docs/governance/ai-risk-assessments.md",
+     "supports": [
+      "GOVERN 1.4",
+      "GOVERN 4.2",
+      "MAP 1.5",
+      "MAP 3.2",
+      "MAP 4.2",
+      "MAP 5.1",
+      "MEASURE 1.1",
+      "MEASURE 2.6",
+      "MEASURE 2.10",
+      "MEASURE 3.1",
+      "MEASURE 3.2",
+      "MANAGE 1.2",
+      "MANAGE 1.3",
+      "MANAGE 1.4"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-002",
+     "request": "docs/governance/ai-governance-policy.md",
+     "supports": [
+      "GOVERN 1.2",
+      "GOVERN 1.7",
+      "GOVERN 2.1",
+      "GOVERN 2.3",
+      "GOVERN 4.1",
+      "MANAGE 2.3",
+      "MANAGE 2.4",
+      "MANAGE 4.1",
+      "MANAGE 4.3"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-003",
+     "request": "docs/governance/ai-use-case-inventory.md",
+     "supports": [
+      "GOVERN 1.6",
+      "GOVERN 3.2",
+      "MAP 1.1",
+      "MAP 1.4",
+      "MAP 2.1",
+      "MAP 3.3",
+      "MAP 3.5",
+      "MANAGE 1.1"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-004",
+     "request": "app/report.py",
+     "supports": [
+      "MEASURE 1.1",
+      "MEASURE 2.4",
+      "MEASURE 4.1",
+      "MEASURE 4.3",
+      "MANAGE 4.1"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-005",
+     "request": "docs/standards/iso-42005.md",
+     "supports": [
+      "GOVERN 4.2",
+      "MAP 1.1",
+      "MAP 3.1",
+      "MEASURE 2.8",
+      "MEASURE 2.12"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-006",
+     "request": "tests/",
+     "supports": [
+      "GOVERN 4.3",
+      "MAP 2.3",
+      "MEASURE 2.1",
+      "MEASURE 2.5",
+      "MANAGE 4.2"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-007",
+     "request": "SECURITY.md",
+     "supports": [
+      "GOVERN 5.1",
+      "MAP 5.2",
+      "MEASURE 3.3"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-008",
+     "request": "app/alerts.py",
+     "supports": [
+      "GOVERN 2.1",
+      "MAP 3.5",
+      "MEASURE 2.4"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-009",
+     "request": "app/cipher/attacks.py",
+     "supports": [
+      "GOVERN 4.3",
+      "MEASURE 2.1",
+      "MEASURE 3.1"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-010",
+     "request": "app/spend.py",
+     "supports": [
+      "GOVERN 6.2",
+      "MANAGE 2.4",
+      "MANAGE 3.1"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-011",
+     "request": "docs/governance/ai-acceptable-use-standard.md",
+     "supports": [
+      "GOVERN 2.2",
+      "GOVERN 4.1",
+      "GOVERN 6.1"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-012",
+     "request": "docs/governance/approved-ai-tools.md",
+     "supports": [
+      "GOVERN 6.1",
+      "MAP 4.1",
+      "MANAGE 3.1"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-013",
+     "request": "app/chat.py",
+     "supports": [
+      "GOVERN 6.2",
+      "MEASURE 2.6"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-014",
+     "request": "app/config.py",
+     "supports": [
+      "MANAGE 2.1",
+      "MANAGE 3.2"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-015",
+     "request": "docs/governance/ai-intake-and-risk-tiering.md",
+     "supports": [
+      "GOVERN 1.3",
+      "GOVERN 1.5"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-016",
+     "request": "docs/scans/",
+     "supports": [
+      "GOVERN 5.2",
+      "MEASURE 1.3"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-017",
+     "request": "policies/ai-assistant-policy.md",
+     "supports": [
+      "MAP 1.6",
+      "MAP 2.2"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-018",
+     "request": "site/about.html",
+     "supports": [
+      "MAP 1.2",
+      "MAP 3.4"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-019",
+     "request": "tests/test_cipher_soc.py",
+     "supports": [
+      "MEASURE 1.2",
+      "MEASURE 2.13"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-020",
+     "request": "README.md",
+     "supports": [
+      "MAP 1.3"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-021",
+     "request": "app/cipher/detect.py",
+     "supports": [
+      "MEASURE 2.3"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-022",
+     "request": "app/guardrails.py",
+     "supports": [
+      "MAP 3.3"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-023",
+     "request": "app/policies.py",
+     "supports": [
+      "MEASURE 2.9"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-024",
+     "request": "app/tools.py",
+     "supports": [
+      "MANAGE 2.1"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-025",
+     "request": "db/nightly_reset.sql",
+     "supports": [
+      "MANAGE 2.2"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-026",
+     "request": "deploy/update.sh",
+     "supports": [
+      "MANAGE 2.2"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-027",
+     "request": "docs/standards/",
+     "supports": [
+      "MEASURE 4.2"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-028",
+     "request": "docs/standards/colorado-ai-laws.md",
+     "supports": [
+      "GOVERN 1.1"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-029",
+     "request": "docs/standards/eu-ai-act.md",
+     "supports": [
+      "GOVERN 1.1"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-030",
+     "request": "docs/standards/mitre-atlas.md",
+     "supports": [
+      "MEASURE 2.7"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-031",
+     "request": "docs/standards/nist-ai-600-1.md",
+     "supports": [
+      "MEASURE 2.11"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-032",
+     "request": "docs/standards/owasp-llm-top-10.md",
+     "supports": [
+      "MEASURE 2.7"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-033",
+     "request": "policies/data-retention.md",
+     "supports": [
+      "MEASURE 2.10"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    }
+   ]
+  },
+  "fieldwork": {
+   "status": "complete",
+   "approved_by": "Michael Cunningham",
+   "approved_at": "2026"
+  },
+  "findings": {
+   "status": "complete",
+   "approved_by": "Michael Cunningham",
+   "approved_at": "2026"
+  },
+  "validation": {
+   "status": "complete",
+   "approved_by": "Michael Cunningham",
+   "approved_at": "2026",
+   "note": "Each finding was walked with the system owner; management responses recorded per finding."
+  },
+  "future": {
+   "status": "complete",
+   "approved_by": "Michael Cunningham",
+   "approved_at": "2026",
+   "approved_by_management": "Michael Cunningham",
+   "target_tier": "Achieved (85%+)",
+   "target_note": "Target Achieved for every category."
+  },
+  "report": {
+   "status": "complete",
+   "approved_by": "Michael Cunningham",
+   "approved_at": "2026",
+   "file": "/assessments/nist-ai-rmf-assessment-report.pdf",
+   "title": "NIST AI RMF Assessment Report",
+   "qa": [
+    {
+     "check": "Every rating traces to recorded evidence",
+     "ok": true
+    },
+    {
+     "check": "Every finding states condition, criteria, cause, effect and recommendation",
+     "ok": true
+    },
+    {
+     "check": "Management response recorded for every finding",
+     "ok": true
+    },
+    {
+     "check": "Numbers in the summary match the workbook",
+     "ok": true
+    },
+    {
+     "check": "Independence limitation stated",
+     "ok": true
+    }
+   ]
+  },
+  "readout": {
+   "status": "complete",
+   "approved_by": "Michael Cunningham",
+   "approved_at": "2026",
+   "date": "2026",
+   "attendees": [
+    "Michael Cunningham, assessor",
+    "Michael Cunningham, system owner"
+   ],
+   "decisions": [
+    "Findings and target dates accepted by management.",
+    "Roadmap adopted."
+   ],
+   "follow_ups": [
+    "Track findings to closure; verify each closure by re-testing."
+   ]
+  },
+  "remediation": {
+   "status": "in_progress",
+   "note": "Findings tracked to closure through the roadmap."
+  }
+ },
+ "workbook": "/assessments/nist-ai-rmf-assessment-workbook.xlsx",
+ "plan_file": "/assessments/nist-ai-rmf-assessment-plan.pdf"
+}

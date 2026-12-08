@@ -1,0 +1,47 @@
+{
+ "name": "Tucker Payment Processing",
+ "short": "TPP",
+ "business": "Fictional payment processor with a live demonstration system: website and demo store, an AI chatbot (Tucker), an AI GRC analyst (Athena) and an AI SOC (Albert). All customer and card data is fictional and reset nightly.",
+ "industry": "Payments (fictional)",
+ "size": "One-person company",
+ "systems": [
+  "tuckerpaymentprocessing.com (Apache, FastAPI, PostgreSQL on Google Cloud)",
+  "Staging environment",
+  "AI chatbot on Google Gemini",
+  "AI SOC for AI",
+  "GitHub repository and CI"
+ ],
+ "ai_systems": [
+  "AI-001 AI chatbot (provider, High tier)",
+  "AI-002 AI SOC (provider)",
+  "AI-003 AI-assisted development (user)"
+ ],
+ "regulatory": [
+  "PCI DSS (as a payments company would be)",
+  "EU AI Act (transparency for the chatbot)",
+  "Colorado AI law (watch)",
+  "State privacy laws"
+ ],
+ "providers": [
+  "Google Cloud",
+  "Cloudflare",
+  "GitHub",
+  "Resend",
+  "Google Gemini"
+ ],
+ "stakeholders": [
+  {
+   "role": "System owner and top management",
+   "name": "Michael Cunningham"
+  },
+  {
+   "role": "Assessor",
+   "name": "Michael Cunningham"
+  }
+ ],
+ "prior_assessments": [
+  "Qualys WAS and network scans",
+  "Cipher 100-attack runs",
+  "Independent AI code review"
+ ]
+}

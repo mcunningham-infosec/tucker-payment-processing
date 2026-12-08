@@ -105,6 +105,8 @@ from .soc import match as soc_match   # noqa: E402  (Red vs Blue: a real Cipher 
 app.include_router(soc_match.router)
 from .soc import admin as soc_admin   # noqa: E402  (owner-only, behind Cloudflare Access + token check)
 app.include_router(soc_admin.router)
+from .grc import api as grc_api       # noqa: E402  (GRC Platform: published audits, read-only)
+app.include_router(grc_api.router)
 
 
 @app.get("/api/health")
