@@ -60,7 +60,7 @@ Things the SOC depends on that live in Google Cloud or Cloudflare, not in these 
 - **Cloudflare Access** application in front of `soc-admin.html` and `/api/soc/admin/` (Google sign-in, owner only);
   the app also verifies Access's signed token (`set-soc-admin.sh`). `SOC_ADMIN_EMAILS` names the owner, which is also
   how the collector recognizes his sign-ins and keeps his network off the public page.
-- **GRC Platform admin:** add `grc-admin.html` and `/api/grc/admin/` to the same Cloudflare Access application as the
+- **AI GRC Platform admin:** add `grc-admin.html` and `/api/grc/admin/` to the same Cloudflare Access application as the
   SOC approvals page. The app checks Access's signed token with the same settings (`set-soc-admin.sh`), so nothing else
   changes on the server. `GRC_ASSESSOR_NAME` in `tucker.env` sets the assessor's name on sign-offs (default: Michael
   Cunningham). `update.sh` applies `db/grc.sql` (schema `grc`; the app's login can add to the audit trail but never

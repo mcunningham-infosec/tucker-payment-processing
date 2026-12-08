@@ -1,5 +1,5 @@
 """
-admin.py - the owner's GRC Platform API: run an audit end to end on the WORKING copy, then publish it.
+admin.py - the owner's AI GRC Platform API: run an audit end to end on the WORKING copy, then publish it.
 
 Locked the same way as the SOC admin (app/soc/admin.py): Cloudflare Access (Google login, owner only) in front of
 /grc-admin.html and /api/grc/admin/*, and every request's signed Cloudflare token is checked here. Changes must also

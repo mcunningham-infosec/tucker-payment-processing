@@ -1,5 +1,5 @@
 /* Tucker Payment Processing by Michael Cunningham. (c) 2026. Built with AI-assisted development. */
-/* grc.css - the GRC Platform (grc.html, grc-admin.html). Builds on site.css, chat.css, about.css and athena.css.
+/* grc.css - the AI GRC Platform (grc.html, grc-admin.html). Builds on site.css, chat.css, about.css and athena.css.
    Athena's teal is the platform's accent; the intro overlay echoes the SOC for AI's. Mobile-first, no inline styles
    (the site's CSP allows only this file's rules; bar widths and rings are set through the CSSOM). */
 :root { --athena:#0b7a75; --grc-ink:#1b1f24; --grc-line:#dfe6ea; --grc-soft:#f2f8f8; --grc-good:#1e7d46; --grc-part:#9a6700;
@@ -168,7 +168,7 @@
 .grc-out h3 { margin:0; color:var(--athena); }
 .grc-out button { align-self:flex-start; margin-top:auto; }
 
-/* ---- intro overlay: how an audit flows through the GRC Platform (like the SOC for AI's) ---- */
+/* ---- intro overlay: how an audit flows through the AI GRC Platform (like the SOC for AI's) ---- */
 .grc-intro { position:fixed; inset:0; z-index:100; background:radial-gradient(ellipse at 50% 45%,#0b2a2c 0%,#04100f 68%); color:#fff;
              display:flex; align-items:center; justify-content:center; padding:14px; overflow:auto; transition:opacity .6s; }
 .grc-intro[hidden] { display:none; }

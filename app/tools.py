@@ -63,9 +63,9 @@ TOOL_DECLARATIONS = [
      "parameters": {"type": "object", "properties": {
          "query": {"type": "string", "description": "What to look up"}}, "required": ["query"]}},
     # Athena's tools (the governance and standards pages): read-only searches of the document library.
-    # Athena on the GRC Platform: read-only lookups in the PUBLISHED audits (never the assessor's working copy).
+    # Athena on the AI GRC Platform: read-only lookups in the PUBLISHED audits (never the assessor's working copy).
     {"name": "get_audit_record",
-     "description": "Read the published audit record on TPP's GRC Platform. audit is one of csf (NIST CSF 2.0), "
+     "description": "Read the published audit record on TPP's AI GRC Platform. audit is one of csf (NIST CSF 2.0), "
                     "airmf (NIST AI RMF), iso42001 (ISO/IEC 42001), iso27001 (ISO/IEC 27001), pci (PCI DSS) or euaia "
                     "(EU AI Act). Give item (a control, subcategory, clause, requirement or duty id, "
                     "e.g. AC-5, GOVERN 3.1, 9.2, A.6.2.4, A.8.15, 10.2, Art. 50(1)) for its rating, narrative, evidence, notes and linked "
@@ -289,7 +289,7 @@ def _grc_item(it: dict) -> dict:
 
 
 def get_audit_record(session: Session, audit: str = "", item: str = "", part: str = ""):
-    """Athena's view of the GRC Platform: the PUBLISHED audit record only (approved content), read-only, size-capped."""
+    """Athena's view of the AI GRC Platform: the PUBLISHED audit record only (approved content), read-only, size-capped."""
     from .grc import model as grc_model
     doc = _grc_audit(audit)
     if doc is None:

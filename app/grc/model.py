@@ -1,7 +1,7 @@
 """
-model.py - the GRC Platform's rules: rating scales per framework, how results roll up, and how far each audit has got.
+model.py - the AI GRC Platform's rules: rating scales per framework, how results roll up, and how far each audit has got.
 
-Pure functions over an engagement document (no database, no AI), so every number on the GRC Platform pages and in
+Pure functions over an engagement document (no database, no AI), so every number on the AI GRC Platform pages and in
 its reports is computed the same way and is covered by tests. The roll-ups reproduce the published reports exactly
 (for example the CSF assessment's 75% and its six function scores).
 

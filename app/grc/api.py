@@ -1,5 +1,5 @@
 """
-api.py - the GRC Platform's public, read-only endpoints. Visitors only ever see the PUBLISHED copy of each audit:
+api.py - the AI GRC Platform's public, read-only endpoints. Visitors only ever see the PUBLISHED copy of each audit:
 finished, assessor-approved content. Work in progress is visible only through the owner's admin API (admin.py).
 
   GET /api/grc/home              the client profile and a summary of every audit (stage, % complete, results)

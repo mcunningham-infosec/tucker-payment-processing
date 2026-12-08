@@ -1,6 +1,6 @@
-# GRC Platform: build log
+# AI GRC Platform: build log
 
-A record of how the GRC Platform was designed and built, kept as the work happened.
+A record of how the AI GRC Platform was designed and built, kept as the work happened.
 
 ## What it is
 
