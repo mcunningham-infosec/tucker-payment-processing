@@ -130,6 +130,15 @@
       var t2 = sv("text", { x: hub.x + hub.w / 2, y: y + 45, "text-anchor": "middle", "class": "sub" }, pg); t2.textContent = p.s;
       if (i < PIPE.length - 1) sv("path", { d: "M" + (hub.x + hub.w / 2) + "," + (y + sh) + " L" + (hub.x + hub.w / 2) + "," + (y + sh + sg), "class": "inner" }, hg);
     });
+    // A band of light that sweeps around the hub's border.
+    if (!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches)) {
+      var sg2 = sv("linearGradient", { id: "soc-sheen", gradientUnits: "userSpaceOnUse", x1: hub.x - 300, y1: hub.y, x2: hub.x, y2: hub.y + hub.h }, defs);
+      sv("stop", { offset: "0", "stop-color": "#fff", "stop-opacity": "0" }, sg2);
+      sv("stop", { offset: ".5", "stop-color": "#fff", "stop-opacity": ".9" }, sg2);
+      sv("stop", { offset: "1", "stop-color": "#fff", "stop-opacity": "0" }, sg2);
+      sv("animateTransform", { attributeName: "gradientTransform", type: "translate", from: "0 0", to: (hub.w + 600) + " 0", dur: "3.6s", begin: "1.6s", repeatCount: "indefinite" }, sg2);
+      sv("rect", { x: hub.x, y: hub.y, width: hub.w, height: hub.h, rx: 22, "class": "hub-sheen", stroke: "url(#soc-sheen)" }, svg);
+    }
     // Outputs.
     var ox = 940, ow = 230, oh = 62, og = 30, otop = 70;
     OUTPUTS.forEach(function (o, i) {

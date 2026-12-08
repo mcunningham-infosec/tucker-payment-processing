@@ -14,6 +14,7 @@
  */
 (function () {
   "use strict";
+  var TOURING = /[?&]tour=/.test(location.search);    // read before tour.js tidies the address
 
   var ADMIN = document.body.getAttribute("data-grc-admin") === "1";
   var API = ADMIN ? "api/grc/admin" : "api/grc";
@@ -111,6 +112,24 @@
       a ? "What evidence was requested for the " + a.short + " audit?" : "Which audits are in the GRC Platform?");
   }
 
+  // ---------- audit terms, in plain English ----------
+  var TERMS = [
+    ["Evidence request list (PBC)", "What the auditor asks the client to provide. PBC means \"prepared by client\"."],
+    ["Fieldwork", "Testing each control against the evidence: reading documents, checking configuration, interviewing people, watching it work."],
+    ["Finding", "A gap the audit found, written up with the condition, the requirement it misses, the cause, the effect and a recommendation."],
+    ["Nonconformity (NC), major or minor", "ISO's word for a requirement not met. Major means the requirement isn't working at all; minor means a lapse."],
+    ["Opportunity for improvement (OFI)", "Not a failure, just something that could work better. ISO audits note these alongside nonconformities."],
+    ["Statement of Applicability (SoA)", "The ISO list of which Annex A controls apply, which don't and why."],
+    ["POA&M", "Plan of Action and Milestones: the US federal name for a remediation plan. Each gap, who fixes it, the steps and the due date."],
+    ["Current and target state", "Where the company scores today and where management decides it should be. The gap between them drives the roadmap."],
+    ["Risk acceptance", "Management deciding, in writing, to live with a gap for now, with an owner and a date to look again."],
+    ["Compensating control (CCW)", "PCI DSS's way to meet a requirement another way when the exact one can't be met, documented on a worksheet."]];
+  function glossary() {
+    var dl = h("dl", { class: "grc-terms" });
+    TERMS.forEach(function (t) { dl.appendChild(h("dt", { text: t[0] })); dl.appendChild(h("dd", { text: t[1] })); });
+    return h("details", { class: "card grc-glossary" }, [h("summary", { text: "Audit terms, in plain English" }), dl]);
+  }
+
   // ---------- platform home ----------
   function renderHome(d) {
     var c = d.client;
@@ -124,12 +143,16 @@
         "control, the evidence behind its rating, the findings and management's decisions. Athena, the AI GRC Analyst, " +
         "can draft; the assessor approves every word before it counts. You're seeing the published, read-only audits." }),
       h("p", { id: "grc-msg", class: "grc-msg", hidden: true, role: "status" }),
-      h("button", { type: "button", class: "grc-replay", text: "How an audit flows ▶", onclick: function () { showIntro(true); } })
+      h("div", { class: "grc-hero-btns" }, [
+        h("button", { type: "button", class: "grc-replay", text: "How an audit flows ▶", onclick: function () { showIntro(true); } }),
+        ADMIN ? h("a", { class: "grc-replay", href: "grc.html", text: "Public view" }) :
+          h("a", { class: "grc-replay", href: "grc-admin.html", title: "Owner only: Google sign-in through Cloudflare Access", text: "🔒 Assessor login" })])
     ]));
     root.appendChild(clientCard(c));
     var grid = h("section", { class: "grc-audits", "aria-label": "Audits" });
     d.audits.forEach(function (s) { grid.appendChild(auditCard(s)); });
     root.appendChild(grid);
+    root.appendChild(glossary());
     window.TPP_CHAT_CONTEXT = { audit: "", stage: "home", item: "" };
   }
 
@@ -862,13 +885,13 @@
         csv("evidence-request-list-" + auditId + ".csv", [["Request", "Evidence requested", "Supports", "Status"]].concat(
           ((a.stages.pbc || {}).requests || []).map(function (r) { return [r.id, r.request, r.supports.join(" "), r.status]; }))); }],
       ["Fieldwork workbook", "Every " + a.item_label + ": rating, narrative, evidence, notes and linked findings.", function () { workbookCsv(); }],
-      ["Findings register and " + (isIso(a) ? "corrective action plan" : a.kind === "pci" ? "Part 4 action plan" : "POA&M"), "Every finding with risk, recommendation, management response, owner, due date and status.", function () { findingsCsv(); }],
+      ["Findings register and " + (isIso(a) ? "corrective action plan" : a.kind === "pci" ? "Part 4 action plan" : "remediation plan (POA&M)"), "Every finding with risk, recommendation, management response, owner, due date and status.", function () { findingsCsv(); }],
       ["Risk acceptance register", "Every risk management accepted, with rationale, owner and review date.", function () { acceptCsv(); }],
       ["Prioritized roadmap", "Findings sequenced by due date and risk.", function () { roadmapCsv(); }]];
     if (a.profile) outs.push(["Current vs target profile", "Every CSF 2.0 subcategory: score, current and target.", function () {
       csv("csf-profile-" + auditId + ".csv", [["Function", "Category", "Subcategory", "Outcome", "Score", "Current", "Target", "Basis"]].concat(
         a.profile.map(function (p) { return [p.function, p.category, p.id, p.outcome, p.score === null ? "" : Math.round(p.score * 100) + "%", p.current, p.target, p.derived ? "Derived from category" : "Mapped controls"]; }))); }]);
-    if (isIso(a)) outs.push(["Statement of Applicability and NC register", "All " + a.items.filter(function (i) { return i.section === "annex_a"; }).length + " Annex A controls with applicability, status and justification, plus every nonconformity.", function () { soaCsv(); }]);
+    if (isIso(a)) outs.push(["Statement of Applicability and nonconformity register", "All " + a.items.filter(function (i) { return i.section === "annex_a"; }).length + " Annex A controls with applicability, status and justification, plus every nonconformity.", function () { soaCsv(); }]);
     outs.push(["Readout summary", "Attendees, decisions and follow-ups from the readout.", function () {
       var r = a.stages.readout || {};
       csv("readout-" + auditId + ".csv", [["Date", r.date || ""]].concat((r.attendees || []).map(function (x) { return ["Attendee", x]; }))
@@ -1011,20 +1034,37 @@
     { t: "Management signs off", s: "target, roadmap, risk acceptance", c: "human" }];
   var OUT = [
     { t: "Audit report", s: "built from approved content only" },
-    { t: "Roadmap + POA&M", s: "prioritized by risk and date" },
+    { t: "Action plan", s: "who fixes what, by when" },
     { t: "Risk register", s: "accepted risks, owners, reviews" },
-    { t: "SoA + NC register", s: "the ISO 42001 artifacts" },
+    { t: "Gaps + what applies", s: "the ISO 42001 records" },
     { t: "AI-use disclosure", s: "Athena vs assessor, side by side" }];
 
-  function flowWire(svg, d, color, delay, id) {
+  function reducedMotion() { return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches); }
+  // A wire with packets of data travelling along it (dots: how many ride it at once).
+  function flowWire(svg, d, color, delay, id, dots, dur) {
     sv("path", { d: d, "class": "wire-base", stroke: color }, svg);
     var w = sv("path", { d: d, "class": "wire", stroke: color, id: "grcf-" + id }, svg);
     w.style.animationDelay = (-delay) + "s";
-    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    var dot = sv("circle", { r: 4, fill: color, cx: 0, cy: 0, visibility: "hidden" }, svg);
-    sv("set", { attributeName: "visibility", to: "visible", begin: delay + "s" }, dot);
-    var am = sv("animateMotion", { dur: "2.6s", repeatCount: "indefinite", begin: delay + "s" }, dot);
-    sv("mpath", { href: "#grcf-" + id }, am);
+    if (reducedMotion()) return;
+    dots = dots || 2; dur = dur || 2.6;
+    for (var k = 0; k < dots; k++) {
+      // At 0,0 (the motion path supplies the position) and hidden until its motion starts.
+      var dot = sv("circle", { r: k === 0 ? 4 : 3, fill: color, cx: 0, cy: 0, visibility: "hidden", "class": "pkt" }, svg);
+      var begin = (delay + k * dur / dots) + "s";
+      sv("set", { attributeName: "visibility", to: "visible", begin: begin }, dot);
+      var am = sv("animateMotion", { dur: dur + "s", repeatCount: "indefinite", begin: begin }, dot);
+      sv("mpath", { href: "#grcf-" + id }, am);
+    }
+  }
+  // A band of light that sweeps around the hub's border, over and over.
+  function sheen(svg, defs, box, id) {
+    if (reducedMotion()) return;
+    var g = sv("linearGradient", { id: id, gradientUnits: "userSpaceOnUse", x1: box.x - 300, y1: box.y, x2: box.x, y2: box.y + box.h }, defs);
+    sv("stop", { offset: "0", "stop-color": "#fff", "stop-opacity": "0" }, g);
+    sv("stop", { offset: ".5", "stop-color": "#fff", "stop-opacity": ".9" }, g);
+    sv("stop", { offset: "1", "stop-color": "#fff", "stop-opacity": "0" }, g);
+    sv("animateTransform", { attributeName: "gradientTransform", type: "translate", from: "0 0", to: (box.w + 600) + " 0", dur: "3.6s", begin: "1.6s", repeatCount: "indefinite" }, g);
+    sv("rect", { x: box.x, y: box.y, width: box.w, height: box.h, rx: 22, "class": "hub-sheen", stroke: "url(#" + id + ")" }, svg);
   }
   function text(parent, x, y, cls, t, anchor) {
     var el = sv("text", { x: x, y: y, "class": cls, "text-anchor": anchor || "start" }, parent);
@@ -1034,11 +1074,20 @@
   function drawIntro() {
     var svg = document.getElementById("grc-flow");
     if (!svg || svg.childNodes.length) return;
+    var defs = sv("defs", {}, svg);
+    var lg = sv("linearGradient", { id: "grc-band-l", x1: "0", x2: "1" }, defs);
+    sv("stop", { offset: "0", "stop-color": "#3ddcc8", "stop-opacity": ".55" }, lg);
+    sv("stop", { offset: "1", "stop-color": "#3ddcc8", "stop-opacity": "0" }, lg);
+    // The client, where the evidence comes from.
+    sv("rect", { x: 0, y: 30, width: 26, height: 540, rx: 6, "class": "band-l fadein" }, svg);
+    text(svg, 18, 300, "band-label fadein", "THE CLIENT", "middle").setAttribute("transform", "rotate(-90 18 300)");
+
     var hub = { x: 430, y: 40, w: 340, h: 530 };
     IN.forEach(function (n, i) {
-      var y = 40 + i * 88, x = 40, w = 250, hh = 60, cy = y + hh / 2;
+      var y = 40 + i * 88, x = 60, w = 250, hh = 60, cy = y + hh / 2;
       var ty = hub.y + 70 + i * ((hub.h - 140) / (IN.length - 1));
-      flowWire(svg, "M" + (x + w) + "," + cy + " C" + (x + w + 90) + "," + cy + " " + (hub.x - 90) + "," + ty + " " + hub.x + "," + ty, n.c, i * 0.35, "i" + i);
+      flowWire(svg, "M" + (x + w) + "," + cy + " C" + (x + w + 80) + "," + cy + " " + (hub.x - 80) + "," + ty + " " + hub.x + "," + ty, n.c, i * 0.35, "i" + i, 3);
+      if (i < 4) flowWire(svg, "M26," + cy + " L" + x + "," + cy, "#3ddcc8", 0.2 + i * 0.2, "c" + i, 1, 1.4);   // the client supplies these
       var g = sv("g", { "class": "node fadein" }, svg);
       g.style.animationDelay = (0.15 * i) + "s";
       sv("rect", { x: x, y: y, width: w, height: hh, rx: 12, stroke: n.c }, g);
@@ -1049,21 +1098,30 @@
     var hg = sv("g", { "class": "fadein" }, svg);
     hg.style.animationDelay = "0.5s";
     sv("rect", { x: hub.x, y: hub.y, width: hub.w, height: hub.h, rx: 22, "class": "hub-box" }, hg);
-    text(hg, hub.x + hub.w / 2, hub.y + 42, "hub-title", "GRC Platform", "middle");
-    var sy = hub.y + 64, sh = 60, sg = 17;
+    var ht = text(hg, hub.x + hub.w / 2, hub.y + 42, "hub-title", "GRC ", "middle");
+    sv("tspan", { "class": "plat" }, ht).textContent = "Platform";
+    var sy = hub.y + 64, sh = 60, sg = 17, cx = hub.x + hub.w / 2;
     PIPE.forEach(function (p, i) {
       var y = sy + i * (sh + sg);
       var pg = sv("g", { "class": "stage fadein " + (p.c || "") }, hg);
       pg.style.animationDelay = (0.8 + i * 0.25) + "s";
       sv("rect", { x: hub.x + 30, y: y, width: hub.w - 60, height: sh, rx: 10 }, pg);
-      text(pg, hub.x + hub.w / 2, y + 25, "", p.t, "middle");
-      text(pg, hub.x + hub.w / 2, y + 44, "sub", p.s, "middle");
-      if (i < PIPE.length - 1) sv("path", { d: "M" + (hub.x + hub.w / 2) + "," + (y + sh) + " L" + (hub.x + hub.w / 2) + "," + (y + sh + sg), "class": "inner" }, hg);
+      text(pg, cx, y + 25, "", p.t, "middle");
+      text(pg, cx, y + 44, "sub", p.s, "middle");
+      if (i < PIPE.length - 1) sv("path", { d: "M" + cx + "," + (y + sh) + " L" + cx + "," + (y + sh + sg), "class": "inner" }, hg);
     });
+    // The loop that makes it an audit: the assessor sends a draft back to Athena with a reason, and she tries again.
+    var yA = sy + 3 * (sh + sg) + sh / 2, yH = sy + 4 * (sh + sg) + sh / 2, lx = hub.x + 30;
+    var loop = "M" + lx + "," + yH + " C" + (lx - 26) + "," + yH + " " + (lx - 26) + "," + yA + " " + lx + "," + yA;
+    flowWire(hg, loop, "#ffcc33", 2.2, "loop", 1, 1.6);
+    var rx = hub.x + hub.w - 30;
+    var loop2 = "M" + rx + "," + yA + " C" + (rx + 26) + "," + yA + " " + (rx + 26) + "," + yH + " " + rx + "," + yH;
+    flowWire(hg, loop2, "#c77dff", 1.4, "loop2", 1, 1.6);
+    sheen(svg, defs, hub, "grc-sheen");
     OUT.forEach(function (o, i) {
       var x = 940, w = 230, hh = 62, y = 60 + i * 100, cy = y + hh / 2;
       var fy = hub.y + 90 + i * ((hub.h - 180) / (OUT.length - 1));
-      flowWire(svg, "M" + (hub.x + hub.w) + "," + fy + " C" + (hub.x + hub.w + 80) + "," + fy + " " + (x - 80) + "," + cy + " " + x + "," + cy, "#ffcc33", 1.2 + i * 0.3, "o" + i);
+      flowWire(svg, "M" + (hub.x + hub.w) + "," + fy + " C" + (hub.x + hub.w + 70) + "," + fy + " " + (x - 70) + "," + cy + " " + x + "," + cy, "#ffcc33", 1.2 + i * 0.3, "o" + i, 2);
       var g = sv("g", { "class": "out fadein" }, svg);
       g.style.animationDelay = (1.4 + i * 0.2) + "s";
       sv("rect", { x: x, y: y, width: w, height: hh, rx: 12 }, g);
@@ -1071,11 +1129,13 @@
       text(g, x + 16, y + 46, "t2", o.s);
     });
   }
+
   function showIntro(force) {
     var box = document.getElementById("grc-intro");
     if (!box) return;
     var seen = false;
     try { seen = sessionStorage.getItem("grc_intro_seen") === "1"; } catch (e) { /* storage blocked: show it */ }
+    if (!force && TOURING) return;                       // on the guided tour Athena introduces the page instead
     if (seen && !force) return;
     drawIntro();
     box.hidden = false;

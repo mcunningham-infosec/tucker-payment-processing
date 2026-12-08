@@ -18,12 +18,12 @@
   <meta property="og:title" content="PCI DSS v4.0.1 - Tucker Payment Processing">
   <meta property="og:description" content="PCI DSS v4.0.1: how Tucker Payment Processing (a fictional company) meets it, with evidence.">
   <meta property="og:url" content="https://tuckerpaymentprocessing.com/standard-pci-dss.html">
-  <link rel="stylesheet" href="assets/site.css?v=20261127e">
-  <link rel="stylesheet" href="assets/chat.css?v=20261127e">
-  <link rel="stylesheet" href="assets/about.css?v=20261127e">
-  <link rel="stylesheet" href="assets/standards.css?v=20261127e">
-  <link rel="stylesheet" href="assets/tour.css?v=20261127e">
-  <link rel="stylesheet" href="assets/athena.css?v=20261127e">
+  <link rel="stylesheet" href="assets/site.css?v=20261208b">
+  <link rel="stylesheet" href="assets/chat.css?v=20261208b">
+  <link rel="stylesheet" href="assets/about.css?v=20261208b">
+  <link rel="stylesheet" href="assets/standards.css?v=20261208b">
+  <link rel="stylesheet" href="assets/tour.css?v=20261208b">
+  <link rel="stylesheet" href="assets/athena.css?v=20261208b">
 </head>
 <body class="home-page">
   <header class="top">
@@ -48,7 +48,7 @@
       <p class="crumb"><a href="standards.html">&larr; Standards</a></p>
       <h1>PCI DSS v4.0.1</h1>
       <p class="muted-line">How the store and support chat are built to the payment card industry&#x27;s security standard · Self-assessment · 2026</p>
-      <p class="std-summary"><span class="chip met">8 met</span> <span class="chip partly">4 partly met</span> <a class="scan-all" href="standards/pci-dss.pdf?v=60558a32ae" target="_blank" rel="noopener noreferrer">Download PDF</a></p>
+      <p class="std-summary"><span class="chip met">8 met</span> <span class="chip partly">4 partly met</span> <a class="scan-all" href="standards/pci-dss.pdf?v=60558a32ae" target="_blank" rel="noopener noreferrer">Download PDF</a> <a class="grc-watch" href="grc.html?a=pci">Watch this audit in the GRC Platform &#9654;</a></p>
       <h2>About this document</h2>
       <p>This is a self-assessment written by Michael Cunningham of Root Cause Associates, who has run PCI DSS programs in payments companies for about twenty years. It is not a Report on Compliance or a Self-Assessment Questionnaire, and no Qualified Security Assessor has reviewed it. Tucker Payment Processing is fictional and handles no real cards; every card on the site is invented. This document shows how the site would stand against the PCI Data Security Standard (version 4.0.1, the current version) if those cards were real.</p>
       <p>The most important PCI decision is made before any control: keep card data out. A full card number is never typed into this site, never sent by a browser, never stored and never shown to the AI. Cards exist only as the last four digits and a random token standing in for a vaulted card, the way a merchant using a payment processor's tokenization works. That design shrinks the cardholder data environment to almost nothing, which is the cheapest and strongest PCI control there is.</p>
@@ -178,7 +178,7 @@
   </div>
 
   <footer>Tucker Payment Processing is a fictional company created as a technology demonstration. It does not process real payments. All data is fictional. <span class="copyright">&copy; 2026 Michael Cunningham, <a href="https://rootcauseassociates.com" target="_blank" rel="noopener noreferrer">Root Cause Associates</a>. All rights reserved. <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">License</a></span></footer>
-  <script src="assets/chat.js?v=20261127e" defer></script>
-  <script src="assets/tour.js?v=20261127e" defer></script>
+  <script src="assets/chat.js?v=20261208b" defer></script>
+  <script src="assets/tour.js?v=20261208b" defer></script>
 </body>
 </html>
