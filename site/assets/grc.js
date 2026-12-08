@@ -48,6 +48,7 @@
       Array.isArray(value) ? list(value) : h("div", { class: "grc-v", text: String(value) })]);
   }
   function chip(text, kind) { return h("span", { class: "grc-chip " + (kind || "") , text: text }); }
+  function plural(label, n) { return n === 1 ? label : label.replace(/y$/, "ie") + "s"; }
   function ratingKind(r) {
     r = (r || "").toLowerCase();
     if (!r) return "none";
@@ -120,7 +121,8 @@
         "TPP's internal audit system. Each audit is shown stage by stage, from the plan to remediation, with every " +
         "control, the evidence behind its rating, the findings and management's decisions. Athena, the AI GRC Analyst, " +
         "can draft; the assessor approves every word before it counts. You're seeing the published, read-only audits." }),
-      h("p", { id: "grc-msg", class: "grc-msg", hidden: true, role: "status" })
+      h("p", { id: "grc-msg", class: "grc-msg", hidden: true, role: "status" }),
+      h("button", { type: "button", class: "grc-replay", text: "How an audit flows ▶", onclick: function () { showIntro(true); } })
     ]));
     root.appendChild(clientCard(c));
     var grid = h("section", { class: "grc-audits", "aria-label": "Audits" });
@@ -151,7 +153,7 @@
     var p = s.progress;
     var head = h("div", { class: "grc-audit-head" }, [ring(p.pct), h("div", null, [
       h("h2", { text: s.short }), h("div", { class: "muted-line", text: s.framework }),
-      h("div", { class: "grc-stage-now", text: p.current ? "Now: " + stageName(p.current) : "Audit complete" })])]);
+      h("div", { class: "grc-stage-now", text: p.current ? "Now: " + stageName(p.current) : "Audit complete \u00b7 remediation tracking" })])]);
     var res = h("div", { class: "grc-mini" });
     (s.functions || []).forEach(function (f) {
       res.appendChild(h("div", { class: "grc-mini-row" }, [h("span", { text: f.name }), pctBar(f.score),
@@ -165,7 +167,7 @@
     if (open.decisions_pending) openTxt.push(open.decisions_pending + " risk decisions pending");
     return h("article", { class: "card grc-audit" }, [head,
       h("p", { class: "grc-score" }, [h("strong", { text: s.overall === null ? "Not yet scored" : s.overall + "%" }),
-        " overall across " + s.items + " " + s.item_label + "s"]),
+        " overall across " + s.items + " " + plural(s.item_label, s.items)]),
       res,
       h("p", { class: "muted-line", text: "Findings: " + (fsum || "none yet") }),
       h("p", { class: "muted-line", text: openTxt.length ? "Open: " + openTxt.join(", ") : "No open items." }),
@@ -297,7 +299,7 @@
   function viewOverview() {
     var a = state.audit, s = a.summary, p = s.progress, open = s.open;
     var wrap = h("div", { class: "grc-dash" });
-    var nowTxt = p.current ? stageName(p.current) : "Audit complete";
+    var nowTxt = p.current ? stageName(p.current) : "Audit complete, remediation being tracked";
     var nextAction = p.current ? (open.drafts ? "Review " + open.drafts + " Athena drafts" :
       open.unrated ? "Rate " + open.unrated + " " + a.item_label + "s" :
       open.evidence_outstanding ? "Chase " + open.evidence_outstanding + " evidence requests" :
@@ -307,7 +309,8 @@
       h("h2", { text: "Where this audit stands" }),
       h("p", null, [h("strong", { text: "Current stage: " }), nowTxt]),
       h("p", null, [h("strong", { text: "Next action: " }), nextAction]),
-      h("a", { class: "cta", href: "#" + (p.current || "outputs"), text: p.current ? "Go to " + nowTxt : "See the outputs" })])]));
+      h("div", { class: "grc-row" }, [h("a", { class: "cta", href: "#" + (p.current || "outputs"), text: p.current ? "Go to " + nowTxt : "See the outputs" }),
+        p.current ? null : h("a", { class: "ghost", href: "#remediation", text: "Remediation tracking" })])])]));
     var tiles = h("div", { class: "grc-tiles" });
     [["Drafts awaiting approval", open.drafts], ["Not yet rated", open.unrated], ["Evidence outstanding", open.evidence_outstanding],
       ["Responses pending", open.responses_pending], ["Risk decisions pending", open.decisions_pending]].forEach(function (t) {
@@ -325,7 +328,7 @@
       tbl.appendChild(tb);
       var fs = Object.keys(s.findings).map(function (k) { return chip(s.findings[k] + " " + k, ratingKind(k)); });
       wrap.appendChild(h("section", { class: "card" }, [h("h2", { text: "Headline results" }),
-        h("p", null, [h("strong", { text: s.overall + "%" }), " overall across " + s.items + " " + s.item_label + "s"]), tbl,
+        h("p", null, [h("strong", { text: s.overall + "%" }), " overall across " + s.items + " " + plural(s.item_label, s.items)]), tbl,
         h("p", { class: "grc-chips" }, [h("span", { class: "grc-k", text: "Findings " })].concat(fs))]));
     }
     var dec = keyDecisions();
@@ -337,7 +340,7 @@
   function keyDecisions() {
     var a = state.audit, st = a.stages, out = [];
     var plan = st.plan || {}, cat = plan.categorization || {};
-    if (cat.overall) out.push("Categorization: " + cat.overall + (cat.why ? " (" + cat.why + ")" : ""));
+    if (cat.overall) out.push("Categorization: " + cat.overall + (cat.why ? ". " + cat.why : ""));
     if (plan.population) out.push("Population: " + plan.population);
     if ((st.future || {}).target_tier) out.push("Target: " + st.future.target_tier + (st.future.target_note ? " - " + st.future.target_note : ""));
     a.findings.forEach(function (f) {
@@ -592,6 +595,14 @@
           post("/audit/" + auditId + "/athena/review", { group: gsel.value }).then(function (r) {
             msg("Athena drafted " + r.drafted + " " + a.item_label + "s. Review them below."); reloadAudit();
           }).catch(function (e) { msg(e.message, true); ev.target.disabled = false; out.textContent = ""; });
+        } }),
+        h("button", { type: "button", class: "ghost", text: "Calibration run (blind)", title: "Athena rates the group without seeing your ratings; results go to the disclosure page, not the audit", onclick: function (ev) {
+          if (!gsel.value) return;
+          ev.target.disabled = true; out.textContent = "Athena is rating blind\u2026";
+          post("/audit/" + auditId + "/athena/calibrate", { group: gsel.value }).then(function (r) {
+            msg("Calibration: Athena agreed with you on " + (r.agreement === null ? "-" : r.agreement + "%") + " of " + r.n + ". See #disclosure.");
+            reloadAudit();
+          }).catch(function (e) { msg(e.message, true); ev.target.disabled = false; out.textContent = ""; });
         } })]), out]);
   }
 
@@ -760,6 +771,9 @@
   function aiPanel(small) {
     var u = state.audit.ai_use;
     var box = h("section", { class: "card grc-disclosure" }, [h("h2", { text: "AI use in this audit" })]);
+    var cal = u.calibration || {};
+    if (cal.n) box.appendChild(h("p", null, [h("strong", { text: "Calibration: " }), "rating blind on " + cal.n + " " + state.audit.item_label +
+      "s, Athena agreed with the assessor's final rating " + cal.agreement + "% of the time. ", h("a", { href: "#disclosure", text: "See every disagreement" })]));
     if (!u.drafted) {
       box.appendChild(h("p", { text: "No part of this audit was drafted by AI. Every rating, narrative and finding was written by the assessor. Athena can draft in the assessor workspace; when she does, this box shows how her drafts compared with the final audit." }));
       return box;
@@ -779,7 +793,15 @@
         h("td", null, [chip(d.final.rating || "-", ratingKind(d.final.rating)), h("div", { class: "muted-line", text: d.final.narrative || "" })]),
         h("td", { text: d.type }), h("td", { text: d.basis || "" })]));
     });
-    return h("section", { class: "card" }, [h("h2", { text: "Where the assessor and Athena disagreed" }),
+    var cal = u.calibration || {}, ctb = h("tbody");
+    (cal.disagreements || []).forEach(function (d) {
+      ctb.appendChild(h("tr", null, [h("td", { class: "grc-mono", text: d.id }), h("td", null, [chip(d.athena, ratingKind(d.athena)), h("div", { class: "muted-line", text: d.rationale || "" })]),
+        h("td", null, [chip(d.assessor, ratingKind(d.assessor))]), h("td", { text: d.confidence || "" })]));
+    });
+    var calSec = cal.n ? h("div", null, [h("h3", { text: "Calibration (blind runs)" }),
+      h("p", null, ["Athena rated " + cal.n + " " + state.audit.item_label + "s without seeing the assessor's ratings and agreed " + cal.agreement + "% of the time. Every disagreement:"]),
+      h("div", { class: "grc-scroll" }, [h("table", { class: "grc-table" }, [h("thead", null, [h("tr", null, ["Item", "Athena (blind)", "Assessor's final", "Her confidence"].map(function (x) { return h("th", { text: x }); }))]), ctb])])]) : null;
+    return h("section", { class: "card" }, [h("h2", { text: "Where the assessor and Athena disagreed" }), calSec,
       h("p", null, [u.disagreements.length ? u.disagreements.length + " items where the assessor's final answer differs from Athena's draft. The AI is checked, not trusted." : "No disagreements recorded yet."]),
       h("div", { class: "grc-scroll tall" }, [h("table", { class: "grc-table" }, [h("thead", null, [h("tr", null, ["Item", "Athena drafted", "Assessor's final", "Type", "Assessor's reason"].map(function (x) { return h("th", { text: x }); }))]), tb])])]);
   }
@@ -822,7 +844,7 @@
       grid.appendChild(h("div", { class: "grc-out" }, [h("h3", { text: o[0] }), h("p", { class: "muted-line", text: o[1] }),
         h("button", { type: "button", class: done ? "cta" : "ghost", disabled: !done && o[0] !== "Final report", text: done ? "Download" : (o[0] === "Final report" ? "Preview DRAFT" : "Locked until 100%"), onclick: o[2] })]));
     });
-    return h("div", null, [aiPanel(false), h("section", { class: "card" }, [h("h2", { text: "Outputs" }),
+    return h("div", { class: "grc-dash" }, [aiPanel(false), h("section", { class: "card" }, [h("h2", { text: "Outputs" }),
       h("p", null, [done ? "The audit is complete, so every output can be generated. Each is built here, now, from the approved audit record." :
         "Outputs unlock when every stage is complete (" + a.summary.progress.pct + "% now). Until then the report renders as a watermarked draft."]),
       grid, a.workbook ? h("p", { class: "muted-line" }, ["The original workbook and report are also on the ", h("a", { href: "standards.html", text: "Standards page" }), "."]) : null])]);
@@ -929,6 +951,115 @@
       window.pdfMake.createPdf(doc).download((draft ? "DRAFT-" : "") + auditId + "-report.pdf");
     }).catch(function () { msg("Couldn't build the PDF here. Try again, or use the original report link.", true); });
   }
+
+  // ---------- intro: how an audit flows through the GRC Platform ----------
+  var SVGNS = "http://www.w3.org/2000/svg";
+  function sv(tag, attrs, parent) {
+    var el = document.createElementNS(SVGNS, tag);
+    Object.keys(attrs || {}).forEach(function (k) { el.setAttribute(k, attrs[k]); });
+    if (parent) parent.appendChild(el);
+    return el;
+  }
+  var IN = [
+    { t: "Policies + documents", s: "governance program, standards", c: "#7ff0e0" },
+    { t: "Configuration + code", s: "the live system and its repo", c: "#7ff0e0" },
+    { t: "Interviews", s: "a lead, not evidence, until confirmed", c: "#8fa8ff" },
+    { t: "Observations", s: "the assessor saw it operate", c: "#8fa8ff" },
+    { t: "Tests + scans", s: "test suite, Qualys, code review", c: "#ff9e57" },
+    { t: "Attack runs", s: "labels + counts, never raw payloads", c: "#ff9e57" }];
+  var PIPE = [
+    { t: "Plan + scope", s: "objectives, criteria, sampling" },
+    { t: "Evidence requests", s: "one per artifact, tracked" },
+    { t: "Fieldwork", s: "every control rated on evidence" },
+    { t: "Athena, AI GRC Analyst", s: "drafts ratings, findings, questions", c: "athena" },
+    { t: "Assessor approves", s: "nothing counts until a human decides", c: "human" },
+    { t: "Management signs off", s: "target, roadmap, risk acceptance", c: "human" }];
+  var OUT = [
+    { t: "Audit report", s: "built from approved content only" },
+    { t: "Roadmap + POA&M", s: "prioritized by risk and date" },
+    { t: "Risk register", s: "accepted risks, owners, reviews" },
+    { t: "SoA + NC register", s: "the ISO 42001 artifacts" },
+    { t: "AI-use disclosure", s: "Athena vs assessor, side by side" }];
+
+  function flowWire(svg, d, color, delay, id) {
+    sv("path", { d: d, "class": "wire-base", stroke: color }, svg);
+    var w = sv("path", { d: d, "class": "wire", stroke: color, id: "grcf-" + id }, svg);
+    w.style.animationDelay = (-delay) + "s";
+    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    var dot = sv("circle", { r: 4, fill: color, cx: 0, cy: 0, visibility: "hidden" }, svg);
+    sv("set", { attributeName: "visibility", to: "visible", begin: delay + "s" }, dot);
+    var am = sv("animateMotion", { dur: "2.6s", repeatCount: "indefinite", begin: delay + "s" }, dot);
+    sv("mpath", { href: "#grcf-" + id }, am);
+  }
+  function text(parent, x, y, cls, t, anchor) {
+    var el = sv("text", { x: x, y: y, "class": cls, "text-anchor": anchor || "start" }, parent);
+    el.textContent = t;
+    return el;
+  }
+  function drawIntro() {
+    var svg = document.getElementById("grc-flow");
+    if (!svg || svg.childNodes.length) return;
+    var hub = { x: 430, y: 40, w: 340, h: 530 };
+    IN.forEach(function (n, i) {
+      var y = 40 + i * 88, x = 40, w = 250, hh = 60, cy = y + hh / 2;
+      var ty = hub.y + 70 + i * ((hub.h - 140) / (IN.length - 1));
+      flowWire(svg, "M" + (x + w) + "," + cy + " C" + (x + w + 90) + "," + cy + " " + (hub.x - 90) + "," + ty + " " + hub.x + "," + ty, n.c, i * 0.35, "i" + i);
+      var g = sv("g", { "class": "node fadein" }, svg);
+      g.style.animationDelay = (0.15 * i) + "s";
+      sv("rect", { x: x, y: y, width: w, height: hh, rx: 12, stroke: n.c }, g);
+      sv("rect", { x: x, y: y, width: 6, height: hh, rx: 3, fill: n.c }, g);
+      text(g, x + 18, y + 26, "t1", n.t);
+      text(g, x + 18, y + 45, "t2", n.s);
+    });
+    var hg = sv("g", { "class": "fadein" }, svg);
+    hg.style.animationDelay = "0.5s";
+    sv("rect", { x: hub.x, y: hub.y, width: hub.w, height: hub.h, rx: 22, "class": "hub-box" }, hg);
+    text(hg, hub.x + hub.w / 2, hub.y + 42, "hub-title", "GRC Platform", "middle");
+    var sy = hub.y + 64, sh = 60, sg = 17;
+    PIPE.forEach(function (p, i) {
+      var y = sy + i * (sh + sg);
+      var pg = sv("g", { "class": "stage fadein " + (p.c || "") }, hg);
+      pg.style.animationDelay = (0.8 + i * 0.25) + "s";
+      sv("rect", { x: hub.x + 30, y: y, width: hub.w - 60, height: sh, rx: 10 }, pg);
+      text(pg, hub.x + hub.w / 2, y + 25, "", p.t, "middle");
+      text(pg, hub.x + hub.w / 2, y + 44, "sub", p.s, "middle");
+      if (i < PIPE.length - 1) sv("path", { d: "M" + (hub.x + hub.w / 2) + "," + (y + sh) + " L" + (hub.x + hub.w / 2) + "," + (y + sh + sg), "class": "inner" }, hg);
+    });
+    OUT.forEach(function (o, i) {
+      var x = 940, w = 230, hh = 62, y = 60 + i * 100, cy = y + hh / 2;
+      var fy = hub.y + 90 + i * ((hub.h - 180) / (OUT.length - 1));
+      flowWire(svg, "M" + (hub.x + hub.w) + "," + fy + " C" + (hub.x + hub.w + 80) + "," + fy + " " + (x - 80) + "," + cy + " " + x + "," + cy, "#ffcc33", 1.2 + i * 0.3, "o" + i);
+      var g = sv("g", { "class": "out fadein" }, svg);
+      g.style.animationDelay = (1.4 + i * 0.2) + "s";
+      sv("rect", { x: x, y: y, width: w, height: hh, rx: 12 }, g);
+      text(g, x + 16, y + 27, "t1", o.t);
+      text(g, x + 16, y + 46, "t2", o.s);
+    });
+  }
+  function showIntro(force) {
+    var box = document.getElementById("grc-intro");
+    if (!box) return;
+    var seen = false;
+    try { seen = sessionStorage.getItem("grc_intro_seen") === "1"; } catch (e) { /* storage blocked: show it */ }
+    if (seen && !force) return;
+    drawIntro();
+    box.hidden = false;
+    box.classList.remove("out");
+    document.getElementById("grc-intro-go").focus();
+  }
+  function hideIntro() {
+    var box = document.getElementById("grc-intro");
+    if (!box || box.hidden) return;
+    box.classList.add("out");
+    try { sessionStorage.setItem("grc_intro_seen", "1"); } catch (e) { /* fine */ }
+    setTimeout(function () { box.hidden = true; }, 600);
+  }
+  (function () {
+    var go = document.getElementById("grc-intro-go");
+    if (go) go.addEventListener("click", hideIntro);
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") hideIntro(); });
+    if (!auditId && !ADMIN) showIntro(false);
+  })();
 
   // ---------- boot ----------
   function render() {

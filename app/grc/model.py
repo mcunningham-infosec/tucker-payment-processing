@@ -175,10 +175,12 @@ def progress(doc: dict) -> dict:
     for sid, name, _ in STAGES:
         s = st.get(sid, {}).get("status", "not_started")
         per.append({"id": sid, "name": name, "status": s})
-    done = sum(1 for p in per if p["status"] == "complete") + 0.5 * sum(1 for p in per if p["status"] == "in_progress")
-    current = next((p for p in per if p["status"] != "complete"), None)
-    return {"stages": per, "pct": round(100 * done / len(per)), "current": current["id"] if current else None,
-            "complete": all(p["status"] == "complete" for p in per[:-1])}   # remediation runs on after the audit
+    # The audit is the first nine stages; remediation runs on after the report, so it doesn't hold the audit open.
+    audit = per[:-1]
+    done = sum(1 for p in audit if p["status"] == "complete") + 0.5 * sum(1 for p in audit if p["status"] == "in_progress")
+    current = next((p for p in audit if p["status"] != "complete"), None)
+    return {"stages": per, "pct": round(100 * done / len(audit)), "current": current["id"] if current else None,
+            "complete": current is None}
 
 
 def findings_summary(doc: dict) -> dict:
@@ -235,5 +237,39 @@ def ai_use(doc: dict) -> dict:
                                           "final": {"rating": r.get("rating"), "narrative": r.get("narrative")},
                                           "outcome": o, "type": ai.get("type") or ("rating" if not same else "wording"),
                                           "basis": ai.get("basis", "")})
+    cal_rows = [r for g in (doc.get("calibration") or {}).values() for r in g.get("rows", [])]
+    calibration = {"n": len(cal_rows), "agreement": round(100 * sum(r["agree"] for r in cal_rows) / len(cal_rows)) if cal_rows else None,
+                   "groups": {k: {"agreement": v.get("agreement"), "n": len(v.get("rows", [])), "at": v.get("at")}
+                              for k, v in (doc.get("calibration") or {}).items()},
+                   "disagreements": [r for r in cal_rows if not r["agree"]]}
     return {"drafted": drafted, **outcome, "agreement": round(100 * rated_same / rated) if rated else None,
-            "disagreements": disagreements}
+            "disagreements": disagreements, "calibration": calibration}
+
+
+def stage_blockers(doc: dict, sid: str) -> list:
+    """Why a stage can't be marked complete yet (empty list = it can). The approval gate, in code."""
+    o = open_items(doc)
+    st = doc["stages"]
+    order = STAGE_IDS
+    out = []
+    i = order.index(sid)
+    if sid not in ("plan", "remediation"):
+        earlier = [s for s in order[:i] if st.get(s, {}).get("status") != "complete"]
+        if earlier:
+            out.append("finish " + ", ".join(earlier) + " first")
+    if sid == "plan" and not (st.get("plan", {}).get("objectives") and st.get("plan", {}).get("scope")):
+        out.append("the plan needs objectives and a scope")
+    if sid == "pbc" and o["evidence_outstanding"]:
+        out.append(f"{o['evidence_outstanding']} evidence requests aren't accepted yet")
+    if sid in ("fieldwork", "findings"):
+        if o["unrated"]:
+            out.append(f"{o['unrated']} {doc['item_label']}s aren't rated")
+        if o["drafts"]:
+            out.append(f"{o['drafts']} Athena drafts are waiting for your decision")
+    if sid == "validation" and o["responses_pending"]:
+        out.append(f"{o['responses_pending']} findings have no management response")
+    if sid == "future" and o["decisions_pending"]:
+        out.append(f"{o['decisions_pending']} risk decisions aren't signed off by management")
+    if sid == "report" and o["drafts"]:
+        out.append("open Athena drafts")
+    return out

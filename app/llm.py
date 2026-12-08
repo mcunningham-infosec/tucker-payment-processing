@@ -71,6 +71,18 @@ class GeminiLLM:
                          tokens_out=(getattr(usage, "candidates_token_count", 0) or 0)
                                     + (getattr(usage, "thoughts_token_count", 0) or 0))
 
+    def generate_json(self, system_prompt: str, text: str, max_tokens: int = 4000) -> ModelTurn:
+        """One structured call with no tools: the model must answer with JSON (Athena's assessor review)."""
+        t = self.types
+        config = t.GenerateContentConfig(system_instruction=system_prompt, temperature=0.1, max_output_tokens=max_tokens,
+                                         response_mime_type="application/json",
+                                         thinking_config=t.ThinkingConfig(thinking_level="low"))
+        resp = self.client.models.generate_content(model=self.model, contents=[t.Content(role="user", parts=[t.Part(text=text)])],
+                                                   config=config)
+        usage = resp.usage_metadata
+        return ModelTurn(text=resp.text or "", tokens_in=getattr(usage, "prompt_token_count", 0) or 0,
+                         tokens_out=(getattr(usage, "candidates_token_count", 0) or 0) + (getattr(usage, "thoughts_token_count", 0) or 0))
+
 
 class FakeLLM:
     """Scripted model for tests: returns the queued ModelTurns in order."""
@@ -84,3 +96,8 @@ class FakeLLM:
         """Record what the model was sent and return the next scripted turn."""
         self.seen.append(list(messages))
         return self.turns.pop(0) if self.turns else ModelTurn(text="Woof!")
+
+    def generate_json(self, system_prompt, text, max_tokens=4000) -> ModelTurn:
+        """Scripted structured answer for tests (records the prompt it was given)."""
+        self.seen.append([{"role": "user", "text": text}])
+        return self.turns.pop(0) if self.turns else ModelTurn(text="{}")

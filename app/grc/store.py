@@ -82,6 +82,7 @@ def history(engagement: str, limit: int = 200) -> list:
 
 
 def get_item(engagement: str, item_id: str) -> dict:
+    ensure_seeded()
     with db.connect() as c:
         r = c.execute("SELECT data FROM grc.items WHERE copy = 'working' AND engagement = %s AND item_id = %s",
                       (engagement, item_id)).fetchone()
@@ -100,6 +101,7 @@ def put_item(engagement: str, item: dict):
 
 def get_doc(engagement: str) -> dict:
     """The working copy's document without its items (stages, findings, profile)."""
+    ensure_seeded()
     with db.connect() as c:
         r = c.execute("SELECT doc FROM grc.docs WHERE copy = 'working' AND engagement = %s", (engagement,)).fetchone()
     if not r:

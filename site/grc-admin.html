@@ -20,6 +20,23 @@
   <link rel="stylesheet" href="assets/grc.css?v=20261208a">
 </head>
 <body class="home-page grc-body" data-grc-admin="1">
+    <!-- Intro: how an audit flows through the GRC Platform. Drawn by assets/grc.js; skipped with the button or Esc. -->
+  <div id="grc-intro" class="grc-intro" role="dialog" aria-modal="true" aria-labelledby="grc-intro-title" hidden>
+    <div class="grc-intro-inner">
+      <div class="grc-intro-head">
+        <p class="grc-intro-kicker">Client 1 of 1: Tucker Payment Processing</p>
+        <h1 id="grc-intro-title">GRC <span>Platform</span></h1>
+        <p class="grc-intro-sub">TPP's internal audit system. Evidence goes in, an AI GRC analyst drafts, and
+          <strong>nothing counts until a human assessor approves it</strong>. Three audits, every stage on the record.</p>
+      </div>
+      <svg id="grc-flow" class="grc-flow" viewBox="0 0 1200 600" role="img" aria-label="How an audit flows: six kinds of evidence feed the GRC Platform; plan, evidence requests and fieldwork lead to Athena's drafts, the assessor's approval and management's sign-off; out come the report, roadmap, registers and an AI-use disclosure."></svg>
+      <div class="grc-intro-foot">
+        <button type="button" id="grc-intro-go" class="grc-go">Enter the GRC Platform</button>
+        <p>Real audit records: NIST CSF 2.0, NIST AI RMF and ISO/IEC 42001.</p>
+      </div>
+    </div>
+  </div>
+
   <header class="top">
     <a class="home" href="./"><span class="logo">Tucker <span>Payment</span> Processing</span></a>
     <div class="tag">GRC Platform &middot; assessor workspace</div>
