@@ -24,7 +24,7 @@
   // go = for the last step on a page, where Next takes the visitor.
   var STEPS = [
     { page: "home", spot: null,
-      say: "Woof! I'm Tucker. Let me show you around: my chat, my treat store, Cipher's Lair, the SOC and the GRC Platform. It takes about three minutes, and you can close me any time." },
+      say: "Woof! I'm Tucker. Let me show you around: my chat, my treat store, Cipher's Lair, the SOC and the AI GRC Platform. It takes about three minutes, and you can close me any time." },
     { page: "home", spot: "#real-tech",
       say: "First, the important part: this is a real, live technology demonstration. The company and its customers are pretend, but nothing about the technology is fake: real AI, a real hardened server, real security controls and real attacks." },
     { page: "home", spot: ".chat-card",
@@ -66,7 +66,7 @@
       say: "That's my SOC. Watch it as long as you like. Next, Athena will show you how this site gets audited." },
 
     { page: "grc", spot: ".grc-hero", who: "athena",
-      say: "Hello, I'm Athena, the AI GRC Analyst. This is the GRC Platform: six real audits of this site, each run from the plan through fieldwork, findings and the report to remediation." },
+      say: "Hello, I'm Athena, the AI GRC Analyst. This is the AI GRC Platform: six real audits of this site, each run from the plan through fieldwork, findings and the report to remediation." },
     { page: "grc", spot: ".grc-audits", who: "athena",
       say: "Each card is one audit: NIST CSF 2.0, NIST AI RMF, ISO/IEC 42001, ISO/IEC 27001, PCI DSS and the EU AI Act. Open any of them to walk through it stage by stage, down to every control and the evidence behind its rating." },
     { page: "grc", spot: "aside.athena", who: "athena",
@@ -85,7 +85,7 @@
     { page: "about", spot: "#about-socai",
       say: "And the SOC for AI, step by step: every log collected, matched against a library of named attacks, grouped into incidents, triaged by Albert and decided by a human." },
     { page: "about", spot: "#about-grc",
-      say: "And the GRC Platform: Athena drafts, the assessor decides, and every published audit shows where they disagreed." },
+      say: "And the AI GRC Platform: Athena drafts, the assessor decides, and every published audit shows where they disagreed." },
     { page: "about", spot: "#about-bounds",
       say: "Each AI here is bounded: what it can do, and what it can never do. Code enforces the limits, not the AI." },
     { page: "about", spot: "#about-policies",

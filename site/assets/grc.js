@@ -1,5 +1,5 @@
 /*
- * grc.js - the GRC Platform: TPP's internal audit system, built in the browser from /api/grc/*.
+ * grc.js - the AI GRC Platform: TPP's internal audit system, built in the browser from /api/grc/*.
  *
  *   grc.html                 public, read-only: the PUBLISHED audits (finished, assessor-approved content only)
  *   grc-admin.html           the assessor's workspace: the WORKING copy, behind Cloudflare Access (owner only)
@@ -84,7 +84,7 @@
   function get(path) {
     return fetch(path, { credentials: "same-origin", headers: { Accept: "application/json" } }).then(function (r) {
       if (r.status === 403) throw new Error("Sign in through Cloudflare Access to use the assessor workspace.");
-      if (!r.ok) throw new Error("Couldn't load the GRC Platform (" + r.status + ").");
+      if (!r.ok) throw new Error("Couldn't load the AI GRC Platform (" + r.status + ").");
       return r.json();
     });
   }
@@ -107,9 +107,9 @@
     window.TPP_CHAT_CONTEXT = { audit: auditId || "", stage: currentStage(), item: state.item || "" };
     var why = document.getElementById("try-why"), ev = document.getElementById("try-evidence");
     if (why) why.setAttribute("data-say", state.item ? "Why was " + state.item + " rated the way it was?" :
-      a ? "How is the " + a.short + " audit scored?" : "What does the GRC Platform show?");
+      a ? "How is the " + a.short + " audit scored?" : "What does the AI GRC Platform show?");
     if (ev) ev.setAttribute("data-say", state.item ? "What evidence supports " + state.item + "?" :
-      a ? "What evidence was requested for the " + a.short + " audit?" : "Which audits are in the GRC Platform?");
+      a ? "What evidence was requested for the " + a.short + " audit?" : "Which audits are in the AI GRC Platform?");
   }
 
   // ---------- audit terms, in plain English ----------
@@ -135,7 +135,7 @@
     var c = d.client;
     clear(root);
     root.appendChild(h("section", { class: "card intro grc-hero" }, [
-      h("h1", { text: ADMIN ? "GRC Platform: assessor workspace" : "GRC Platform" }),
+      h("h1", { text: ADMIN ? "AI GRC Platform: assessor workspace" : "AI GRC Platform" }),
       h("p", { text: ADMIN ?
         "The working copy of every audit. Edit anything, run Athena's review, approve or override her drafts, then " +
         "publish. Visitors see only what you publish." :
@@ -249,7 +249,7 @@
     var a = state.audit, cur = currentStage();
     clear(root);
     root.appendChild(h("section", { class: "card grc-title" }, [
-      h("a", { class: "grc-back", href: PAGE, text: "← GRC Platform" }),
+      h("a", { class: "grc-back", href: PAGE, text: "← AI GRC Platform" }),
       h("h1", { text: a.short + " audit" }),
       h("p", { class: "muted-line", text: a.framework + " · Tucker Payment Processing · " +
         (ADMIN ? "working copy (only you can see this)" : "published, read-only") }),
@@ -1010,7 +1010,7 @@
     }).catch(function () { msg("Couldn't build the PDF here. Try again, or use the original report link.", true); });
   }
 
-  // ---------- intro: how an audit flows through the GRC Platform ----------
+  // ---------- intro: how an audit flows through the AI GRC Platform ----------
   var SVGNS = "http://www.w3.org/2000/svg";
   function sv(tag, attrs, parent) {
     var el = document.createElementNS(SVGNS, tag);
@@ -1098,7 +1098,7 @@
     var hg = sv("g", { "class": "fadein" }, svg);
     hg.style.animationDelay = "0.5s";
     sv("rect", { x: hub.x, y: hub.y, width: hub.w, height: hub.h, rx: 22, "class": "hub-box" }, hg);
-    var ht = text(hg, hub.x + hub.w / 2, hub.y + 42, "hub-title", "GRC ", "middle");
+    var ht = text(hg, hub.x + hub.w / 2, hub.y + 42, "hub-title", "AI GRC ", "middle");
     sv("tspan", { "class": "plat" }, ht).textContent = "Platform";
     var sy = hub.y + 64, sh = 60, sg = 17, cx = hub.x + hub.w / 2;
     PIPE.forEach(function (p, i) {
@@ -1170,7 +1170,7 @@
     var p = auditId ? get(API + "/audit/" + encodeURIComponent(auditId)).then(function (d) { state.audit = d; })
       : get(API + "/home").then(function (d) { state.home = d; });
     return p.then(render).catch(function (e) {
-      clear(root).appendChild(h("section", { class: "card" }, [h("h1", { text: "GRC Platform" }), h("p", { class: "grc-msg bad", text: e.message })]));
+      clear(root).appendChild(h("section", { class: "card" }, [h("h1", { text: "AI GRC Platform" }), h("p", { class: "grc-msg bad", text: e.message })]));
     });
   }
   window.addEventListener("hashchange", function () {

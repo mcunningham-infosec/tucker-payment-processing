@@ -1,5 +1,5 @@
 """
-store.py - the GRC Platform's database access: working and published copies of each audit, and the audit trail.
+store.py - the AI GRC Platform's database access: working and published copies of each audit, and the audit trail.
 
 Each audit (engagement) is one document (stage records, findings, profile) plus one row per control or requirement,
 so autosaving one control rewrites one small row, not the whole audit. The first read loads the canonical audits from

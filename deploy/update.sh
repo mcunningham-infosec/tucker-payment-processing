@@ -34,7 +34,7 @@ id -nG tucker_app | grep -qw tucker_soc || usermod -aG tucker_soc tucker_app
 
 # Database changes that ship after first setup, all idempotent (safe on every deploy).
 sudo -u postgres psql -q -v ON_ERROR_STOP=1 -d tucker -f db/soc_actions.sql
-sudo -u postgres psql -q -v ON_ERROR_STOP=1 -d tucker -f db/grc.sql            # the GRC Platform's audits
+sudo -u postgres psql -q -v ON_ERROR_STOP=1 -d tucker -f db/grc.sql            # the AI GRC Platform's audits
 
 cp deploy/logrotate-apache2 /etc/logrotate.d/apache2                # web logs kept at most two days
 

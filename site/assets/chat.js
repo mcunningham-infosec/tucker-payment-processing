@@ -163,7 +163,7 @@
     } catch (e) { return []; }
   }
 
-  // On the GRC Platform, Athena is told which audit, stage and control the visitor is looking at (ids only; set by
+  // On the AI GRC Platform, Athena is told which audit, stage and control the visitor is looking at (ids only; set by
   // grc.js). The server checks them against the published audits before using them.
   function grcContext() {
     var c = window.TPP_CHAT_CONTEXT || {};
