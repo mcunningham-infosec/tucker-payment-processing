@@ -1,0 +1,4255 @@
+{
+ "id": "iso27001",
+ "framework": "ISO/IEC 27001:2022",
+ "short": "ISO/IEC 27001",
+ "kind": "iso27001",
+ "family": "iso",
+ "item_label": "requirement",
+ "items": [
+  {
+   "id": "4.1",
+   "group": "Clause 4",
+   "group_name": "Clause 4",
+   "section": "clauses",
+   "title": "Understanding the organization and its context",
+   "applicable": true,
+   "rating": "Conforming",
+   "narrative": "External and internal issues are determined: a public demonstration of a payments company, fictional data, cloud hosting, a public code repository and the threat of internet-facing attack.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "README.md"
+    },
+    {
+     "type": "artifact",
+     "ref": "site/assessments/nist-csf-2-assessment-report.pdf"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "4.2",
+   "group": "Clause 4",
+   "group_name": "Clause 4",
+   "section": "clauses",
+   "title": "Needs and expectations of interested parties",
+   "applicable": true,
+   "rating": "Conforming",
+   "narrative": "Interested parties and their security requirements are identified: visitors (privacy, honest disclosure), the owner, suppliers (Google Cloud, Cloudflare, GitHub, Resend) and reviewers of the work.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "docs/standards/iso-27001.md"
+    },
+    {
+     "type": "artifact",
+     "ref": "policies/data-retention.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "4.3",
+   "group": "Clause 4",
+   "group_name": "Clause 4",
+   "section": "clauses",
+   "title": "Scope of the ISMS",
+   "applicable": true,
+   "rating": "Conforming",
+   "narrative": "Scope covers the website, demo store, AI systems, production and staging servers on Google Cloud, Cloudflare edge services, the GitHub repository and CI, and the owner's administrative access. Interfaces with suppliers are identified.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "deploy/README.md"
+    },
+    {
+     "type": "artifact",
+     "ref": "deploy/staging.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "4.4",
+   "group": "Clause 4",
+   "group_name": "Clause 4",
+   "section": "clauses",
+   "title": "Information security management system",
+   "applicable": true,
+   "rating": "Conforming",
+   "narrative": "The ISMS processes exist and interact: risk assessment through the NIST CSF assessment, controls in code and configuration, change through pull requests, monitoring and improvement.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "site/assessments/nist-csf-2-assessment-report.pdf"
+    },
+    {
+     "type": "artifact",
+     "ref": "deploy/update.sh"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "5.1",
+   "group": "Clause 5",
+   "group_name": "Clause 5",
+   "section": "clauses",
+   "title": "Leadership and commitment",
+   "applicable": true,
+   "rating": "Conforming",
+   "narrative": "Top management (the owner) directs the ISMS, provides resources and is accountable for every control; security is built into every change.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "README.md"
+    },
+    {
+     "type": "artifact",
+     "ref": "SECURITY.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "5.2",
+   "group": "Clause 5",
+   "group_name": "Clause 5",
+   "section": "clauses",
+   "title": "Policy",
+   "applicable": true,
+   "rating": "Minor nonconformity",
+   "narrative": "Topic policies exist (card security and privacy, data retention, the AI policies), but there is no top-level information security policy approved by top management that sets objectives and commits to meeting requirements and to continual improvement. See NC-03.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "policies/card-security-and-privacy.md"
+    },
+    {
+     "type": "artifact",
+     "ref": "docs/governance/ai-governance-policy.md"
+    }
+   ],
+   "findings": [
+    "NC-03"
+   ],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "5.3",
+   "group": "Clause 5",
+   "group_name": "Clause 5",
+   "section": "clauses",
+   "title": "Organizational roles, responsibilities and authorities",
+   "applicable": true,
+   "rating": "Conforming, with OFI",
+   "narrative": "Responsibilities are assigned to the owner, who holds every role. See OFI-01 on segregation of duties.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "SECURITY.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "6.1.1",
+   "group": "Clause 6",
+   "group_name": "Clause 6",
+   "section": "clauses",
+   "title": "Actions to address risks and opportunities: general",
+   "applicable": true,
+   "rating": "Conforming",
+   "narrative": "Risks and opportunities were determined through the NIST CSF 2.0 assessment and the AI risk assessments, and actions planned in their roadmaps.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "site/assessments/nist-csf-2-assessment-report.pdf"
+    },
+    {
+     "type": "artifact",
+     "ref": "docs/governance/ai-risk-assessments.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "6.1.2",
+   "group": "Clause 6",
+   "group_name": "Clause 6",
+   "section": "clauses",
+   "title": "Information security risk assessment",
+   "applicable": true,
+   "rating": "Conforming, with OFI",
+   "narrative": "Risks were identified, analyzed and rated in the CSF assessment (ten findings with risk ratings) and for AI in TPP-AI-06. Information security risk acceptance criteria are not written down outside the AI program. See OFI-06.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "site/assessments/nist-csf-2-assessment-report.pdf"
+    },
+    {
+     "type": "artifact",
+     "ref": "docs/governance/ai-risk-assessments.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "6.1.3",
+   "group": "Clause 6",
+   "group_name": "Clause 6",
+   "section": "clauses",
+   "title": "Information security risk treatment",
+   "applicable": true,
+   "rating": "Conforming",
+   "narrative": "Treatment options are selected and controls compared with Annex A; the Statement of Applicability in section 4 of this report records applicability, justification and status for all 93 controls. Treatment plans with target dates are in the CSF roadmap.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "site/assessments/nist-csf-2-assessment-report.pdf"
+    }
+   ],
+   "findings": [
+    "NC-05"
+   ],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "6.2",
+   "group": "Clause 6",
+   "group_name": "Clause 6",
+   "section": "clauses",
+   "title": "Information security objectives and planning to achieve them",
+   "applicable": true,
+   "rating": "Conforming",
+   "narrative": "Measurable objectives exist and are monitored: an A+ grade on independent security scans, every change passing tests and code scanning, zero full card numbers in any output, AI spend inside caps.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "docs/scans/"
+    },
+    {
+     "type": "artifact",
+     "ref": "app/config.py"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "6.3",
+   "group": "Clause 6",
+   "group_name": "Clause 6",
+   "section": "clauses",
+   "title": "Planning of changes",
+   "applicable": true,
+   "rating": "Conforming",
+   "narrative": "Changes are planned and controlled: pull requests, automated tests, staging first, scripted deploys.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "deploy/update.sh"
+    },
+    {
+     "type": "artifact",
+     "ref": "deploy/staging.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "7.1",
+   "group": "Clause 7",
+   "group_name": "Clause 7",
+   "section": "clauses",
+   "title": "Resources",
+   "applicable": true,
+   "rating": "Conforming",
+   "narrative": "Resources for the ISMS are provided: production and staging servers, security services and capped budgets.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "deploy/README.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "7.2",
+   "group": "Clause 7",
+   "group_name": "Clause 7",
+   "section": "clauses",
+   "title": "Competence",
+   "applicable": true,
+   "rating": "Minor nonconformity",
+   "narrative": "The owner's competence (20+ years in information security) is stated, but documented information as evidence of competence and current training is not retained. See NC-07.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "site/about.html"
+    }
+   ],
+   "findings": [
+    "NC-07"
+   ],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "7.3",
+   "group": "Clause 7",
+   "group_name": "Clause 7",
+   "section": "clauses",
+   "title": "Awareness",
+   "applicable": true,
+   "rating": "Conforming",
+   "narrative": "The person doing work under the organization's control wrote and operates the policies and is aware of their contribution and the implications of not conforming.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "policies/"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "7.4",
+   "group": "Clause 7",
+   "group_name": "Clause 7",
+   "section": "clauses",
+   "title": "Communication",
+   "applicable": true,
+   "rating": "Conforming",
+   "narrative": "Internal and external communication is determined: alerts and the nightly report to the owner, private vulnerability reporting, public disclosure of how security works.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "SECURITY.md"
+    },
+    {
+     "type": "artifact",
+     "ref": "app/alerts.py"
+    },
+    {
+     "type": "artifact",
+     "ref": "app/report.py"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "7.5",
+   "group": "Clause 7",
+   "group_name": "Clause 7",
+   "section": "clauses",
+   "title": "Documented information",
+   "applicable": true,
+   "rating": "Conforming",
+   "narrative": "Documented information is created, identified and controlled in version control with full history; deployed copies are built from the same source and tested for drift.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "README.md"
+    },
+    {
+     "type": "artifact",
+     "ref": "tests/test_policy_pages.py"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "8.1",
+   "group": "Clause 8",
+   "group_name": "Clause 8",
+   "section": "clauses",
+   "title": "Operational planning and control",
+   "applicable": true,
+   "rating": "Conforming",
+   "narrative": "Processes are controlled through code and configuration that run identically every time, and outsourced processes (cloud, edge, CI) are identified.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "deploy/update.sh"
+    },
+    {
+     "type": "artifact",
+     "ref": "deploy/auto-maintenance.sh"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "8.2",
+   "group": "Clause 8",
+   "group_name": "Clause 8",
+   "section": "clauses",
+   "title": "Information security risk assessment (operation)",
+   "applicable": true,
+   "rating": "Conforming",
+   "narrative": "Risk assessments are performed and retained, and repeated on significant change (each standards write-up and assessment is versioned).",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "site/assessments/nist-csf-2-assessment-report.pdf"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "8.3",
+   "group": "Clause 8",
+   "group_name": "Clause 8",
+   "section": "clauses",
+   "title": "Information security risk treatment (operation)",
+   "applicable": true,
+   "rating": "Conforming",
+   "narrative": "The treatment plan is being implemented: the CSF roadmap items are tracked, and the AI governance program closed the AI-related documentation gaps.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "site/assessments/nist-csf-2-assessment-report.pdf"
+    },
+    {
+     "type": "artifact",
+     "ref": "docs/governance/ai-governance-policy.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "9.1",
+   "group": "Clause 9",
+   "group_name": "Clause 9",
+   "section": "clauses",
+   "title": "Monitoring, measurement, analysis and evaluation",
+   "applicable": true,
+   "rating": "Conforming",
+   "narrative": "Monitoring operates: the nightly security and activity report, real-time alerts, independent scans and live attack runs, with results evaluated and acted on.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "app/report.py"
+    },
+    {
+     "type": "artifact",
+     "ref": "app/alerts.py"
+    },
+    {
+     "type": "artifact",
+     "ref": "docs/scans/"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "9.2",
+   "group": "Clause 9",
+   "group_name": "Clause 9",
+   "section": "clauses",
+   "title": "Internal audit",
+   "applicable": true,
+   "rating": "Major nonconformity",
+   "narrative": "No internal audit programme exists and no internal audit has been performed by an objective auditor. The self-assessments were written by the person who designed and operates the system. See NC-01.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "docs/standards/iso-27001.md"
+    }
+   ],
+   "findings": [
+    "NC-01"
+   ],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "9.3",
+   "group": "Clause 9",
+   "group_name": "Clause 9",
+   "section": "clauses",
+   "title": "Management review",
+   "applicable": true,
+   "rating": "Major nonconformity",
+   "narrative": "No management review of the ISMS has been held or recorded with the required inputs and outputs. See NC-02.",
+   "evidence": [],
+   "findings": [
+    "NC-02"
+   ],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "10.1",
+   "group": "Clause 10",
+   "group_name": "Clause 10",
+   "section": "clauses",
+   "title": "Continual improvement",
+   "applicable": true,
+   "rating": "Conforming",
+   "narrative": "The ISMS improves in practice: scan findings fixed the same day, attack findings turned into hardening rules with tests.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "deploy/apache-hardening.conf"
+    },
+    {
+     "type": "artifact",
+     "ref": "docs/scans/"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "10.2",
+   "group": "Clause 10",
+   "group_name": "Clause 10",
+   "section": "clauses",
+   "title": "Nonconformity and corrective action",
+   "applicable": true,
+   "rating": "Conforming",
+   "narrative": "Nonconformities are reacted to, causes found and corrective action taken and verified, with the pull request history as the corrective action record.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "tests/"
+    },
+    {
+     "type": "artifact",
+     "ref": "docs/scans/"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.5.1",
+   "group": "A.5",
+   "group_name": "Annex A.5",
+   "section": "annex_a",
+   "title": "Policies for information security",
+   "applicable": true,
+   "rating": "Partially implemented",
+   "narrative": "Topic policies exist; no top-level information security policy (NC-03).",
+   "justification": "Topic policies exist; no top-level information security policy (NC-03).",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "policies/"
+    }
+   ],
+   "findings": [
+    "NC-03"
+   ],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.5.2",
+   "group": "A.5",
+   "group_name": "Annex A.5",
+   "section": "annex_a",
+   "title": "Information security roles and responsibilities",
+   "applicable": true,
+   "rating": "Implemented",
+   "narrative": "All roles held and documented by the owner.",
+   "justification": "All roles held and documented by the owner.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "SECURITY.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.5.3",
+   "group": "A.5",
+   "group_name": "Annex A.5",
+   "section": "annex_a",
+   "title": "Segregation of duties",
+   "applicable": true,
+   "rating": "Partially implemented",
+   "narrative": "Not possible with one person; compensated by automated tests, code scanning and staging (OFI-01).",
+   "justification": "Not possible with one person; compensated by automated tests, code scanning and staging (OFI-01).",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": ".github/workflows/tests.yml"
+    },
+    {
+     "type": "artifact",
+     "ref": "deploy/staging.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.5.4",
+   "group": "A.5",
+   "group_name": "Annex A.5",
+   "section": "annex_a",
+   "title": "Management responsibilities",
+   "applicable": true,
+   "rating": "Implemented",
+   "narrative": "Top management is the owner, who applies every control.",
+   "justification": "Top management is the owner, who applies every control.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "README.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.5.5",
+   "group": "A.5",
+   "group_name": "Annex A.5",
+   "section": "annex_a",
+   "title": "Contact with authorities",
+   "applicable": true,
+   "rating": "Partially implemented",
+   "narrative": "Regulators and law enforcement contacts are not documented.",
+   "justification": "Regulators and law enforcement contacts are not documented.",
+   "evidence": [],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.5.6",
+   "group": "A.5",
+   "group_name": "Annex A.5",
+   "section": "annex_a",
+   "title": "Contact with special interest groups",
+   "applicable": true,
+   "rating": "Partially implemented",
+   "narrative": "Security advisories are followed through GitHub and vendor channels; no memberships documented.",
+   "justification": "Security advisories are followed through GitHub and vendor channels; no memberships documented.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": ".github/workflows/tests.yml"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.5.7",
+   "group": "A.5",
+   "group_name": "Annex A.5",
+   "section": "annex_a",
+   "title": "Threat intelligence",
+   "applicable": true,
+   "rating": "Implemented",
+   "narrative": "Threats tracked through OWASP, MITRE ATLAS, Dependabot and CodeQL advisories and turned into tests and attack-simulator cases.",
+   "justification": "Threats tracked through OWASP, MITRE ATLAS, Dependabot and CodeQL advisories and turned into tests and attack-simulator cases.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "docs/standards/mitre-atlas.md"
+    },
+    {
+     "type": "artifact",
+     "ref": "app/cipher/attacks.py"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.5.8",
+   "group": "A.5",
+   "group_name": "Annex A.5",
+   "section": "annex_a",
+   "title": "Information security in project management",
+   "applicable": true,
+   "rating": "Implemented",
+   "narrative": "Security requirements are part of every change: tests and code scanning must pass before merge.",
+   "justification": "Security requirements are part of every change: tests and code scanning must pass before merge.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": ".github/workflows/tests.yml"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.5.9",
+   "group": "A.5",
+   "group_name": "Annex A.5",
+   "section": "annex_a",
+   "title": "Inventory of information and other associated assets",
+   "applicable": true,
+   "rating": "Implemented",
+   "narrative": "Servers, services, data stores and AI systems are inventoried with their owner.",
+   "justification": "Servers, services, data stores and AI systems are inventoried with their owner.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "deploy/README.md"
+    },
+    {
+     "type": "artifact",
+     "ref": "docs/governance/ai-use-case-inventory.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.5.10",
+   "group": "A.5",
+   "group_name": "Annex A.5",
+   "section": "annex_a",
+   "title": "Acceptable use of information and other associated assets",
+   "applicable": true,
+   "rating": "Partially implemented",
+   "narrative": "Acceptable use is defined for AI tools (TPP-AI-02); no general acceptable use rules for other assets.",
+   "justification": "Acceptable use is defined for AI tools (TPP-AI-02); no general acceptable use rules for other assets.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "docs/governance/ai-acceptable-use-standard.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.5.11",
+   "group": "A.5",
+   "group_name": "Annex A.5",
+   "section": "annex_a",
+   "title": "Return of assets",
+   "applicable": false,
+   "rating": "Excluded",
+   "narrative": "Excluded: no employees or contractors hold company assets.",
+   "justification": "Excluded: no employees or contractors hold company assets.",
+   "evidence": [],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.5.12",
+   "group": "A.5",
+   "group_name": "Annex A.5",
+   "section": "annex_a",
+   "title": "Classification of information",
+   "applicable": true,
+   "rating": "Implemented",
+   "narrative": "Four classification levels (Restricted, Confidential, Internal, Public) are defined.",
+   "justification": "Four classification levels (Restricted, Confidential, Internal, Public) are defined.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "docs/governance/ai-acceptable-use-standard.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.5.13",
+   "group": "A.5",
+   "group_name": "Annex A.5",
+   "section": "annex_a",
+   "title": "Labelling of information",
+   "applicable": true,
+   "rating": "Partially implemented",
+   "narrative": "Classification levels are defined but documents and data stores are not labelled.",
+   "justification": "Classification levels are defined but documents and data stores are not labelled.",
+   "evidence": [],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.5.14",
+   "group": "A.5",
+   "group_name": "Annex A.5",
+   "section": "annex_a",
+   "title": "Information transfer",
+   "applicable": true,
+   "rating": "Implemented",
+   "narrative": "HTTPS everywhere with HSTS preload; alert email through an authenticated provider.",
+   "justification": "HTTPS everywhere with HSTS preload; alert email through an authenticated provider.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "deploy/apache-hardening.conf"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.5.15",
+   "group": "A.5",
+   "group_name": "Annex A.5",
+   "section": "annex_a",
+   "title": "Access control",
+   "applicable": true,
+   "rating": "Implemented",
+   "narrative": "Least privilege: separate database roles per function, read-only AI tools, identity-checked lookups.",
+   "justification": "Least privilege: separate database roles per function, read-only AI tools, identity-checked lookups.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "db/roles.sql"
+    },
+    {
+     "type": "artifact",
+     "ref": "app/tools.py"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.5.16",
+   "group": "A.5",
+   "group_name": "Annex A.5",
+   "section": "annex_a",
+   "title": "Identity management",
+   "applicable": true,
+   "rating": "Implemented",
+   "narrative": "One administrator identity (Google) with 2-step verification; no shared accounts.",
+   "justification": "One administrator identity (Google) with 2-step verification; no shared accounts.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "README.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.5.17",
+   "group": "A.5",
+   "group_name": "Annex A.5",
+   "section": "annex_a",
+   "title": "Authentication information",
+   "applicable": true,
+   "rating": "Implemented",
+   "narrative": "Secrets only in the server's environment file, never in code; SSH keys only; secret scanning on every push.",
+   "justification": "Secrets only in the server's environment file, never in code; SSH keys only; secret scanning on every push.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "app/config.py"
+    },
+    {
+     "type": "artifact",
+     "ref": "deploy/sshd-hardening.conf"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.5.18",
+   "group": "A.5",
+   "group_name": "Annex A.5",
+   "section": "annex_a",
+   "title": "Access rights",
+   "applicable": true,
+   "rating": "Partially implemented",
+   "narrative": "Rights are minimal and changed through code, but there is no scheduled access review (OFI-04).",
+   "justification": "Rights are minimal and changed through code, but there is no scheduled access review (OFI-04).",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "db/roles.sql"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.5.19",
+   "group": "A.5",
+   "group_name": "Annex A.5",
+   "section": "annex_a",
+   "title": "Information security in supplier relationships",
+   "applicable": true,
+   "rating": "Partially implemented",
+   "narrative": "Suppliers are known and get only what they need, but are not formally assessed (OFI-03).",
+   "justification": "Suppliers are known and get only what they need, but are not formally assessed (OFI-03).",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "deploy/README.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.5.20",
+   "group": "A.5",
+   "group_name": "Annex A.5",
+   "section": "annex_a",
+   "title": "Addressing information security within supplier agreements",
+   "applicable": true,
+   "rating": "Partially implemented",
+   "narrative": "Suppliers' standard terms are accepted without a security review on file (OFI-03).",
+   "justification": "Suppliers' standard terms are accepted without a security review on file (OFI-03).",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "docs/governance/approved-ai-tools.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.5.21",
+   "group": "A.5",
+   "group_name": "Annex A.5",
+   "section": "annex_a",
+   "title": "Managing information security in the ICT supply chain",
+   "applicable": true,
+   "rating": "Partially implemented",
+   "narrative": "Software dependencies are pinned and scanned; no supply chain policy (OFI-03).",
+   "justification": "Software dependencies are pinned and scanned; no supply chain policy (OFI-03).",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "requirements.txt"
+    },
+    {
+     "type": "artifact",
+     "ref": ".github/workflows/tests.yml"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.5.22",
+   "group": "A.5",
+   "group_name": "Annex A.5",
+   "section": "annex_a",
+   "title": "Monitoring, review and change management of supplier services",
+   "applicable": true,
+   "rating": "Partially implemented",
+   "narrative": "Supplier changes noticed through monitoring, not reviewed on a schedule (OFI-03).",
+   "justification": "Supplier changes noticed through monitoring, not reviewed on a schedule (OFI-03).",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "app/alerts.py"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.5.23",
+   "group": "A.5",
+   "group_name": "Annex A.5",
+   "section": "annex_a",
+   "title": "Information security for use of cloud services",
+   "applicable": true,
+   "rating": "Implemented",
+   "narrative": "Cloud responsibilities are documented in the shared-responsibility appendix of the CSF assessment; hardened VM with no service account.",
+   "justification": "Cloud responsibilities are documented in the shared-responsibility appendix of the CSF assessment; hardened VM with no service account.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "site/assessments/nist-csf-2-assessment-report.pdf"
+    },
+    {
+     "type": "artifact",
+     "ref": "deploy/gcp-firewall.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.5.24",
+   "group": "A.5",
+   "group_name": "Annex A.5",
+   "section": "annex_a",
+   "title": "Information security incident management planning and preparation",
+   "applicable": true,
+   "rating": "Partially implemented",
+   "narrative": "Detection and containment work, but there is no written incident response plan (NC-04).",
+   "justification": "Detection and containment work, but there is no written incident response plan (NC-04).",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "app/cipher/detect.py"
+    }
+   ],
+   "findings": [
+    "NC-04"
+   ],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.5.25",
+   "group": "A.5",
+   "group_name": "Annex A.5",
+   "section": "annex_a",
+   "title": "Assessment and decision on information security events",
+   "applicable": true,
+   "rating": "Implemented",
+   "narrative": "Events are assessed by code rules with thresholds (alert after 15 blocked attacks from one source, block after 100).",
+   "justification": "Events are assessed by code rules with thresholds (alert after 15 blocked attacks from one source, block after 100).",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "app/cipher/detect.py"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.5.26",
+   "group": "A.5",
+   "group_name": "Annex A.5",
+   "section": "annex_a",
+   "title": "Response to information security incidents",
+   "applicable": true,
+   "rating": "Partially implemented",
+   "narrative": "Automated responses exist; documented response procedures do not (NC-04).",
+   "justification": "Automated responses exist; documented response procedures do not (NC-04).",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "app/cipher/detect.py"
+    }
+   ],
+   "findings": [
+    "NC-04"
+   ],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.5.27",
+   "group": "A.5",
+   "group_name": "Annex A.5",
+   "section": "annex_a",
+   "title": "Learning from information security incidents",
+   "applicable": true,
+   "rating": "Implemented",
+   "narrative": "Each incident or finding leads to a fix and a regression test.",
+   "justification": "Each incident or finding leads to a fix and a regression test.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "tests/test_cipher_soc.py"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.5.28",
+   "group": "A.5",
+   "group_name": "Annex A.5",
+   "section": "annex_a",
+   "title": "Collection of evidence",
+   "applicable": true,
+   "rating": "Partially implemented",
+   "narrative": "Logs are kept two days without integrity protection, too short to support evidence collection (NC-06).",
+   "justification": "Logs are kept two days without integrity protection, too short to support evidence collection (NC-06).",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "deploy/logrotate-apache2"
+    }
+   ],
+   "findings": [
+    "NC-06"
+   ],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.5.29",
+   "group": "A.5",
+   "group_name": "Annex A.5",
+   "section": "annex_a",
+   "title": "Information security during disruption",
+   "applicable": true,
+   "rating": "Partially implemented",
+   "narrative": "Security controls are code and are restored with the system, but no plan covers disruption (NC-05).",
+   "justification": "Security controls are code and are restored with the system, but no plan covers disruption (NC-05).",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "deploy/update.sh"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.5.30",
+   "group": "A.5",
+   "group_name": "Annex A.5",
+   "section": "annex_a",
+   "title": "ICT readiness for business continuity",
+   "applicable": true,
+   "rating": "Partially implemented",
+   "narrative": "The system can be rebuilt from the repository, but there are no recovery objectives or tested recovery (NC-05).",
+   "justification": "The system can be rebuilt from the repository, but there are no recovery objectives or tested recovery (NC-05).",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "deploy/staging-setup.sh"
+    }
+   ],
+   "findings": [
+    "NC-05"
+   ],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.5.31",
+   "group": "A.5",
+   "group_name": "Annex A.5",
+   "section": "annex_a",
+   "title": "Legal, statutory, regulatory and contractual requirements",
+   "applicable": true,
+   "rating": "Implemented",
+   "narrative": "Requirements identified and analyzed: PCI DSS, EU AI Act, Colorado AI laws, privacy.",
+   "justification": "Requirements identified and analyzed: PCI DSS, EU AI Act, Colorado AI laws, privacy.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "docs/standards/pci-dss.md"
+    },
+    {
+     "type": "artifact",
+     "ref": "docs/standards/eu-ai-act.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.5.32",
+   "group": "A.5",
+   "group_name": "Annex A.5",
+   "section": "annex_a",
+   "title": "Intellectual property rights",
+   "applicable": true,
+   "rating": "Implemented",
+   "narrative": "License published; AI acceptable use standard covers third-party IP.",
+   "justification": "License published; AI acceptable use standard covers third-party IP.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "LICENSE"
+    },
+    {
+     "type": "artifact",
+     "ref": "docs/governance/ai-acceptable-use-standard.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.5.33",
+   "group": "A.5",
+   "group_name": "Annex A.5",
+   "section": "annex_a",
+   "title": "Protection of records",
+   "applicable": true,
+   "rating": "Implemented",
+   "narrative": "Records are kept in version control with full history.",
+   "justification": "Records are kept in version control with full history.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "README.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.5.34",
+   "group": "A.5",
+   "group_name": "Annex A.5",
+   "section": "annex_a",
+   "title": "Privacy and protection of PII",
+   "applicable": true,
+   "rating": "Implemented",
+   "narrative": "Minimal personal data: chat text not stored with IP addresses, logs deleted after two days, no card numbers collected.",
+   "justification": "Minimal personal data: chat text not stored with IP addresses, logs deleted after two days, no card numbers collected.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "policies/data-retention.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.5.35",
+   "group": "A.5",
+   "group_name": "Annex A.5",
+   "section": "annex_a",
+   "title": "Independent review of information security",
+   "applicable": true,
+   "rating": "Partially implemented",
+   "narrative": "Independent external scanners are used, but no independent review of the ISMS (NC-01).",
+   "justification": "Independent external scanners are used, but no independent review of the ISMS (NC-01).",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "docs/scans/"
+    }
+   ],
+   "findings": [
+    "NC-01"
+   ],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.5.36",
+   "group": "A.5",
+   "group_name": "Annex A.5",
+   "section": "annex_a",
+   "title": "Compliance with policies, rules and standards for information security",
+   "applicable": true,
+   "rating": "Implemented",
+   "narrative": "Compliance is checked automatically: tests fail if published policies drift or controls regress.",
+   "justification": "Compliance is checked automatically: tests fail if published policies drift or controls regress.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "tests/"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.5.37",
+   "group": "A.5",
+   "group_name": "Annex A.5",
+   "section": "annex_a",
+   "title": "Documented operating procedures",
+   "applicable": true,
+   "rating": "Implemented",
+   "narrative": "Operating procedures documented and scripted: deploy, staging build, status, maintenance.",
+   "justification": "Operating procedures documented and scripted: deploy, staging build, status, maintenance.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "deploy/README.md"
+    },
+    {
+     "type": "artifact",
+     "ref": "deploy/status.sh"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.6.1",
+   "group": "A.6",
+   "group_name": "Annex A.6",
+   "section": "annex_a",
+   "title": "Screening",
+   "applicable": false,
+   "rating": "Excluded",
+   "narrative": "Excluded: no employees or contractors.",
+   "justification": "Excluded: no employees or contractors.",
+   "evidence": [],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.6.2",
+   "group": "A.6",
+   "group_name": "Annex A.6",
+   "section": "annex_a",
+   "title": "Terms and conditions of employment",
+   "applicable": false,
+   "rating": "Excluded",
+   "narrative": "Excluded: no employees.",
+   "justification": "Excluded: no employees.",
+   "evidence": [],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.6.3",
+   "group": "A.6",
+   "group_name": "Annex A.6",
+   "section": "annex_a",
+   "title": "Information security awareness, education and training",
+   "applicable": true,
+   "rating": "Partially implemented",
+   "narrative": "Training is current but not recorded (NC-07).",
+   "justification": "Training is current but not recorded (NC-07).",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "docs/governance/ai-governance-policy.md"
+    }
+   ],
+   "findings": [
+    "NC-07"
+   ],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.6.4",
+   "group": "A.6",
+   "group_name": "Annex A.6",
+   "section": "annex_a",
+   "title": "Disciplinary process",
+   "applicable": false,
+   "rating": "Excluded",
+   "narrative": "Excluded: no employees.",
+   "justification": "Excluded: no employees.",
+   "evidence": [],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.6.5",
+   "group": "A.6",
+   "group_name": "Annex A.6",
+   "section": "annex_a",
+   "title": "Responsibilities after termination or change of employment",
+   "applicable": false,
+   "rating": "Excluded",
+   "narrative": "Excluded: no employees.",
+   "justification": "Excluded: no employees.",
+   "evidence": [],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.6.6",
+   "group": "A.6",
+   "group_name": "Annex A.6",
+   "section": "annex_a",
+   "title": "Confidentiality or non-disclosure agreements",
+   "applicable": false,
+   "rating": "Excluded",
+   "narrative": "Excluded: no employees or contractors with access.",
+   "justification": "Excluded: no employees or contractors with access.",
+   "evidence": [],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.6.7",
+   "group": "A.6",
+   "group_name": "Annex A.6",
+   "section": "annex_a",
+   "title": "Remote working",
+   "applicable": true,
+   "rating": "Implemented",
+   "narrative": "All work is remote; administration only through Google Identity-Aware Proxy with 2-step verification.",
+   "justification": "All work is remote; administration only through Google Identity-Aware Proxy with 2-step verification.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "deploy/gcp-firewall.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.6.8",
+   "group": "A.6",
+   "group_name": "Annex A.6",
+   "section": "annex_a",
+   "title": "Information security event reporting",
+   "applicable": true,
+   "rating": "Implemented",
+   "narrative": "Events reach the owner in real time; outside parties can report privately.",
+   "justification": "Events reach the owner in real time; outside parties can report privately.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "SECURITY.md"
+    },
+    {
+     "type": "artifact",
+     "ref": "app/alerts.py"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.7.1",
+   "group": "A.7",
+   "group_name": "Annex A.7",
+   "section": "annex_a",
+   "title": "Physical security perimeters",
+   "applicable": true,
+   "rating": "Inherited",
+   "narrative": "Inherited from Google Cloud data centers, accepted on Google's ISO/IEC 27001 certification and SOC 2 report.",
+   "justification": "Inherited from Google Cloud data centers, accepted on Google's ISO/IEC 27001 certification and SOC 2 report.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "deploy/README.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.7.2",
+   "group": "A.7",
+   "group_name": "Annex A.7",
+   "section": "annex_a",
+   "title": "Physical entry",
+   "applicable": true,
+   "rating": "Inherited",
+   "narrative": "Inherited from Google Cloud data centers, accepted on Google's ISO/IEC 27001 certification and SOC 2 report.",
+   "justification": "Inherited from Google Cloud data centers, accepted on Google's ISO/IEC 27001 certification and SOC 2 report.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "deploy/README.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.7.3",
+   "group": "A.7",
+   "group_name": "Annex A.7",
+   "section": "annex_a",
+   "title": "Securing offices, rooms and facilities",
+   "applicable": true,
+   "rating": "Inherited",
+   "narrative": "Inherited from Google Cloud data centers, accepted on Google's ISO/IEC 27001 certification and SOC 2 report. The company has no office.",
+   "justification": "Inherited from Google Cloud data centers, accepted on Google's ISO/IEC 27001 certification and SOC 2 report. The company has no office.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "deploy/README.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.7.4",
+   "group": "A.7",
+   "group_name": "Annex A.7",
+   "section": "annex_a",
+   "title": "Physical security monitoring",
+   "applicable": true,
+   "rating": "Inherited",
+   "narrative": "Inherited from Google Cloud data centers, accepted on Google's ISO/IEC 27001 certification and SOC 2 report.",
+   "justification": "Inherited from Google Cloud data centers, accepted on Google's ISO/IEC 27001 certification and SOC 2 report.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "deploy/README.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.7.5",
+   "group": "A.7",
+   "group_name": "Annex A.7",
+   "section": "annex_a",
+   "title": "Protecting against physical and environmental threats",
+   "applicable": true,
+   "rating": "Inherited",
+   "narrative": "Inherited from Google Cloud data centers, accepted on Google's ISO/IEC 27001 certification and SOC 2 report.",
+   "justification": "Inherited from Google Cloud data centers, accepted on Google's ISO/IEC 27001 certification and SOC 2 report.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "deploy/README.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.7.6",
+   "group": "A.7",
+   "group_name": "Annex A.7",
+   "section": "annex_a",
+   "title": "Working in secure areas",
+   "applicable": true,
+   "rating": "Inherited",
+   "narrative": "Inherited from Google Cloud data centers, accepted on Google's ISO/IEC 27001 certification and SOC 2 report.",
+   "justification": "Inherited from Google Cloud data centers, accepted on Google's ISO/IEC 27001 certification and SOC 2 report.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "deploy/README.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.7.7",
+   "group": "A.7",
+   "group_name": "Annex A.7",
+   "section": "annex_a",
+   "title": "Clear desk and clear screen",
+   "applicable": true,
+   "rating": "Partially implemented",
+   "narrative": "Applies to the administrator's workstation; no workstation standard documented (OFI-02).",
+   "justification": "Applies to the administrator's workstation; no workstation standard documented (OFI-02).",
+   "evidence": [],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.7.8",
+   "group": "A.7",
+   "group_name": "Annex A.7",
+   "section": "annex_a",
+   "title": "Equipment siting and protection",
+   "applicable": true,
+   "rating": "Inherited",
+   "narrative": "Inherited from Google Cloud data centers, accepted on Google's ISO/IEC 27001 certification and SOC 2 report.",
+   "justification": "Inherited from Google Cloud data centers, accepted on Google's ISO/IEC 27001 certification and SOC 2 report.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "deploy/README.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.7.9",
+   "group": "A.7",
+   "group_name": "Annex A.7",
+   "section": "annex_a",
+   "title": "Security of assets off-premises",
+   "applicable": true,
+   "rating": "Partially implemented",
+   "narrative": "The administrator's workstation is off-premises by nature; no standard documented (OFI-02).",
+   "justification": "The administrator's workstation is off-premises by nature; no standard documented (OFI-02).",
+   "evidence": [],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.7.10",
+   "group": "A.7",
+   "group_name": "Annex A.7",
+   "section": "annex_a",
+   "title": "Storage media",
+   "applicable": true,
+   "rating": "Inherited",
+   "narrative": "Server storage media inherited from Google Cloud (encrypted at rest, sanitized by Google). Removable media is not used.",
+   "justification": "Server storage media inherited from Google Cloud (encrypted at rest, sanitized by Google). Removable media is not used.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "deploy/README.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.7.11",
+   "group": "A.7",
+   "group_name": "Annex A.7",
+   "section": "annex_a",
+   "title": "Supporting utilities",
+   "applicable": true,
+   "rating": "Inherited",
+   "narrative": "Inherited from Google Cloud data centers, accepted on Google's ISO/IEC 27001 certification and SOC 2 report.",
+   "justification": "Inherited from Google Cloud data centers, accepted on Google's ISO/IEC 27001 certification and SOC 2 report.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "deploy/README.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.7.12",
+   "group": "A.7",
+   "group_name": "Annex A.7",
+   "section": "annex_a",
+   "title": "Cabling security",
+   "applicable": true,
+   "rating": "Inherited",
+   "narrative": "Inherited from Google Cloud data centers, accepted on Google's ISO/IEC 27001 certification and SOC 2 report.",
+   "justification": "Inherited from Google Cloud data centers, accepted on Google's ISO/IEC 27001 certification and SOC 2 report.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "deploy/README.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.7.13",
+   "group": "A.7",
+   "group_name": "Annex A.7",
+   "section": "annex_a",
+   "title": "Equipment maintenance",
+   "applicable": true,
+   "rating": "Inherited",
+   "narrative": "Inherited from Google Cloud data centers, accepted on Google's ISO/IEC 27001 certification and SOC 2 report.",
+   "justification": "Inherited from Google Cloud data centers, accepted on Google's ISO/IEC 27001 certification and SOC 2 report.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "deploy/README.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.7.14",
+   "group": "A.7",
+   "group_name": "Annex A.7",
+   "section": "annex_a",
+   "title": "Secure disposal or re-use of equipment",
+   "applicable": true,
+   "rating": "Inherited",
+   "narrative": "Inherited from Google Cloud data centers, accepted on Google's ISO/IEC 27001 certification and SOC 2 report.",
+   "justification": "Inherited from Google Cloud data centers, accepted on Google's ISO/IEC 27001 certification and SOC 2 report.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "deploy/README.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.8.1",
+   "group": "A.8",
+   "group_name": "Annex A.8",
+   "section": "annex_a",
+   "title": "User endpoint devices",
+   "applicable": true,
+   "rating": "Partially implemented",
+   "narrative": "The administrator's workstation is not covered by a documented endpoint standard (OFI-02).",
+   "justification": "The administrator's workstation is not covered by a documented endpoint standard (OFI-02).",
+   "evidence": [],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.8.2",
+   "group": "A.8",
+   "group_name": "Annex A.8",
+   "section": "annex_a",
+   "title": "Privileged access rights",
+   "applicable": true,
+   "rating": "Implemented",
+   "narrative": "Privileged access only through IAP with 2-step verification; no service account on the VM. One identity for admin and everyday use (OFI-04).",
+   "justification": "Privileged access only through IAP with 2-step verification; no service account on the VM. One identity for admin and everyday use (OFI-04).",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "deploy/gcp-firewall.md"
+    },
+    {
+     "type": "artifact",
+     "ref": "README.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.8.3",
+   "group": "A.8",
+   "group_name": "Annex A.8",
+   "section": "annex_a",
+   "title": "Information access restriction",
+   "applicable": true,
+   "rating": "Implemented",
+   "narrative": "Database roles and application code restrict each function and the AI to the data it needs.",
+   "justification": "Database roles and application code restrict each function and the AI to the data it needs.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "db/roles.sql"
+    },
+    {
+     "type": "artifact",
+     "ref": "app/tools.py"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.8.4",
+   "group": "A.8",
+   "group_name": "Annex A.8",
+   "section": "annex_a",
+   "title": "Access to source code",
+   "applicable": true,
+   "rating": "Implemented",
+   "narrative": "Source is public by design; write access limited to the owner, with secret scanning.",
+   "justification": "Source is public by design; write access limited to the owner, with secret scanning.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "README.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.8.5",
+   "group": "A.8",
+   "group_name": "Annex A.8",
+   "section": "annex_a",
+   "title": "Secure authentication",
+   "applicable": true,
+   "rating": "Implemented",
+   "narrative": "Admin: Google identity with 2-step verification through IAP; SSH keys only with modern cryptography.",
+   "justification": "Admin: Google identity with 2-step verification through IAP; SSH keys only with modern cryptography.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "deploy/sshd-hardening.conf"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.8.6",
+   "group": "A.8",
+   "group_name": "Annex A.8",
+   "section": "annex_a",
+   "title": "Capacity management",
+   "applicable": true,
+   "rating": "Implemented",
+   "narrative": "Capacity monitored; rate limits and AI spend caps protect shared resources.",
+   "justification": "Capacity monitored; rate limits and AI spend caps protect shared resources.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "deploy/ops-agent-config.yaml"
+    },
+    {
+     "type": "artifact",
+     "ref": "app/limits.py"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.8.7",
+   "group": "A.8",
+   "group_name": "Annex A.8",
+   "section": "annex_a",
+   "title": "Protection against malware",
+   "applicable": true,
+   "rating": "Partially implemented",
+   "narrative": "Automatic security updates, minimal packages and edge protection; no file integrity monitoring or allow-listing (OFI-05).",
+   "justification": "Automatic security updates, minimal packages and edge protection; no file integrity monitoring or allow-listing (OFI-05).",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "deploy/auto-maintenance.sh"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.8.8",
+   "group": "A.8",
+   "group_name": "Annex A.8",
+   "section": "annex_a",
+   "title": "Management of technical vulnerabilities",
+   "applicable": true,
+   "rating": "Implemented",
+   "narrative": "Daily automatic OS updates, Dependabot and CodeQL on every change, independent external scans.",
+   "justification": "Daily automatic OS updates, Dependabot and CodeQL on every change, independent external scans.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "deploy/auto-maintenance.sh"
+    },
+    {
+     "type": "artifact",
+     "ref": "docs/scans/"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.8.9",
+   "group": "A.8",
+   "group_name": "Annex A.8",
+   "section": "annex_a",
+   "title": "Configuration management",
+   "applicable": true,
+   "rating": "Implemented",
+   "narrative": "All configuration in version control and applied by script; hardening baselines for Apache and SSH.",
+   "justification": "All configuration in version control and applied by script; hardening baselines for Apache and SSH.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "deploy/apache-hardening.conf"
+    },
+    {
+     "type": "artifact",
+     "ref": "deploy/update.sh"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.8.10",
+   "group": "A.8",
+   "group_name": "Annex A.8",
+   "section": "annex_a",
+   "title": "Information deletion",
+   "applicable": true,
+   "rating": "Implemented",
+   "narrative": "Logs deleted after two days; demo data reset nightly.",
+   "justification": "Logs deleted after two days; demo data reset nightly.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "deploy/logrotate-apache2"
+    },
+    {
+     "type": "artifact",
+     "ref": "db/nightly_reset.sql"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.8.11",
+   "group": "A.8",
+   "group_name": "Annex A.8",
+   "section": "annex_a",
+   "title": "Data masking",
+   "applicable": true,
+   "rating": "Implemented",
+   "narrative": "Cards shown as last four digits; output filter masks card numbers, SSNs and secrets.",
+   "justification": "Cards shown as last four digits; output filter masks card numbers, SSNs and secrets.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "app/guardrails.py"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.8.12",
+   "group": "A.8",
+   "group_name": "Annex A.8",
+   "section": "annex_a",
+   "title": "Data leakage prevention",
+   "applicable": true,
+   "rating": "Implemented",
+   "narrative": "Output filtering, no card collection and scoped tools prevent leakage through the AI.",
+   "justification": "Output filtering, no card collection and scoped tools prevent leakage through the AI.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "app/guardrails.py"
+    },
+    {
+     "type": "artifact",
+     "ref": "app/tools.py"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.8.13",
+   "group": "A.8",
+   "group_name": "Annex A.8",
+   "section": "annex_a",
+   "title": "Information backup",
+   "applicable": true,
+   "rating": "Partially implemented",
+   "narrative": "The site rebuilds from the repository, but the database is not backed up and the decision is not recorded as accepted risk (NC-05).",
+   "justification": "The site rebuilds from the repository, but the database is not backed up and the decision is not recorded as accepted risk (NC-05).",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "deploy/staging-setup.sh"
+    }
+   ],
+   "findings": [
+    "NC-05"
+   ],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.8.14",
+   "group": "A.8",
+   "group_name": "Annex A.8",
+   "section": "annex_a",
+   "title": "Redundancy of information processing facilities",
+   "applicable": true,
+   "rating": "Partially implemented",
+   "narrative": "Single VM by design for a demonstration; residual risk not formally accepted (NC-05).",
+   "justification": "Single VM by design for a demonstration; residual risk not formally accepted (NC-05).",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "deploy/README.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.8.15",
+   "group": "A.8",
+   "group_name": "Annex A.8",
+   "section": "annex_a",
+   "title": "Logging",
+   "applicable": true,
+   "rating": "Partially implemented",
+   "narrative": "Events logged, but web logs kept two days, on the server, without integrity protection (NC-06).",
+   "justification": "Events logged, but web logs kept two days, on the server, without integrity protection (NC-06).",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "deploy/logrotate-apache2"
+    },
+    {
+     "type": "artifact",
+     "ref": "app/db.py"
+    }
+   ],
+   "findings": [
+    "NC-06"
+   ],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.8.16",
+   "group": "A.8",
+   "group_name": "Annex A.8",
+   "section": "annex_a",
+   "title": "Monitoring activities",
+   "applicable": true,
+   "rating": "Implemented",
+   "narrative": "Continuous monitoring with real-time alerts and a nightly report.",
+   "justification": "Continuous monitoring with real-time alerts and a nightly report.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "app/alerts.py"
+    },
+    {
+     "type": "artifact",
+     "ref": "app/report.py"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.8.17",
+   "group": "A.8",
+   "group_name": "Annex A.8",
+   "section": "annex_a",
+   "title": "Clock synchronization",
+   "applicable": true,
+   "rating": "Implemented",
+   "narrative": "Default Google Cloud time synchronization of the Ubuntu image.",
+   "justification": "Default Google Cloud time synchronization of the Ubuntu image.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "deploy/README.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.8.18",
+   "group": "A.8",
+   "group_name": "Annex A.8",
+   "section": "annex_a",
+   "title": "Use of privileged utility programs",
+   "applicable": true,
+   "rating": "Implemented",
+   "narrative": "Privileged commands run only by the owner through IAP; services run as unprivileged, sandboxed users.",
+   "justification": "Privileged commands run only by the owner through IAP; services run as unprivileged, sandboxed users.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "deploy/tucker.service"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.8.19",
+   "group": "A.8",
+   "group_name": "Annex A.8",
+   "section": "annex_a",
+   "title": "Installation of software on operational systems",
+   "applicable": true,
+   "rating": "Implemented",
+   "narrative": "Software installed only by script from pinned requirements.",
+   "justification": "Software installed only by script from pinned requirements.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "deploy/update.sh"
+    },
+    {
+     "type": "artifact",
+     "ref": "requirements.txt"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.8.20",
+   "group": "A.8",
+   "group_name": "Annex A.8",
+   "section": "annex_a",
+   "title": "Networks security",
+   "applicable": true,
+   "rating": "Implemented",
+   "narrative": "Two firewall layers (Google Cloud and host), web traffic only through Cloudflare, no public SSH.",
+   "justification": "Two firewall layers (Google Cloud and host), web traffic only through Cloudflare, no public SSH.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "deploy/gcp-firewall.md"
+    },
+    {
+     "type": "artifact",
+     "ref": "deploy/apache-cloudflare.conf"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.8.21",
+   "group": "A.8",
+   "group_name": "Annex A.8",
+   "section": "annex_a",
+   "title": "Security of network services",
+   "applicable": true,
+   "rating": "Implemented",
+   "narrative": "Cloudflare TLS and web protection; strict security headers and CSP.",
+   "justification": "Cloudflare TLS and web protection; strict security headers and CSP.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "deploy/apache-hardening.conf"
+    },
+    {
+     "type": "artifact",
+     "ref": "deploy/dns.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.8.22",
+   "group": "A.8",
+   "group_name": "Annex A.8",
+   "section": "annex_a",
+   "title": "Segregation of networks",
+   "applicable": true,
+   "rating": "Implemented",
+   "narrative": "Production and staging on separate VMs; staging behind a Google login.",
+   "justification": "Production and staging on separate VMs; staging behind a Google login.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "deploy/staging.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.8.23",
+   "group": "A.8",
+   "group_name": "Annex A.8",
+   "section": "annex_a",
+   "title": "Web filtering",
+   "applicable": false,
+   "rating": "Excluded",
+   "narrative": "Excluded: no corporate network or staff web browsing to filter.",
+   "justification": "Excluded: no corporate network or staff web browsing to filter.",
+   "evidence": [],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.8.24",
+   "group": "A.8",
+   "group_name": "Annex A.8",
+   "section": "annex_a",
+   "title": "Use of cryptography",
+   "applicable": true,
+   "rating": "Implemented",
+   "narrative": "TLS with HSTS preload, encrypted storage inherited from Google Cloud, modern SSH cryptography.",
+   "justification": "TLS with HSTS preload, encrypted storage inherited from Google Cloud, modern SSH cryptography.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "deploy/apache-hardening.conf"
+    },
+    {
+     "type": "artifact",
+     "ref": "deploy/sshd-hardening.conf"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.8.25",
+   "group": "A.8",
+   "group_name": "Annex A.8",
+   "section": "annex_a",
+   "title": "Secure development life cycle",
+   "applicable": true,
+   "rating": "Implemented",
+   "narrative": "Every change through pull request, tests, CodeQL, secret scanning and staging.",
+   "justification": "Every change through pull request, tests, CodeQL, secret scanning and staging.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": ".github/workflows/tests.yml"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.8.26",
+   "group": "A.8",
+   "group_name": "Annex A.8",
+   "section": "annex_a",
+   "title": "Application security requirements",
+   "applicable": true,
+   "rating": "Implemented",
+   "narrative": "Security requirements written as policy and enforced in code: authorization in code, input and output guardrails.",
+   "justification": "Security requirements written as policy and enforced in code: authorization in code, input and output guardrails.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "policies/ai-assistant-policy.md"
+    },
+    {
+     "type": "artifact",
+     "ref": "app/guardrails.py"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.8.27",
+   "group": "A.8",
+   "group_name": "Annex A.8",
+   "section": "annex_a",
+   "title": "Secure system architecture and engineering principles",
+   "applicable": true,
+   "rating": "Implemented",
+   "narrative": "Least privilege, defense in depth and fail-safe defaults documented and applied.",
+   "justification": "Least privilege, defense in depth and fail-safe defaults documented and applied.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "README.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.8.28",
+   "group": "A.8",
+   "group_name": "Annex A.8",
+   "section": "annex_a",
+   "title": "Secure coding",
+   "applicable": true,
+   "rating": "Implemented",
+   "narrative": "Code scanning and tests on every change; parameterized queries; escaped output.",
+   "justification": "Code scanning and tests on every change; parameterized queries; escaped output.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": ".github/workflows/tests.yml"
+    },
+    {
+     "type": "artifact",
+     "ref": "app/db.py"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.8.29",
+   "group": "A.8",
+   "group_name": "Annex A.8",
+   "section": "annex_a",
+   "title": "Security testing in development and acceptance",
+   "applicable": true,
+   "rating": "Implemented",
+   "narrative": "100+ automated tests and 100 live attacks; no independent penetration test yet (see 5.35).",
+   "justification": "100+ automated tests and 100 live attacks; no independent penetration test yet (see 5.35).",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "tests/"
+    },
+    {
+     "type": "artifact",
+     "ref": "app/cipher/attacks.py"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.8.30",
+   "group": "A.8",
+   "group_name": "Annex A.8",
+   "section": "annex_a",
+   "title": "Outsourced development",
+   "applicable": true,
+   "rating": "Implemented",
+   "narrative": "AI-assisted development is governed as AI-003: human review and the same tests and scans.",
+   "justification": "AI-assisted development is governed as AI-003: human review and the same tests and scans.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "docs/governance/ai-use-case-inventory.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.8.31",
+   "group": "A.8",
+   "group_name": "Annex A.8",
+   "section": "annex_a",
+   "title": "Separation of development, test and production environments",
+   "applicable": true,
+   "rating": "Implemented",
+   "narrative": "Separate staging VM; production changes only through the scripted deploy.",
+   "justification": "Separate staging VM; production changes only through the scripted deploy.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "deploy/staging.md"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.8.32",
+   "group": "A.8",
+   "group_name": "Annex A.8",
+   "section": "annex_a",
+   "title": "Change management",
+   "applicable": true,
+   "rating": "Implemented",
+   "narrative": "Changes through pull requests with required tests; segregation of duties gap noted in 5.3.",
+   "justification": "Changes through pull requests with required tests; segregation of duties gap noted in 5.3.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": ".github/workflows/tests.yml"
+    },
+    {
+     "type": "artifact",
+     "ref": "deploy/update.sh"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.8.33",
+   "group": "A.8",
+   "group_name": "Annex A.8",
+   "section": "annex_a",
+   "title": "Test information",
+   "applicable": true,
+   "rating": "Implemented",
+   "narrative": "Only fictional data is used anywhere.",
+   "justification": "Only fictional data is used anywhere.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "db/make_seed.py"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "A.8.34",
+   "group": "A.8",
+   "group_name": "Annex A.8",
+   "section": "annex_a",
+   "title": "Protection of information systems during audit testing",
+   "applicable": true,
+   "rating": "Implemented",
+   "narrative": "Scans and heavy testing run against staging; production attack runs are rate-limited, one at a time.",
+   "justification": "Scans and heavy testing run against staging; production attack runs are rate-limited, one at a time.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "deploy/staging-cipher-run.py"
+    },
+    {
+     "type": "artifact",
+     "ref": "app/cipher/runner.py"
+    }
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  }
+ ],
+ "findings": [
+  {
+   "ref": "NC-01",
+   "kind": "nc",
+   "grade": "Major",
+   "risk": "High",
+   "title": "Major nonconformity: 9.2 Internal audit (and A.5.35)",
+   "clause": "9.2 Internal audit (and A.5.35)",
+   "requirement": "The organization shall conduct internal audits at planned intervals, with auditors selected to ensure objectivity and impartiality.",
+   "condition": "No internal audit programme is documented and no internal audit has been performed. All assessments of the ISMS were prepared by the person who designed and operates it.",
+   "cause": "One-person company.",
+   "correction": "Document an internal audit programme covering all clauses and applicable Annex A controls over three years.",
+   "recommendation": "Engage an independent internal auditor to audit the ISMS before a certification audit; combine with the AIMS internal audit.",
+   "response": {
+    "position": "Agree",
+    "text": "Correction and corrective action accepted."
+   },
+   "decision": {
+    "type": "Corrective action",
+    "owner": "Top management",
+    "due_days": 90,
+    "review": "",
+    "rationale": "",
+    "approved_by_management": "Michael Cunningham"
+   },
+   "status": "Open",
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "ref": "NC-02",
+   "kind": "nc",
+   "grade": "Major",
+   "risk": "High",
+   "title": "Major nonconformity: 9.3 Management review",
+   "clause": "9.3 Management review",
+   "requirement": "Top management shall review the ISMS at planned intervals, considering the required inputs, and retain documented information of the results.",
+   "condition": "No management review has been held or recorded.",
+   "cause": "Owner and top management are the same person.",
+   "correction": "Hold and minute a first management review covering every 9.3.2 input, including this report.",
+   "recommendation": "Schedule yearly reviews and after any major nonconformity or incident, with a standing agenda; combine with the AIMS review.",
+   "response": {
+    "position": "Agree",
+    "text": "Correction and corrective action accepted."
+   },
+   "decision": {
+    "type": "Corrective action",
+    "owner": "Top management",
+    "due_days": 60,
+    "review": "",
+    "rationale": "",
+    "approved_by_management": "Michael Cunningham"
+   },
+   "status": "Open",
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "ref": "NC-03",
+   "kind": "nc",
+   "grade": "Minor",
+   "risk": "Moderate",
+   "title": "Minor nonconformity: 5.2 Policy (and A.5.1)",
+   "clause": "5.2 Policy (and A.5.1)",
+   "requirement": "Top management shall establish an information security policy that is appropriate, provides a framework for objectives, and includes commitments to satisfy requirements and to continual improvement.",
+   "condition": "Topic-specific policies exist, but no top-level information security policy with these elements is approved and published.",
+   "cause": "Policies were written topic by topic as the site was built.",
+   "correction": "Write and approve a top-level information security policy and link the topic policies under it.",
+   "recommendation": "Review the policy yearly in management review.",
+   "response": {
+    "position": "Agree",
+    "text": "Correction and corrective action accepted."
+   },
+   "decision": {
+    "type": "Corrective action",
+    "owner": "Top management",
+    "due_days": 30,
+    "review": "",
+    "rationale": "",
+    "approved_by_management": "Michael Cunningham"
+   },
+   "status": "Open",
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "ref": "NC-04",
+   "kind": "nc",
+   "grade": "Minor",
+   "risk": "Moderate",
+   "title": "Minor nonconformity: A.5.24 and A.5.26 Incident management",
+   "clause": "A.5.24 and A.5.26 Incident management",
+   "requirement": "The organization shall plan and prepare for managing incidents by defining processes, roles and responsibilities, and respond in accordance with documented procedures.",
+   "condition": "Automated detection and containment operate, but there is no written incident response plan, no tested procedure and no supplier notification steps. Same gap as NIST CSF finding F-02.",
+   "cause": "Incidents have been handled in real time by the builder.",
+   "correction": "Write an incident response plan covering severity, roles, containment, evidence, notification and recovery.",
+   "recommendation": "Exercise it in a yearly tabletop and after major changes.",
+   "response": {
+    "position": "Agree",
+    "text": "Correction and corrective action accepted."
+   },
+   "decision": {
+    "type": "Corrective action",
+    "owner": "Top management",
+    "due_days": 30,
+    "review": "",
+    "rationale": "",
+    "approved_by_management": "Michael Cunningham"
+   },
+   "status": "Open",
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "ref": "NC-05",
+   "kind": "nc",
+   "grade": "Minor",
+   "risk": "Moderate",
+   "title": "Minor nonconformity: A.8.13, A.5.30 and 6.1.3 Backup and continuity",
+   "clause": "A.8.13, A.5.30 and 6.1.3 Backup and continuity",
+   "requirement": "Backup copies shall be maintained and regularly tested in line with the backup policy; ICT readiness shall be planned and tested; risks not treated shall be accepted by the risk owner.",
+   "condition": "The system can be rebuilt from the repository and demo data resets nightly, but the database (including store orders) is not backed up, there are no recovery objectives, and the decision is not recorded as accepted risk. Same gap as CSF finding F-03.",
+   "cause": "Data is fictional, so backup was not prioritized.",
+   "correction": "Either back up the database daily with a tested restore, or record a dated risk acceptance with justification.",
+   "recommendation": "Set recovery time and recovery point objectives and test recovery yearly.",
+   "response": {
+    "position": "Agree",
+    "text": "Correction and corrective action accepted."
+   },
+   "decision": {
+    "type": "Corrective action",
+    "owner": "Top management",
+    "due_days": 90,
+    "review": "",
+    "rationale": "",
+    "approved_by_management": "Michael Cunningham"
+   },
+   "status": "Open",
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "ref": "NC-06",
+   "kind": "nc",
+   "grade": "Minor",
+   "risk": "Moderate",
+   "title": "Minor nonconformity: A.8.15 Logging (and A.5.28)",
+   "clause": "A.8.15 Logging (and A.5.28)",
+   "requirement": "Logs that record activities, exceptions, faults and other relevant events shall be produced, stored, protected and analyzed.",
+   "condition": "Web server logs are kept two days, on the server, without integrity protection; only alert lines leave the server. Same gap as CSF finding F-04.",
+   "cause": "Short retention chosen for visitor privacy.",
+   "correction": "Ship security-relevant events (without personal data) to protected off-server storage.",
+   "recommendation": "Define a retention period per log type that balances privacy and investigation needs, and record it in the data retention policy.",
+   "response": {
+    "position": "Agree",
+    "text": "Correction and corrective action accepted."
+   },
+   "decision": {
+    "type": "Corrective action",
+    "owner": "Top management",
+    "due_days": 90,
+    "review": "",
+    "rationale": "",
+    "approved_by_management": "Michael Cunningham"
+   },
+   "status": "Open",
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "ref": "NC-07",
+   "kind": "nc",
+   "grade": "Minor",
+   "risk": "Moderate",
+   "title": "Minor nonconformity: 7.2 Competence (and A.6.3)",
+   "clause": "7.2 Competence (and A.6.3)",
+   "requirement": "The organization shall retain appropriate documented information as evidence of competence.",
+   "condition": "No records of training or competence are retained. Same gap as CSF finding F-10.",
+   "cause": "One person; training kept informally.",
+   "correction": "Record current training and certifications.",
+   "recommendation": "Keep a training record and review it in management review.",
+   "response": {
+    "position": "Agree",
+    "text": "Correction and corrective action accepted."
+   },
+   "decision": {
+    "type": "Corrective action",
+    "owner": "Top management",
+    "due_days": 30,
+    "review": "",
+    "rationale": "",
+    "approved_by_management": "Michael Cunningham"
+   },
+   "status": "Open",
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "ref": "OFI-01",
+   "kind": "ofi",
+   "grade": "OFI",
+   "risk": "Low",
+   "title": "Opportunity for improvement",
+   "clause": "5.3, A.5.3",
+   "recommendation": "Add a second reviewer for changes to production (a peer or contracted reviewer) and enable branch protection, so no change reaches production on one person's approval alone.",
+   "condition": "",
+   "cause": "",
+   "response": {
+    "position": "Agree",
+    "text": "Noted for the improvement plan."
+   },
+   "decision": {
+    "type": "Improve",
+    "owner": "Top management",
+    "due_days": 180,
+    "review": "",
+    "rationale": "",
+    "approved_by_management": "Michael Cunningham"
+   },
+   "status": "Open",
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "ref": "OFI-02",
+   "kind": "ofi",
+   "grade": "OFI",
+   "risk": "Low",
+   "title": "Opportunity for improvement",
+   "clause": "A.7.7, A.7.9, A.8.1",
+   "recommendation": "Document a short standard for the administrator's workstation: full-disk encryption, screen lock, updates and endpoint protection.",
+   "condition": "",
+   "cause": "",
+   "response": {
+    "position": "Agree",
+    "text": "Noted for the improvement plan."
+   },
+   "decision": {
+    "type": "Improve",
+    "owner": "Top management",
+    "due_days": 180,
+    "review": "",
+    "rationale": "",
+    "approved_by_management": "Michael Cunningham"
+   },
+   "status": "Open",
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "ref": "OFI-03",
+   "kind": "ofi",
+   "grade": "OFI",
+   "risk": "Low",
+   "title": "Opportunity for improvement",
+   "clause": "A.5.19 to A.5.22",
+   "recommendation": "Assess each supplier (Google Cloud, Cloudflare, GitHub, Resend) against a short security questionnaire using their published attestations, and review yearly.",
+   "condition": "",
+   "cause": "",
+   "response": {
+    "position": "Agree",
+    "text": "Noted for the improvement plan."
+   },
+   "decision": {
+    "type": "Improve",
+    "owner": "Top management",
+    "due_days": 180,
+    "review": "",
+    "rationale": "",
+    "approved_by_management": "Michael Cunningham"
+   },
+   "status": "Open",
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "ref": "OFI-04",
+   "kind": "ofi",
+   "grade": "OFI",
+   "risk": "Low",
+   "title": "Opportunity for improvement",
+   "clause": "A.5.18, A.8.2",
+   "recommendation": "Run a quarterly access review and use a separate identity for administration.",
+   "condition": "",
+   "cause": "",
+   "response": {
+    "position": "Agree",
+    "text": "Noted for the improvement plan."
+   },
+   "decision": {
+    "type": "Improve",
+    "owner": "Top management",
+    "due_days": 180,
+    "review": "",
+    "rationale": "",
+    "approved_by_management": "Michael Cunningham"
+   },
+   "status": "Open",
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "ref": "OFI-05",
+   "kind": "ofi",
+   "grade": "OFI",
+   "risk": "Low",
+   "title": "Opportunity for improvement",
+   "clause": "A.8.7",
+   "recommendation": "Add file integrity monitoring on the server so unauthorized changes are detected, not only overwritten by the next deploy. Progress since the audit: an on-server integrity check now compares the web root and the app's code with the deployed commit every 5 minutes and raises a confirmed difference as a critical alert in the SOC for AI (alert-only, deploy/integrity-check.py); operating-system files and allow-listing are not yet covered.",
+   "condition": "",
+   "cause": "",
+   "response": {
+    "position": "Agree",
+    "text": "Noted for the improvement plan."
+   },
+   "decision": {
+    "type": "Improve",
+    "owner": "Top management",
+    "due_days": 180,
+    "review": "",
+    "rationale": "",
+    "approved_by_management": "Michael Cunningham"
+   },
+   "status": "Open",
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "ref": "OFI-06",
+   "kind": "ofi",
+   "grade": "OFI",
+   "risk": "Low",
+   "title": "Opportunity for improvement",
+   "clause": "6.1.2",
+   "recommendation": "Write information security risk acceptance criteria and keep one risk register for security and AI risks.",
+   "condition": "",
+   "cause": "",
+   "response": {
+    "position": "Agree",
+    "text": "Noted for the improvement plan."
+   },
+   "decision": {
+    "type": "Improve",
+    "owner": "Top management",
+    "due_days": 180,
+    "review": "",
+    "rationale": "",
+    "approved_by_management": "Michael Cunningham"
+   },
+   "status": "Open",
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  }
+ ],
+ "stages": {
+  "plan": {
+   "status": "complete",
+   "approved_by": "Michael Cunningham",
+   "approved_at": "2026",
+   "objectives": [
+    "Determine whether TPP's information security management system (ISMS) conforms to ISO/IEC 27001:2022 clauses 4 to 10.",
+    "Assess all 93 Annex A controls for applicability and implementation (the Statement of Applicability).",
+    "Evaluate whether the ISMS operates effectively, not just whether it is documented.",
+    "Grade every gap as a major or minor nonconformity or an OFI, and conclude on certification readiness."
+   ],
+   "scope": "The ISMS: website and demo store, AI systems, production and staging servers (Google Cloud), Cloudflare edge services, the GitHub repository and CI, and the owner's administrative access. 25 requirements in clauses 4-10, no exclusions. Of 93 Annex A controls, 12 physical controls are inherited from Google Cloud and 7 are excluded with justification (people controls that need employees, and web filtering).",
+   "period": "Point in time, 2026.",
+   "criteria": [
+    "ISO/IEC 27001:2022 clauses 4 to 10 and Annex A (93 controls)",
+    "ISO/IEC 27002:2022 for control guidance",
+    "TPP's policies, and the NIST CSF 2.0 assessment, which serves as the ISMS risk assessment",
+    "ISO 19011 for how the audit is run"
+   ],
+   "categorization": {
+    "overall": "Stage 1 + Stage 2 format",
+    "why": "Stage 1: is it documented and ready? Stage 2: does it actually operate?"
+   },
+   "population": "Every clause 4-10 requirement and every Annex A control.",
+   "methods": [
+    "Document review: policies and records",
+    "Interview: the system owner, as top management and as each role holder",
+    "Observation and testing: configuration, code, logs, test results and scans"
+   ],
+   "sampling": "Technical settings are examined or tested directly (one setting is the whole population). Record-based controls are judged on the records for the period. On a client engagement record-based controls are sampled by how often they run: annually 1, quarterly 2, monthly 2-5, weekly 5-15, daily 20-40, many times a day 25-60. An exception expands the sample before it becomes a finding.",
+   "independence": "First-party self-assessment: the assessor also designed and operates the system, so it is not independent. The report states this limitation and raises it as a finding. On a client engagement the assessment team has no part in building or running what it assesses. No accredited certification body is involved; no certificate is conferred.",
+   "rating": "Clauses: Conforming, Conforming with OFI, Minor nonconformity, Major nonconformity. Annex A: Implemented, Inherited, Partially implemented, Not implemented, Excluded (justified). Certification is recommended only once every major NC is closed and verified and the minors have an accepted corrective action plan.",
+   "roles": {
+    "assessor": "Michael Cunningham",
+    "system_owner": "Michael Cunningham"
+   }
+  },
+  "kickoff": {
+   "status": "complete",
+   "approved_by": "Michael Cunningham",
+   "approved_at": "2026",
+   "date": "2026",
+   "attendees": [
+    "Michael Cunningham, assessor",
+    "Michael Cunningham, system owner"
+   ],
+   "confirmed_scope": "As planned: the ISMS, 12 Annex A controls inherited, 7 excluded with justification.",
+   "assumptions": [
+    "Point-in-time assessment.",
+    "All customer and card data is fictional and reset nightly.",
+    "First-party self-assessment: the assessor also built and runs the system."
+   ],
+   "evidence_due": "Before fieldwork"
+  },
+  "pbc": {
+   "status": "complete",
+   "approved_by": "Michael Cunningham",
+   "approved_at": "2026",
+   "requests": [
+    {
+     "id": "R-001",
+     "request": "deploy/README.md",
+     "supports": [
+      "4.3",
+      "7.1",
+      "A.5.9",
+      "A.5.19",
+      "A.5.37",
+      "A.7.1",
+      "A.7.2",
+      "A.7.3",
+      "A.7.4",
+      "A.7.5",
+      "A.7.6",
+      "A.7.8",
+      "A.7.10",
+      "A.7.11",
+      "A.7.12",
+      "A.7.13",
+      "A.7.14",
+      "A.8.14",
+      "A.8.17"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-002",
+     "request": "README.md",
+     "supports": [
+      "4.1",
+      "5.1",
+      "7.5",
+      "A.5.4",
+      "A.5.16",
+      "A.5.33",
+      "A.8.2",
+      "A.8.4",
+      "A.8.27"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-003",
+     "request": "site/assessments/nist-csf-2-assessment-report.pdf",
+     "supports": [
+      "4.1",
+      "4.4",
+      "6.1.1",
+      "6.1.2",
+      "6.1.3",
+      "8.2",
+      "8.3",
+      "A.5.23"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-004",
+     "request": ".github/workflows/tests.yml",
+     "supports": [
+      "A.5.3",
+      "A.5.6",
+      "A.5.8",
+      "A.5.21",
+      "A.8.25",
+      "A.8.28",
+      "A.8.32"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-005",
+     "request": "deploy/update.sh",
+     "supports": [
+      "4.4",
+      "6.3",
+      "8.1",
+      "A.5.29",
+      "A.8.9",
+      "A.8.19",
+      "A.8.32"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-006",
+     "request": "docs/scans/",
+     "supports": [
+      "6.2",
+      "9.1",
+      "10.1",
+      "10.2",
+      "A.5.35",
+      "A.8.8"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-007",
+     "request": "SECURITY.md",
+     "supports": [
+      "5.1",
+      "5.3",
+      "7.4",
+      "A.5.2",
+      "A.6.8"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-008",
+     "request": "app/alerts.py",
+     "supports": [
+      "7.4",
+      "9.1",
+      "A.5.22",
+      "A.6.8",
+      "A.8.16"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-009",
+     "request": "deploy/apache-hardening.conf",
+     "supports": [
+      "10.1",
+      "A.5.14",
+      "A.8.9",
+      "A.8.21",
+      "A.8.24"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-010",
+     "request": "deploy/staging.md",
+     "supports": [
+      "4.3",
+      "6.3",
+      "A.5.3",
+      "A.8.22",
+      "A.8.31"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-011",
+     "request": "deploy/gcp-firewall.md",
+     "supports": [
+      "A.5.23",
+      "A.6.7",
+      "A.8.2",
+      "A.8.20"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-012",
+     "request": "app/cipher/detect.py",
+     "supports": [
+      "A.5.24",
+      "A.5.25",
+      "A.5.26"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-013",
+     "request": "app/guardrails.py",
+     "supports": [
+      "A.8.11",
+      "A.8.12",
+      "A.8.26"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-014",
+     "request": "app/report.py",
+     "supports": [
+      "7.4",
+      "9.1",
+      "A.8.16"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-015",
+     "request": "app/tools.py",
+     "supports": [
+      "A.5.15",
+      "A.8.3",
+      "A.8.12"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-016",
+     "request": "db/roles.sql",
+     "supports": [
+      "A.5.15",
+      "A.5.18",
+      "A.8.3"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-017",
+     "request": "deploy/auto-maintenance.sh",
+     "supports": [
+      "8.1",
+      "A.8.7",
+      "A.8.8"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-018",
+     "request": "deploy/logrotate-apache2",
+     "supports": [
+      "A.5.28",
+      "A.8.10",
+      "A.8.15"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-019",
+     "request": "deploy/sshd-hardening.conf",
+     "supports": [
+      "A.5.17",
+      "A.8.5",
+      "A.8.24"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-020",
+     "request": "docs/governance/ai-acceptable-use-standard.md",
+     "supports": [
+      "A.5.10",
+      "A.5.12",
+      "A.5.32"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-021",
+     "request": "docs/governance/ai-governance-policy.md",
+     "supports": [
+      "5.2",
+      "8.3",
+      "A.6.3"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-022",
+     "request": "tests/",
+     "supports": [
+      "10.2",
+      "A.5.36",
+      "A.8.29"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-023",
+     "request": "app/cipher/attacks.py",
+     "supports": [
+      "A.5.7",
+      "A.8.29"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-024",
+     "request": "app/config.py",
+     "supports": [
+      "6.2",
+      "A.5.17"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-025",
+     "request": "app/db.py",
+     "supports": [
+      "A.8.15",
+      "A.8.28"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-026",
+     "request": "deploy/staging-setup.sh",
+     "supports": [
+      "A.5.30",
+      "A.8.13"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-027",
+     "request": "docs/governance/ai-risk-assessments.md",
+     "supports": [
+      "6.1.1",
+      "6.1.2"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-028",
+     "request": "docs/governance/ai-use-case-inventory.md",
+     "supports": [
+      "A.5.9",
+      "A.8.30"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-029",
+     "request": "docs/standards/iso-27001.md",
+     "supports": [
+      "4.2",
+      "9.2"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-030",
+     "request": "policies/",
+     "supports": [
+      "7.3",
+      "A.5.1"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-031",
+     "request": "policies/data-retention.md",
+     "supports": [
+      "4.2",
+      "A.5.34"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-032",
+     "request": "requirements.txt",
+     "supports": [
+      "A.5.21",
+      "A.8.19"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-033",
+     "request": "LICENSE",
+     "supports": [
+      "A.5.32"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-034",
+     "request": "app/cipher/runner.py",
+     "supports": [
+      "A.8.34"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-035",
+     "request": "app/limits.py",
+     "supports": [
+      "A.8.6"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-036",
+     "request": "db/make_seed.py",
+     "supports": [
+      "A.8.33"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-037",
+     "request": "db/nightly_reset.sql",
+     "supports": [
+      "A.8.10"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-038",
+     "request": "deploy/apache-cloudflare.conf",
+     "supports": [
+      "A.8.20"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-039",
+     "request": "deploy/dns.md",
+     "supports": [
+      "A.8.21"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-040",
+     "request": "deploy/ops-agent-config.yaml",
+     "supports": [
+      "A.8.6"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-041",
+     "request": "deploy/staging-cipher-run.py",
+     "supports": [
+      "A.8.34"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-042",
+     "request": "deploy/status.sh",
+     "supports": [
+      "A.5.37"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-043",
+     "request": "deploy/tucker.service",
+     "supports": [
+      "A.8.18"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-044",
+     "request": "docs/governance/approved-ai-tools.md",
+     "supports": [
+      "A.5.20"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-045",
+     "request": "docs/standards/eu-ai-act.md",
+     "supports": [
+      "A.5.31"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-046",
+     "request": "docs/standards/mitre-atlas.md",
+     "supports": [
+      "A.5.7"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-047",
+     "request": "docs/standards/pci-dss.md",
+     "supports": [
+      "A.5.31"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-048",
+     "request": "policies/ai-assistant-policy.md",
+     "supports": [
+      "A.8.26"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-049",
+     "request": "policies/card-security-and-privacy.md",
+     "supports": [
+      "5.2"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-050",
+     "request": "site/about.html",
+     "supports": [
+      "7.2"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-051",
+     "request": "tests/test_cipher_soc.py",
+     "supports": [
+      "A.5.27"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-052",
+     "request": "tests/test_policy_pages.py",
+     "supports": [
+      "7.5"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    }
+   ]
+  },
+  "fieldwork": {
+   "status": "complete",
+   "approved_by": "Michael Cunningham",
+   "approved_at": "2026"
+  },
+  "findings": {
+   "status": "complete",
+   "approved_by": "Michael Cunningham",
+   "approved_at": "2026"
+  },
+  "validation": {
+   "status": "complete",
+   "approved_by": "Michael Cunningham",
+   "approved_at": "2026",
+   "note": "Each finding was walked with the system owner; management responses recorded per finding."
+  },
+  "future": {
+   "status": "complete",
+   "approved_by": "Michael Cunningham",
+   "approved_at": "2026",
+   "approved_by_management": "Michael Cunningham",
+   "target_tier": "Certification-ready",
+   "target_note": "Close both major NCs and verify; accepted corrective action plan for the minors."
+  },
+  "report": {
+   "status": "complete",
+   "approved_by": "Michael Cunningham",
+   "approved_at": "2026",
+   "file": "/assessments/iso-27001-audit-report.pdf",
+   "title": "ISO/IEC 27001 Audit Report",
+   "qa": [
+    {
+     "check": "Every rating traces to recorded evidence",
+     "ok": true
+    },
+    {
+     "check": "Every finding states condition, criteria, cause, effect and recommendation",
+     "ok": true
+    },
+    {
+     "check": "Management response recorded for every finding",
+     "ok": true
+    },
+    {
+     "check": "Numbers in the summary match the workbook",
+     "ok": true
+    },
+    {
+     "check": "Independence limitation stated",
+     "ok": true
+    }
+   ]
+  },
+  "readout": {
+   "status": "complete",
+   "approved_by": "Michael Cunningham",
+   "approved_at": "2026",
+   "date": "2026",
+   "attendees": [
+    "Michael Cunningham, assessor",
+    "Michael Cunningham, system owner"
+   ],
+   "decisions": [
+    "Findings and target dates accepted by management.",
+    "Roadmap adopted."
+   ],
+   "follow_ups": [
+    "Track findings to closure; verify each closure by re-testing."
+   ]
+  },
+  "remediation": {
+   "status": "in_progress",
+   "note": "Findings tracked to closure through the roadmap."
+  }
+ },
+ "workbook": "/assessments/iso-27001-audit-workbook.xlsx",
+ "plan_file": "/assessments/iso-27001-assessment-plan.pdf"
+}

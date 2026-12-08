@@ -5,7 +5,7 @@
  *   grc-admin.html           the assessor's workspace: the WORKING copy, behind Cloudflare Access (owner only)
  *
  *   ?                        platform home: the client profile and every audit's status
- *   ?a=csf|airmf|iso42001    one audit: dashboard, then each stage one at a time (#plan ... #remediation), #outputs
+ *   ?a=csf|airmf|iso42001|iso27001|pci|euaia    one audit: dashboard, then each stage one at a time (#plan ... #remediation), #outputs
  *
  * Every value is inserted as text (never as HTML), so nothing in an audit record can run as code. Outputs (report,
  * evidence request list, workbook, registers) are generated here, from the same data the pages show.
@@ -48,6 +48,7 @@
       Array.isArray(value) ? list(value) : h("div", { class: "grc-v", text: String(value) })]);
   }
   function chip(text, kind) { return h("span", { class: "grc-chip " + (kind || "") , text: text }); }
+  function isIso(a) { return a.family === "iso" || a.kind === "iso42001" || a.kind === "iso27001"; }
   function plural(label, n) { return n === 1 ? label : label.replace(/y$/, "ie") + "s"; }
   function ratingKind(r) {
     r = (r || "").toLowerCase();
@@ -321,7 +322,7 @@
     });
     wrap.appendChild(h("section", { class: "card" }, [h("h2", { text: "Open items" }), tiles]));
     if (s.overall !== null) {
-      var tbl = h("table", { class: "grc-table" }, [h("thead", null, [h("tr", null, [h("th", { text: a.kind === "iso42001" ? "Area" : "Function" }),
+      var tbl = h("table", { class: "grc-table" }, [h("thead", null, [h("tr", null, [h("th", { text: a.kind === "csf" || a.kind === "airmf" ? "Function" : "Area" }),
         h("th", { text: "Score" }), h("th", { text: "Current" }), h("th", { text: "Target" })])])]);
       var tb = h("tbody");
       s.functions.forEach(function (f) {
@@ -413,7 +414,7 @@
 
   function scaleFor(it) {
     var a = state.audit, sc = a.scales;
-    if (a.kind === "iso42001") return sc[it.section === "annex_a" ? "iso42001_annex_a" : "iso42001_clauses"];
+    if (isIso(a)) return sc[it.section === "annex_a" ? "iso_annex_a" : "iso_clauses"];
     return sc[a.kind];
   }
 
@@ -425,7 +426,7 @@
     a.items.forEach(function (it) { if (it.rating && ratings.indexOf(it.rating) < 0) ratings.push(it.rating); });
     var q = h("input", { type: "search", class: "grc-search", placeholder: "Search controls and evidence", value: f.q });
     q.addEventListener("input", function () { f.q = q.value; drawRows(); });
-    var gsel = select(groups, f.group, function (v) { f.group = v; drawRows(); }, "All " + (a.kind === "csf" ? "families" : a.kind === "airmf" ? "functions" : "clauses and Annex A"));
+    var gsel = select(groups, f.group, function (v) { f.group = v; drawRows(); }, "All " + ({ csf: "families", airmf: "functions", pci: "requirements", euaia: "duties" }[a.kind] || "clauses and Annex A"));
     var filters = h("div", { class: "grc-filters" }, [gsel,
       select(ratings, f.rating, function (v) { f.rating = v; drawRows(); }, "Any rating"), q]);
     var gsum = h("div", { class: "grc-groups" });
@@ -551,6 +552,14 @@
       notes.appendChild(h("p", { class: "muted-line", text: "How Athena weighs these: an interview alone is a lead; an interview backed by an observation or an artifact is credible; your own observation is strong evidence the control operated when you saw it." }));
     }
     card.appendChild(notes);
+    if (it.ccw) {
+      var cw = h("div", { class: "grc-note" }, [h("h4", { text: "Compensating control worksheet" })]);
+      [["Requirement", it.ccw.req], ["Constraint", it.ccw.constraint], ["Objective", it.ccw.objective], ["Identified risk", it.ccw.risk],
+        ["Compensating controls", it.ccw.controls], ["Validation", it.ccw.validation], ["Maintenance", it.ccw.maintenance]]
+        .forEach(function (r) { var f = field(r[0], r[1]); if (f) cw.appendChild(f); });
+      card.appendChild(cw);
+    }
+    if ((it.foundation || []).length) card.appendChild(field("ISO/IEC 42001 foundation", it.foundation.join(", ")));
     if ((it.findings || []).length) card.appendChild(field("Linked findings", it.findings.join(", ")));
     if ((it.maps_to || []).length) card.appendChild(field("Maps to", it.maps_to.join(", ")));
     box.appendChild(card);
@@ -649,19 +658,19 @@
   function findingEditor(f) {
     if (!ADMIN) return null;
     var keys = ["title", "condition", "criteria", "cause", "effect", "recommendation"];
-    if (state.audit.kind === "iso42001") keys = ["title", "clause", "requirement", "condition", "cause", "correction", "recommendation"];
+    if (isIso(state.audit)) keys = ["title", "clause", "requirement", "condition", "cause", "correction", "recommendation"];
     var box = h("details", { class: "grc-editbox" }, [h("summary", { text: "Edit this finding" })]);
     var inputs = {};
     keys.forEach(function (k) {
       var ta = h("textarea", { class: "grc-ta", rows: "2" }); ta.value = f[k] || ""; inputs[k] = ta;
       box.appendChild(h("label", { class: "grc-k", text: k })); box.appendChild(ta);
     });
-    var sev = state.audit.kind === "iso42001" ? select(["Major", "Minor", "OFI"], f.grade, function () {}) : select(["High", "Moderate", "Low"], f.risk, function () {});
+    var sev = isIso(state.audit) ? select(["Major", "Minor", "OFI"], f.grade, function () {}) : select(["High", "Moderate", "Low"], f.risk, function () {});
     var basis = h("input", { type: "text", class: "grc-input", placeholder: "Basis for judgment (why this changed)" });
     box.appendChild(h("div", { class: "grc-row" }, [sev, basis, h("button", { type: "button", class: "cta", text: "Save finding", onclick: function () {
       var fields = { basis: basis.value };
       keys.forEach(function (k) { if (inputs[k].value !== (f[k] || "")) fields[k] = inputs[k].value; });
-      var sk = state.audit.kind === "iso42001" ? "grade" : "risk";
+      var sk = isIso(state.audit) ? "grade" : "risk";
       if (sev.value !== f[sk]) fields[sk] = sev.value;
       post("/audit/" + auditId + "/finding/" + f.ref, { fields: fields }).then(function () { return reloadAudit().then(function () { msg("Saved " + f.ref + "."); }); })
         .catch(function (e) { msg(e.message, true); });
@@ -741,7 +750,7 @@
           (d.review ? " · review " + d.review : "") + (d.approved_by_management ? " · signed off by management (" + d.approved_by_management + ")" : " · not signed off")]),
         d.rationale ? h("p", { class: "muted-line", text: d.rationale }) : null]);
       if (ADMIN) {
-        var types = state.audit.kind === "iso42001" && f.kind === "nc" ? ["Corrective action"] : state.audit.kind === "iso42001" && f.kind === "ofi" ? ["Improve", "Accept"] : ["Mitigate", "Accept", "Transfer", "Avoid"];
+        var types = isIso(state.audit) && f.kind === "nc" ? ["Corrective action"] : isIso(state.audit) && f.kind === "ofi" ? ["Improve", "Accept"] : ["Mitigate", "Accept", "Transfer", "Avoid"];
         var ty = select(types, d.type, function () {});
         var ow = h("input", { type: "text", class: "grc-input", value: d.owner || "", placeholder: "Owner" });
         var du = h("input", { type: "number", class: "grc-input short", value: d.due_days || 90, min: "1", max: "730" });
@@ -853,13 +862,13 @@
         csv("evidence-request-list-" + auditId + ".csv", [["Request", "Evidence requested", "Supports", "Status"]].concat(
           ((a.stages.pbc || {}).requests || []).map(function (r) { return [r.id, r.request, r.supports.join(" "), r.status]; }))); }],
       ["Fieldwork workbook", "Every " + a.item_label + ": rating, narrative, evidence, notes and linked findings.", function () { workbookCsv(); }],
-      ["Findings register and " + (a.kind === "iso42001" ? "corrective action plan" : "POA&M"), "Every finding with risk, recommendation, management response, owner, due date and status.", function () { findingsCsv(); }],
+      ["Findings register and " + (isIso(a) ? "corrective action plan" : a.kind === "pci" ? "Part 4 action plan" : "POA&M"), "Every finding with risk, recommendation, management response, owner, due date and status.", function () { findingsCsv(); }],
       ["Risk acceptance register", "Every risk management accepted, with rationale, owner and review date.", function () { acceptCsv(); }],
       ["Prioritized roadmap", "Findings sequenced by due date and risk.", function () { roadmapCsv(); }]];
     if (a.profile) outs.push(["Current vs target profile", "Every CSF 2.0 subcategory: score, current and target.", function () {
       csv("csf-profile-" + auditId + ".csv", [["Function", "Category", "Subcategory", "Outcome", "Score", "Current", "Target", "Basis"]].concat(
         a.profile.map(function (p) { return [p.function, p.category, p.id, p.outcome, p.score === null ? "" : Math.round(p.score * 100) + "%", p.current, p.target, p.derived ? "Derived from category" : "Mapped controls"]; }))); }]);
-    if (a.kind === "iso42001") outs.push(["Statement of Applicability and NC register", "All 38 Annex A controls with applicability, status and justification, plus every nonconformity.", function () { soaCsv(); }]);
+    if (isIso(a)) outs.push(["Statement of Applicability and NC register", "All " + a.items.filter(function (i) { return i.section === "annex_a"; }).length + " Annex A controls with applicability, status and justification, plus every nonconformity.", function () { soaCsv(); }]);
     outs.push(["Readout summary", "Attendees, decisions and follow-ups from the readout.", function () {
       var r = a.stages.readout || {};
       csv("readout-" + auditId + ".csv", [["Date", r.date || ""]].concat((r.attendees || []).map(function (x) { return ["Attendee", x]; }))
@@ -932,7 +941,7 @@
       var T = function (t, st) { return { text: t === null || t === undefined ? "" : String(t), style: st }; };
       var content = [
         T("TUCKER PAYMENT PROCESSING · " + (draft ? "DRAFT" : "FINAL") + " · GENERATED BY THE GRC PLATFORM", "kicker"),
-        T(a.short + (a.kind === "iso42001" ? " Audit Report" : " Assessment Report"), "title"),
+        T(a.short + (isIso(a) ? " Audit Report" : " Assessment Report"), "title"),
         T(a.framework + ". Generated " + new Date().toISOString().slice(0, 10) + " from the approved audit record.", "muted"),
         T("1  Executive summary", "h1"),
         T((a.stages.report || {}).exec_summary || (s.overall === null ? "Not yet scored: no " + plural(s.item_label, 2) + " have been rated." :

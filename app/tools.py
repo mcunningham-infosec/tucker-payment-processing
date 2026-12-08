@@ -66,12 +66,13 @@ TOOL_DECLARATIONS = [
     # Athena on the GRC Platform: read-only lookups in the PUBLISHED audits (never the assessor's working copy).
     {"name": "get_audit_record",
      "description": "Read the published audit record on TPP's GRC Platform. audit is one of csf (NIST CSF 2.0), "
-                    "airmf (NIST AI RMF) or iso42001 (ISO/IEC 42001). Give item (a control, subcategory or clause id, "
-                    "e.g. AC-5, GOVERN 3.1, 9.2, A.6.2.4) for its rating, narrative, evidence, notes and linked "
+                    "airmf (NIST AI RMF), iso42001 (ISO/IEC 42001), iso27001 (ISO/IEC 27001), pci (PCI DSS) or euaia "
+                    "(EU AI Act). Give item (a control, subcategory, clause, requirement or duty id, "
+                    "e.g. AC-5, GOVERN 3.1, 9.2, A.6.2.4, A.8.15, 10.2, Art. 50(1)) for its rating, narrative, evidence, notes and linked "
                     "findings; or part = overview, findings, plan, kickoff, pbc, validation, future, report, readout "
                     "or remediation.",
      "parameters": {"type": "object", "properties": {
-         "audit": {"type": "string", "description": "csf, airmf or iso42001"},
+         "audit": {"type": "string", "description": "csf, airmf, iso42001, iso27001, pci or euaia"},
          "item": {"type": "string", "description": "A control / subcategory / clause id (optional)"},
          "part": {"type": "string", "description": "overview, findings or a stage id (optional)"}},
          "required": ["audit"]}},
@@ -79,7 +80,7 @@ TOOL_DECLARATIONS = [
      "description": "Find controls in a published audit by keyword (id, title, narrative, evidence). Returns up to "
                     "8 matches with their ratings. Use it when the visitor names a topic rather than an id.",
      "parameters": {"type": "object", "properties": {
-         "audit": {"type": "string", "description": "csf, airmf or iso42001"},
+         "audit": {"type": "string", "description": "csf, airmf, iso42001, iso27001, pci or euaia"},
          "query": {"type": "string", "description": "What to look for, e.g. 'backups' or 'separation of duties'"}},
          "required": ["audit", "query"]}},
     {"name": "search_library",
@@ -292,8 +293,9 @@ def get_audit_record(session: Session, audit: str = "", item: str = "", part: st
     from .grc import model as grc_model
     doc = _grc_audit(audit)
     if doc is None:
-        return {"error": "unknown_audit", "audits": ["csf", "airmf", "iso42001"]}, {
-            "type": "rag", "status": "denied", "label": "Unknown audit refused", "detail": "Only csf, airmf or iso42001."}
+        from .grc import store as grc_store
+        return {"error": "unknown_audit", "audits": list(grc_store.ENGAGEMENTS)}, {
+            "type": "rag", "status": "denied", "label": "Unknown audit refused", "detail": "Only the six published audits."}
     name = doc["short"]
     item = str(item or "").strip()[:30]
     if item:

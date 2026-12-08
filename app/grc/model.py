@@ -13,10 +13,13 @@ SCALES = {
     "csf": {"Satisfied": 1.0, "Inherited": 1.0, "Partially satisfied": 0.5, "Other than satisfied": 0.0,
             "Not applicable": None},
     "airmf": {"Met": 1.0, "Partially met": 0.5, "Not met": 0.0, "Not applicable": None},
-    "iso42001_clauses": {"Conforming": 1.0, "Conforming, with OFI": 1.0, "Minor nonconformity": 0.5,
-                         "Major nonconformity": 0.0},
-    "iso42001_annex_a": {"Implemented": 1.0, "Inherited": 1.0, "Partially implemented": 0.5, "Not implemented": 0.0,
-                         "Excluded": None},
+    "iso_clauses": {"Conforming": 1.0, "Conforming, with OFI": 1.0, "Minor nonconformity": 0.5,
+                    "Major nonconformity": 0.0},
+    "iso_annex_a": {"Implemented": 1.0, "Inherited": 1.0, "Partially implemented": 0.5, "Not implemented": 0.0,
+                    "Excluded": None},
+    # PCI DSS ROC result values: a requirement is met or not; "Not Tested" is excluded like "Not Applicable".
+    "pci": {"In Place": 1.0, "In Place with CCW": 1.0, "Not in Place": 0.0, "Not Applicable": None, "Not Tested": None},
+    "euaia": {"Met": 1.0, "Partly met": 0.5, "Not met": 0.0, "Not applicable": None},
 }
 
 STAGES = [
@@ -34,9 +37,14 @@ STAGES = [
 STAGE_IDS = [s[0] for s in STAGES]
 
 
+def is_iso(doc: dict) -> bool:
+    """ISO management-system audits (42001, 27001) share clauses 4-10, Annex A via the SoA, and NC/OFI grading."""
+    return doc.get("family") == "iso" or doc["kind"] in ("iso42001", "iso27001")
+
+
 def scale_for(doc: dict, item: dict) -> dict:
-    if doc["kind"] == "iso42001":
-        return SCALES["iso42001_annex_a" if item.get("section") == "annex_a" else "iso42001_clauses"]
+    if is_iso(doc):
+        return SCALES["iso_annex_a" if item.get("section") == "annex_a" else "iso_clauses"]
     return SCALES[doc["kind"]]
 
 
@@ -138,12 +146,21 @@ def functions(doc: dict) -> list:
             out.append({"name": f, "score": pct, "current": band(pct, "tier"),
                         "target": doc["stages"]["future"].get("target_tier", "Tier 3 Repeatable")})
         return out
-    if doc["kind"] == "airmf":
+    if doc["kind"] == "pci":
+        out = []
+        for g in groups(doc):
+            nip = g["counts"].get("Not in Place", 0)
+            out.append({"name": g["name"].split(":")[0], "score": g["score"] or 0,
+                        "current": "In place" if not nip else f"{nip} not in place", "target": "In place"})
+        return out
+    if doc["kind"] in ("airmf", "euaia"):
         out = []
         for g in groups(doc):
             out.append({"name": g["name"], "score": g["score"], "current": band(g["score"] or 0, "achieved"),
                         "target": "Achieved"})
         return out
+    if not is_iso(doc):
+        return []
     clauses = [it for it in doc["items"] if it.get("section") == "clauses"]
     annex = [it for it in doc["items"] if it.get("section") == "annex_a"]
     nc = [f for f in doc["findings"] if f.get("kind") == "nc"]
@@ -152,7 +169,7 @@ def functions(doc: dict) -> list:
                         f"{sum(1 for f in nc if f.get('grade') == 'Minor')} minor NC",
              "target": "No open major NC"},
             {"name": "Annex A (SoA)", "score": round(100 * (_mean([item_score(doc, i) for i in annex]) or 0)),
-             "current": f"{sum(1 for i in annex if i.get('rating') == 'Implemented')} of {len(annex)} implemented",
+             "current": f"{sum(1 for i in annex if i.get('rating') == 'Implemented')} of {sum(1 for i in annex if i.get('applicable', True))} implemented",
              "target": "All applicable implemented"}]
 
 
@@ -186,14 +203,14 @@ def progress(doc: dict) -> dict:
 def findings_summary(doc: dict) -> dict:
     out = {}
     for f in doc["findings"]:
-        k = f.get("grade") if doc["kind"] == "iso42001" else f.get("risk")
+        k = f.get("grade") if is_iso(doc) or doc["kind"] == "pci" else f.get("risk")
         out[k] = out.get(k, 0) + 1
     return out
 
 
 def roadmap(doc: dict) -> list:
     """Findings sequenced by due date and risk (the 30 / 60 / 90 / 180-day buckets of the published reports)."""
-    rank = {"High": 0, "Major": 0, "Moderate": 1, "Minor": 1, "Low": 2, "OFI": 3}
+    rank = {"High": 0, "Major": 0, "Action plan": 1, "Moderate": 1, "Minor": 1, "Low": 2, "OFI": 3}
     buckets = {}
     for f in doc["findings"]:
         d = (f.get("decision") or {}).get("due_days", 90)

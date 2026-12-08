@@ -3,6 +3,7 @@
  "framework": "ISO/IEC 42001:2023",
  "short": "ISO/IEC 42001",
  "kind": "iso42001",
+ "family": "iso",
  "item_label": "requirement",
  "items": [
   {

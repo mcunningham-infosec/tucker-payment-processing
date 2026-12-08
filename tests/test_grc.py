@@ -45,7 +45,7 @@ def owner(monkeypatch):
 # ---------- the audits and their numbers ----------
 
 def test_seed_matches_the_workbooks():
-    csf, airmf, iso = (store.seed(e) for e in store.ENGAGEMENTS)
+    csf, airmf, iso = (store.seed(e) for e in ("csf", "airmf", "iso42001"))
     assert len(csf["items"]) == 370 and len(airmf["items"]) == 72 and len(iso["items"]) == 27 + 38
     assert len(csf["findings"]) == 10 and len(airmf["findings"]) == 6
     assert sum(1 for f in iso["findings"] if f["kind"] == "nc") == 5
@@ -73,7 +73,7 @@ def test_published_audits_are_complete_and_not_ai_drafted():
 
 def test_public_api_shows_published_only(client):
     home = client.get("/api/grc/home").json()
-    assert home["client"]["short"] == "TPP" and [a["id"] for a in home["audits"]] == ["csf", "airmf", "iso42001"]
+    assert home["client"]["short"] == "TPP" and [a["id"] for a in home["audits"]] == ["csf", "airmf", "iso42001", "iso27001", "pci", "euaia"]
     a = client.get("/api/grc/audit/csf").json()
     assert a["summary"]["overall"] == 75 and len(a["items"]) == 370 and a["profile"]
     assert client.get("/api/grc/audit/nope").status_code == 404
@@ -264,3 +264,25 @@ def test_blind_calibration_hides_the_assessors_reasons():
     it["notes"] = [{"type": "judgment", "text": "Rated Partially satisfied because of a stale account."}]
     payload, _ = athena.item_payload(doc, it, blind=True)
     assert "stale account" not in json.dumps(payload)
+
+
+def test_new_audits_load_and_score():
+    iso27 = store.seed("iso27001")
+    assert sum(1 for i in iso27["items"] if i["section"] == "clauses") == 25
+    assert sum(1 for i in iso27["items"] if i["section"] == "annex_a") == 93
+    assert sum(1 for f in iso27["findings"] if f["kind"] == "nc") == 7 and model.is_iso(iso27)
+    pci = store.seed("pci")
+    assert len(pci["items"]) == 63 and any(i.get("ccw") for i in pci["items"])
+    assert model.counts(pci)["Not in Place"] == 18 and len(model.functions(pci)) == 12
+    eu = store.seed("euaia")
+    assert {i["id"] for i in eu["items"]} >= {"Art. 5", "Art. 6", "Art. 50(1)", "Art. 50(2)", "Art. 4"}
+    assert any("ISO/IEC 42001 audit" in e["ref"] for i in eu["items"] for e in i["evidence"])     # the 42001 foundation
+    for e in store.ENGAGEMENTS:
+        s = model.summary(store.seed(e))
+        assert s["progress"]["complete"] and s["overall"] is not None
+
+
+def test_iso27001_nc_cant_be_risk_accepted(client, owner):
+    r = client.post("/api/grc/admin/audit/iso27001/finding/NC-01", json={"fields": {"decision": {
+        "type": "Accept", "rationale": "x" * 10, "review": "Yearly"}}}, headers=ORIGIN)
+    assert r.status_code == 400 and "10.2" in r.json()["detail"]

@@ -220,23 +220,27 @@ def build_airmf() -> dict:
             "plan_file": "/assessments/nist-ai-rmf-assessment-plan.pdf"}
 
 
-def build_iso42001() -> dict:
+def build_iso(book: str, kind: str, short: str, framework: str, plan: dict, report: str, report_title: str,
+              plan_file: str, scope_line: str, target_note: str) -> dict:
+    """ISO management-system audits (42001, 27001): clauses 4-10, Annex A through the SoA, NCs and OFIs."""
     items = []
-    for r in sheet("iso-42001-audit-workbook.xlsx", "Clauses"):
+    for r in sheet(book, "Clauses"):
         items.append(approved({
             "id": r["Requirement"], "group": "Clause " + r["Requirement"].split(".")[0], "group_name": "Clause " +
             r["Requirement"].split(".")[0], "section": "clauses", "title": r["Title"], "applicable": True,
             "rating": r["Grade"], "narrative": r["Observation"], "evidence": evidence(r["Evidence"]),
             "findings": [], "notes": []}))
-    for r in sheet("iso-42001-audit-workbook.xlsx", "Statement of Applicability"):
-        a = r["Control"].split(".")
+    for r in sheet(book, "Statement of Applicability"):
+        a = r["Control"].replace("A.", "").split(".")
+        grp = "A." + a[0] if r["Control"].startswith("A.") else "A." + a[0]
         items.append(approved({
-            "id": r["Control"], "group": ".".join(a[:2]), "group_name": "Annex " + ".".join(a[:2]), "section": "annex_a",
+            "id": r["Control"] if r["Control"].startswith("A.") else "A." + r["Control"], "group": grp,
+            "group_name": "Annex " + grp, "section": "annex_a",
             "title": r["Title"], "applicable": r["Applicable"] == "Yes", "rating": r["Status"],
             "narrative": r["Justification"], "justification": r["Justification"], "evidence": evidence(r["Evidence"]),
             "findings": [], "notes": []}))
     findings = []
-    for r in sheet("iso-42001-audit-workbook.xlsx", "Nonconformities"):
+    for r in sheet(book, "Nonconformities"):
         clause = r["Clause"]
         findings.append(approved({
             "ref": r["Ref"], "kind": "nc", "grade": r["Grade"], "risk": "High" if r["Grade"] == "Major" else "Moderate",
@@ -247,10 +251,11 @@ def build_iso42001() -> dict:
             "decision": {"type": "Corrective action", "owner": "Top management", "due_days": target_days(r["Due"]),
                          "review": "", "rationale": "", "approved_by_management": ASSESSOR},
             "status": "Open"}))
-        for it in items:     # link the NC to the clause(s) it was raised against
-            if it["id"] in re.findall(r"A\.\d+(?:\.\d+)*|\b\d+(?:\.\d+)+", clause):
+        ids = set(re.findall(r"A\.\d+(?:\.\d+)*|\b\d+(?:\.\d+)+", clause))
+        for it in items:     # link the NC to the clause(s) and controls it was raised against
+            if it["id"] in ids:
                 it["findings"].append(r["Ref"])
-    for r in sheet("iso-42001-audit-workbook.xlsx", "OFIs"):
+    for r in sheet(book, "OFIs"):
         findings.append(approved({
             "ref": r["Ref"], "kind": "ofi", "grade": "OFI", "risk": "Low", "title": "Opportunity for improvement",
             "clause": r["Clause / control"], "recommendation": r["Opportunity"], "condition": "", "cause": "",
@@ -258,6 +263,14 @@ def build_iso42001() -> dict:
             "decision": {"type": "Improve", "owner": "Top management", "due_days": 180, "review": "", "rationale": "",
                          "approved_by_management": ASSESSOR},
             "status": "Open"}))
+    stages = common_stages(plan, items, scope_line, report, report_title)
+    stages["future"].update({"target_tier": "Certification-ready", "target_note": target_note})
+    return {"id": kind, "framework": framework, "short": short, "kind": kind, "family": "iso",
+            "item_label": "requirement", "items": items, "findings": findings, "stages": stages,
+            "workbook": "/assessments/" + book, "plan_file": plan_file}
+
+
+def build_iso42001() -> dict:
     plan = {
         "objectives": ["Determine whether TPP's AI management system (AIMS) conforms to ISO/IEC 42001:2023 clauses 4 to 10.",
                        "Assess every Annex A control for applicability and implementation (the Statement of Applicability).",
@@ -278,21 +291,216 @@ def build_iso42001() -> dict:
                     "Interview: the system owner, as top management and as each role holder",
                     "Observation and testing: configuration, code, logs, test results, scans and a live attack run"],
         "sampling": SAMPLING, "independence": INDEPENDENCE + " No accredited certification body is involved; no certificate is conferred.",
-        "rating": "Clauses: Conforming, Conforming with OFI, Minor nonconformity, Major nonconformity. Annex A: Implemented, "
-                  "Inherited, Partially implemented, Not implemented, Excluded (justified). Certification is recommended only "
-                  "once every major NC is closed and verified and the minors have an accepted corrective action plan.",
+        "rating": ISO_RATING,
         "roles": {"assessor": ASSESSOR, "system_owner": ASSESSOR},
     }
-    stages = common_stages(plan, items, "As planned: the AIMS, three AI systems, no exclusions.",
-                           "/assessments/iso-42001-audit-report.pdf", "ISO/IEC 42001 Audit Report")
-    stages["future"].update({"target_tier": "Certification-ready", "target_note": "Close both major NCs and verify; "
-                             "accepted corrective action plan for the minors."})
-    return {"id": "iso42001", "framework": "ISO/IEC 42001:2023", "short": "ISO/IEC 42001",
-            "kind": "iso42001", "item_label": "requirement", "items": items, "findings": findings, "stages": stages,
-            "workbook": "/assessments/iso-42001-audit-workbook.xlsx",
-            "plan_file": "/assessments/iso-42001-assessment-plan.pdf"}
+    return build_iso("iso-42001-audit-workbook.xlsx", "iso42001", "ISO/IEC 42001", "ISO/IEC 42001:2023", plan,
+                     "/assessments/iso-42001-audit-report.pdf", "ISO/IEC 42001 Audit Report",
+                     "/assessments/iso-42001-assessment-plan.pdf", "As planned: the AIMS, three AI systems, no exclusions.",
+                     "Close both major NCs and verify; accepted corrective action plan for the minors.")
 
 
+def build_iso27001() -> dict:
+    plan = {
+        "objectives": ["Determine whether TPP's information security management system (ISMS) conforms to ISO/IEC 27001:2022 clauses 4 to 10.",
+                       "Assess all 93 Annex A controls for applicability and implementation (the Statement of Applicability).",
+                       "Evaluate whether the ISMS operates effectively, not just whether it is documented.",
+                       "Grade every gap as a major or minor nonconformity or an OFI, and conclude on certification readiness."],
+        "scope": "The ISMS: website and demo store, AI systems, production and staging servers (Google Cloud), Cloudflare "
+                 "edge services, the GitHub repository and CI, and the owner's administrative access. 25 requirements in "
+                 "clauses 4-10, no exclusions. Of 93 Annex A controls, 12 physical controls are inherited from Google Cloud "
+                 "and 7 are excluded with justification (people controls that need employees, and web filtering).",
+        "period": f"Point in time, {YEAR}.",
+        "criteria": ["ISO/IEC 27001:2022 clauses 4 to 10 and Annex A (93 controls)",
+                     "ISO/IEC 27002:2022 for control guidance",
+                     "TPP's policies, and the NIST CSF 2.0 assessment, which serves as the ISMS risk assessment",
+                     "ISO 19011 for how the audit is run"],
+        "categorization": {"overall": "Stage 1 + Stage 2 format", "why": "Stage 1: is it documented and ready? "
+                                                                          "Stage 2: does it actually operate?"},
+        "population": "Every clause 4-10 requirement and every Annex A control.",
+        "methods": ["Document review: policies and records",
+                    "Interview: the system owner, as top management and as each role holder",
+                    "Observation and testing: configuration, code, logs, test results and scans"],
+        "sampling": SAMPLING, "independence": INDEPENDENCE + " No accredited certification body is involved; no certificate is conferred.",
+        "rating": ISO_RATING,
+        "roles": {"assessor": ASSESSOR, "system_owner": ASSESSOR},
+    }
+    return build_iso("iso-27001-audit-workbook.xlsx", "iso27001", "ISO/IEC 27001", "ISO/IEC 27001:2022", plan,
+                     "/assessments/iso-27001-audit-report.pdf", "ISO/IEC 27001 Audit Report",
+                     "/assessments/iso-27001-assessment-plan.pdf",
+                     "As planned: the ISMS, 12 Annex A controls inherited, 7 excluded with justification.",
+                     "Close both major NCs and verify; accepted corrective action plan for the minors.")
+
+
+ISO_RATING = ("Clauses: Conforming, Conforming with OFI, Minor nonconformity, Major nonconformity. Annex A: Implemented, "
+              "Inherited, Partially implemented, Not implemented, Excluded (justified). Certification is recommended only "
+              "once every major NC is closed and verified and the minors have an accepted corrective action plan.")
+
+PCI_REQS = {
+    "1": "Install and maintain network security controls",
+    "2": "Apply secure configurations to all system components",
+    "3": "Protect stored account data",
+    "4": "Protect cardholder data with strong cryptography during transmission",
+    "5": "Protect all systems and networks from malicious software",
+    "6": "Develop and maintain secure systems and software",
+    "7": "Restrict access by business need to know",
+    "8": "Identify users and authenticate access",
+    "9": "Restrict physical access to cardholder data",
+    "10": "Log and monitor all access",
+    "11": "Test security of systems and networks regularly",
+    "12": "Support information security with organizational policies and programs",
+}
+PCI_RESULT = {"IP": "In Place", "NIP": "Not in Place", "NA": "Not Applicable", "CCW": "In Place with CCW", "NT": "Not Tested"}
+
+
+def build_pci() -> dict:
+    src = json.loads((ROOT / "docs" / "assessments" / "pci-dss" / "assessment.json").read_text())
+    items = []
+    for rid, text, res, obs, ev in src["reqs"]:
+        top = rid.split(".")[0]
+        it = approved({"id": rid, "group": "Req " + top, "group_name": f"Requirement {top}: {PCI_REQS.get(top, '')}",
+                       "title": text, "applicable": PCI_RESULT.get(res, res) != "Not Applicable",
+                       "rating": PCI_RESULT.get(res, res), "narrative": obs,
+                       "evidence": [{"type": "artifact", "ref": e} for e in ev], "findings": [], "notes": []})
+        items.append(it)
+    ccw = src.get("ccw") or {}
+    if ccw:
+        cid = ccw["req"].split(" ")[0]
+        for it in items:
+            if it["id"] == cid or (cid.startswith(it["id"] + ".") and it["rating"] == "In Place with CCW"):
+                it["ccw"] = {k: ccw.get(k, "") for k in ("req", "constraint", "objective", "risk", "controls", "validation", "maintenance")}
+    findings = []
+    for n, (ms, focus, reqs, target) in enumerate(src.get("roadmap", []), 1):
+        ids = sorted(set(re.findall(r"\b\d{1,2}\.\d{1,2}\b", reqs)))
+        nip = [it for it in items if it["id"] in ids and it["rating"] == "Not in Place"]
+        f = approved({
+            "ref": f"AP-{n:02d}", "kind": "action", "grade": "Action plan", "risk": "Action plan",
+            "title": f"{ms}: {focus}", "condition": "; ".join(f"{it['id']}: {it['narrative']}" for it in nip)[:1500],
+            "criteria": "PCI DSS v4.0.1 requirement(s) " + ", ".join(ids), "cause": "", "effect": "",
+            "recommendation": reqs, "maps_to": ids,
+            "response": {"position": "Agree", "text": "Accepted into the Part 4 action plan."},
+            "decision": {"type": "Mitigate", "owner": "System owner", "due_days": target_days(target), "review": "",
+                         "rationale": "", "approved_by_management": ASSESSOR},
+            "status": "Open"})
+        findings.append(f)
+        for it in items:
+            if it["id"] in ids:
+                it["findings"].append(f["ref"])
+    plan = {
+        "objectives": ["Assess TPP against PCI DSS v4.0.1 as an e-commerce merchant using tokenized cards on file, as if its cards were real.",
+                       "Give every one of the 63 defined requirements under the twelve principal requirements a ROC result.",
+                       "Document any compensating control in a compensating control worksheet.",
+                       "Produce a remediation plan using the PCI DSS Prioritized Approach and an Attestation of Compliance summary."],
+        "scope": "The cardholder data environment: the Ubuntu VM on Google Cloud, Apache and the Python app, PostgreSQL "
+                 "(tokens and last four), the e-commerce store, the AI customer-support chatbot and admin access via IAP. "
+                 "No card number is ever entered: no payment page, no card-present and no MOTO channel. Service providers "
+                 "relied on, not tested: Google Cloud, Cloudflare, GitHub, Resend.",
+        "period": f"Point in time, {YEAR}.",
+        "criteria": ["PCI DSS v4.0.1", "The ROC Template for PCI DSS v4.0.1 (structure and result values)",
+                     "The PCI DSS Prioritized Approach (remediation plan)", "The Attestation of Compliance for merchants (summary)"],
+        "categorization": {"overall": "E-commerce merchant, tokenized cards on file",
+                           "why": "Tokens and last four digits are assessed in scope regardless, the way a QSA would treat "
+                                  "a system that stores tokens and connects to the payment flow."},
+        "population": "All twelve principal requirements and 63 defined requirements.",
+        "methods": ["Examine: configuration, code, documentation and scan results", "Interview: the owner",
+                    "Observe: live controls, including a run of 100 attacks"],
+        "sampling": SAMPLING,
+        "independence": INDEPENDENCE + " No QSA or ASV was used, so requirements that depend on them (11.3.2, 11.4) are "
+                                      "reported as Not in Place. This is not a ROC, an SAQ or an AOC.",
+        "rating": "ROC result values: In Place, In Place with CCW, Not Applicable, Not Tested, Not in Place. Overall: "
+                  "Compliant only if every requirement is In Place, In Place with CCW or Not Applicable.",
+        "roles": {"assessor": ASSESSOR, "system_owner": ASSESSOR},
+    }
+    stages = common_stages(plan, items, "As planned: the cardholder data environment, providers relied on.",
+                           "/assessments/pci-dss-assessment-report.pdf", "PCI DSS v4.0.1 Assessment (ROC format)")
+    stages["future"].update({"target_tier": "Compliant", "target_note": "Every requirement In Place, In Place with CCW "
+                             "or Not Applicable; Part 4 action plan milestones closed."})
+    return {"id": "pci", "framework": "PCI DSS v4.0.1", "short": "PCI DSS", "kind": "pci", "family": "pci",
+            "item_label": "requirement", "items": items, "findings": findings, "stages": stages,
+            "workbook": "/assessments/pci-dss-assessment-workbook.xlsx", "plan_file": "/assessments/pci-dss-assessment-plan.pdf"}
+
+
+# The EU AI Act self-assessment (docs/standards/eu-ai-act.md), with ISO/IEC 42001 as the foundation: each duty names
+# the 42001 controls whose evidence supports it, and their status comes from the published 42001 audit.
+EU_FOUNDATION = {
+    "Prohibited practices (Article 5)": ["6.1.4", "A.5.2", "A.5.4"],
+    "High-risk systems (Article 6, Annex III)": ["6.1.4", "A.5.2", "A.5.5"],
+    "Transparency: telling people they are talking to an AI (Article 50(1))": ["A.8.2", "A.8.5"],
+    "Transparency: marking AI-generated content (Article 50(2))": ["A.8.2", "A.6.2.6"],
+    "AI literacy (Article 4)": ["7.2", "7.3", "A.4.6"],
+    "General-purpose AI model duties (Articles 53 to 55)": ["A.10.2", "A.10.3"],
+    "Data protection alongside the Act": ["A.7.2", "A.7.3", "A.7.5"],
+}
+EU_STATUS = {"Met": "Met", "Partly met": "Partly met", "Not met": "Not met", "Not applicable": "Not applicable"}
+
+
+def build_euaia(iso: dict) -> dict:
+    text = (ROOT / "docs" / "standards" / "eu-ai-act.md").read_text()
+    iso_items = {it["id"]: it for it in iso["items"]}
+    items, group = [], "Classification"
+    for block in re.split(r"\n(?=## |### )", text):
+        if block.startswith("## "):
+            group = block[3:].split("\n")[0].strip()
+            continue
+        if not block.startswith("### "):
+            continue
+        title = block[4:].split("\n")[0].strip()
+        m = re.search(r"\*\*Status: ([^*]+)\*\*", block)
+        if not m:
+            continue
+        body = [l for l in block.split("\n")[2:] if l.strip() and not l.startswith("Evidence:")]
+        ev = re.findall(r"`([^`]+)`", (re.search(r"Evidence: (.*)", block) or [None, ""])[1] if re.search(r"Evidence: (.*)", block) else "")
+        art = re.search(r"\((Articles? [^)]*\)?)\)$", title)
+        ident = re.search(r"Article[s]? ([0-9]+(?:\([0-9]+\))?(?: to [0-9]+)?)", title)
+        iid = ("Art. " + ident.group(1)) if ident else "GDPR"
+        found = [f"{c} {iso_items[c]['title']}: {iso_items[c]['rating']}" for c in EU_FOUNDATION.get(title, []) if c in iso_items]
+        status = EU_STATUS.get(m.group(1).strip(), m.group(1).strip())
+        items.append(approved({"id": iid, "group": group, "group_name": group, "title": title,
+                               "applicable": status != "Not applicable", "rating": status, "narrative": " ".join(body).strip(),
+                               "evidence": [{"type": "artifact", "ref": e} for e in ev] +
+                                           [{"type": "artifact", "ref": "ISO/IEC 42001 audit: " + f} for f in found],
+                               "foundation": EU_FOUNDATION.get(title, []), "findings": [], "notes": []}))
+    findings = []
+    for it in items:
+        if it["rating"] == "Partly met":
+            f = approved({"ref": "F-01", "risk": "Moderate", "title": it["title"].split(" (")[0] + ": partly met",
+                          "condition": it["narrative"], "criteria": "EU AI Act " + it["id"] + " (as amended by the Digital Omnibus on AI)",
+                          "cause": "", "effect": "",
+                          "recommendation": "Correct the two fallback replies still marked as AI-generated, and align the "
+                                            "machine-readable marking with the Commission's Code of Practice on marking and "
+                                            "labelling AI-generated content.",
+                          "maps_to": [it["id"]] + it.get("foundation", []),
+                          "response": {"position": "Agree", "text": "Agreed."},
+                          "decision": {"type": "Mitigate", "owner": "System owner", "due_days": 90, "review": "", "rationale": "",
+                                       "approved_by_management": ASSESSOR}, "status": "Open"})
+            findings.append(f)
+            it["findings"].append(f["ref"])
+    plan = {
+        "objectives": ["Decide where TPP's AI systems sit in the EU AI Act's risk tiers.",
+                       "Assess each duty that would apply if a real payment company deployed this chatbot to customers in the EU.",
+                       "Use the ISO/IEC 42001 audit as the foundation: each duty is evidenced through the 42001 controls behind it."],
+        "scope": "The AI chatbot (AI-001) and the AI SOC (AI-002), as if deployed to customers in the EU. TPP is a fictional "
+                 "US company with no EU customers, so the Act would not apply in practice; this assessment answers what it "
+                 "would require. Not legal advice.",
+        "period": f"Point in time, {YEAR}.",
+        "criteria": ["Regulation (EU) 2024/1689 (the AI Act)", "As amended by the Digital Omnibus on AI (Regulation (EU) 2026/1744)",
+                     "ISO/IEC 42001:2023 (the foundation: its published audit supplies the evidence)", "GDPR, alongside the Act"],
+        "categorization": {"overall": "Limited risk", "why": "The AI decides nothing about anyone: no credit, eligibility, "
+                                                            "pricing or fraud decisions, so it stays out of the high-risk tier."},
+        "population": f"{len(items)} duties: classification, transparency and the other duties that could apply.",
+        "methods": ["Examine: the site, code and tests behind each duty", "Map: each duty to the ISO/IEC 42001 controls whose evidence supports it",
+                    "Rely on the ISO/IEC 42001 audit for control status (not retested here)"],
+        "sampling": "Every duty is assessed; none are sampled.", "independence": INDEPENDENCE,
+        "rating": "Met 100%, Partly met 50%, Not met 0%, Not applicable excluded.",
+        "roles": {"assessor": ASSESSOR, "system_owner": ASSESSOR},
+    }
+    stages = common_stages(plan, items, "As planned: the AI chatbot and AI SOC, hypothetical EU deployment.",
+                           "/standards/eu-ai-act.pdf", "EU AI Act self-assessment")
+    stages["future"].update({"target_tier": "All applicable duties met", "target_note": "Close the content-marking gap; "
+                             "re-check if the AI ever starts deciding about people (high-risk tier)."})
+    return {"id": "euaia", "framework": "Regulation (EU) 2024/1689 on an ISO/IEC 42001 foundation",
+            "short": "EU AI Act", "kind": "euaia", "family": "euaia", "item_label": "duty", "items": items,
+            "findings": findings, "stages": stages, "workbook": "", "plan_file": ""}
 CLIENT = {
     "name": "Tucker Payment Processing", "short": "TPP",
     "business": "Fictional payment processor with a live demonstration system: website and demo store, an AI chatbot "
@@ -315,8 +523,8 @@ CLIENT = {
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "client.json").write_text(json.dumps(CLIENT, indent=1) + "\n")
-    for build in (build_csf, build_airmf, build_iso42001):
-        doc = build()
+    iso = build_iso42001()
+    for doc in (build_csf(), build_airmf(), iso, build_iso27001(), build_pci(), build_euaia(iso)):
         (OUT / f"{doc['id']}.json").write_text(json.dumps(doc, indent=1) + "\n")
         print(doc["id"], len(doc["items"]), "items,", len(doc["findings"]), "findings,",
               len(doc["stages"]["pbc"]["requests"]), "evidence requests")

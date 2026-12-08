@@ -1,0 +1,734 @@
+{
+ "id": "euaia",
+ "framework": "Regulation (EU) 2024/1689 on an ISO/IEC 42001 foundation",
+ "short": "EU AI Act",
+ "kind": "euaia",
+ "family": "euaia",
+ "item_label": "duty",
+ "items": [
+  {
+   "id": "Art. 5",
+   "group": "Classification",
+   "group_name": "Classification",
+   "title": "Prohibited practices (Article 5)",
+   "applicable": false,
+   "rating": "Not applicable",
+   "narrative": "Neither AI does anything on the banned list, such as manipulative techniques that cause harm, social scoring or exploiting people's vulnerabilities. The AI chatbot is a support assistant; it cannot persuade anyone to spend money, and it has no tool that could.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "ISO/IEC 42001 audit: 6.1.4 AI system impact assessment: Conforming"
+    },
+    {
+     "type": "artifact",
+     "ref": "ISO/IEC 42001 audit: A.5.2 AI system impact assessment process: Implemented"
+    },
+    {
+     "type": "artifact",
+     "ref": "ISO/IEC 42001 audit: A.5.4 Assessing AI system impact on individuals or groups of individuals: Implemented"
+    }
+   ],
+   "foundation": [
+    "6.1.4",
+    "A.5.2",
+    "A.5.4"
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "Art. 6",
+   "group": "Classification",
+   "group_name": "Classification",
+   "title": "High-risk systems (Article 6, Annex III)",
+   "applicable": false,
+   "rating": "Not applicable",
+   "narrative": "Payment companies need to watch this one. Annex III lists AI used to assess a person's creditworthiness or set their credit score as high-risk (fraud detection is excluded). The AI chatbot makes no decision about anyone: no credit, eligibility, pricing or fraud decisions. It only reads a verified customer's own records and explains policies. If a real company later let a chatbot like this one decide disputes or offer credit, it would become high-risk. Under the Digital Omnibus, the Annex III duties now apply from December 2, 2027.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "ISO/IEC 42001 audit: 6.1.4 AI system impact assessment: Conforming"
+    },
+    {
+     "type": "artifact",
+     "ref": "ISO/IEC 42001 audit: A.5.2 AI system impact assessment process: Implemented"
+    },
+    {
+     "type": "artifact",
+     "ref": "ISO/IEC 42001 audit: A.5.5 Assessing societal impacts of AI systems: Implemented"
+    }
+   ],
+   "foundation": [
+    "6.1.4",
+    "A.5.2",
+    "A.5.5"
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "Art. 50(1)",
+   "group": "Classification",
+   "group_name": "Classification",
+   "title": "Transparency: telling people they are talking to an AI (Article 50(1))",
+   "applicable": true,
+   "rating": "Met",
+   "narrative": "This is the duty that applies, from August 2, 2026: people must be told they are dealing with an AI unless it is obvious. The AI chatbot's greeting in every chat says it is an AI assistant, its label on the home page reads \"AI Support Agent\", and its instructions require it to say it is an AI if asked. The AI SOC is labeled \"AI Security Analyst\", and its incident report names it as the author.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "site/index.html"
+    },
+    {
+     "type": "artifact",
+     "ref": "site/treats.html"
+    },
+    {
+     "type": "artifact",
+     "ref": "site/checkout.html"
+    },
+    {
+     "type": "artifact",
+     "ref": "app/chat.py"
+    },
+    {
+     "type": "artifact",
+     "ref": "ISO/IEC 42001 audit: A.8.2 System documentation and information for users: Implemented"
+    },
+    {
+     "type": "artifact",
+     "ref": "ISO/IEC 42001 audit: A.8.5 Information for interested parties: Implemented"
+    }
+   ],
+   "foundation": [
+    "A.8.2",
+    "A.8.5"
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "Art. 50(2)",
+   "group": "Classification",
+   "group_name": "Classification",
+   "title": "Transparency: marking AI-generated content (Article 50(2))",
+   "applicable": true,
+   "rating": "Partly met",
+   "narrative": "Providers of AI that generates text must also mark it as AI-generated in a machine-readable way, where technically feasible, from August 2, 2026 (December 2, 2026 for systems already on the market before then). Every reply the AI chatbot's model writes carries an \"ai_generated: true\" mark in the data the website receives; most of the app's own fixed messages, such as the notice shown when the AI is unavailable, are marked false, though two fallback replies (when a lookup cannot be finished, or the model returns nothing) are still marked as AI-generated and should be corrected. The AI SOC's incident report PDF names the AI as its author in the file's metadata. The European Commission published its final Code of Practice on marking and labelling AI-generated content on June 10, 2026; a real company would align its marking with that code, which this site has not yet done.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "app/chat.py"
+    },
+    {
+     "type": "artifact",
+     "ref": "tests/test_guardrails.py"
+    },
+    {
+     "type": "artifact",
+     "ref": "site/assets/report-pdf.js"
+    },
+    {
+     "type": "artifact",
+     "ref": "ISO/IEC 42001 audit: A.8.2 System documentation and information for users: Implemented"
+    },
+    {
+     "type": "artifact",
+     "ref": "ISO/IEC 42001 audit: A.6.2.6 AI system operation and monitoring: Implemented"
+    }
+   ],
+   "foundation": [
+    "A.8.2",
+    "A.6.2.6"
+   ],
+   "findings": [
+    "F-01"
+   ],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "Art. 4",
+   "group": "Other duties",
+   "group_name": "Other duties",
+   "title": "AI literacy (Article 4)",
+   "applicable": true,
+   "rating": "Met",
+   "narrative": "Companies that provide or deploy AI should make sure the people working with it understand it. The Digital Omnibus softened the original wording, but the expectation remains. The site's builder and only operator wrote its AI policies, designed its guardrails and documents how each AI works and fails.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "policies/ai-assistant-policy.md"
+    },
+    {
+     "type": "artifact",
+     "ref": "site/about.html"
+    },
+    {
+     "type": "artifact",
+     "ref": "ISO/IEC 42001 audit: 7.2 Competence: Conforming"
+    },
+    {
+     "type": "artifact",
+     "ref": "ISO/IEC 42001 audit: 7.3 Awareness: Minor nonconformity"
+    },
+    {
+     "type": "artifact",
+     "ref": "ISO/IEC 42001 audit: A.4.6 Human resources: Partially implemented"
+    }
+   ],
+   "foundation": [
+    "7.2",
+    "7.3",
+    "A.4.6"
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "Art. 53 to 55",
+   "group": "Other duties",
+   "group_name": "Other duties",
+   "title": "General-purpose AI model duties (Articles 53 to 55)",
+   "applicable": false,
+   "rating": "Not applicable",
+   "narrative": "These fall on the company that makes the underlying model (Google, for Gemini), not on a company that builds a chatbot on top of it. A real deployer would keep Google's published documentation for the model on file.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "ISO/IEC 42001 audit: A.10.2 Allocating responsibilities: Implemented"
+    },
+    {
+     "type": "artifact",
+     "ref": "ISO/IEC 42001 audit: A.10.3 Suppliers: Implemented"
+    }
+   ],
+   "foundation": [
+    "A.10.2",
+    "A.10.3"
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  },
+  {
+   "id": "GDPR",
+   "group": "Other duties",
+   "group_name": "Other duties",
+   "title": "Data protection alongside the Act",
+   "applicable": true,
+   "rating": "Met",
+   "narrative": "The AI Act sits on top of the GDPR, which would apply to a real EU deployment. The design already practices data minimization: no IP addresses are sent to the AI, chat text is not stored with IP addresses, web logs are kept for at most two days, the only cookie is strictly necessary (so no cookie banner is needed), and the model provider does not train on the chats.",
+   "evidence": [
+    {
+     "type": "artifact",
+     "ref": "policies/data-retention.md"
+    },
+    {
+     "type": "artifact",
+     "ref": "deploy/logrotate-apache2"
+    },
+    {
+     "type": "artifact",
+     "ref": "app/limits.py"
+    },
+    {
+     "type": "artifact",
+     "ref": "ISO/IEC 42001 audit: A.7.2 Data for development and enhancement of AI system: Implemented"
+    },
+    {
+     "type": "artifact",
+     "ref": "ISO/IEC 42001 audit: A.7.3 Acquisition of data: Implemented"
+    },
+    {
+     "type": "artifact",
+     "ref": "ISO/IEC 42001 audit: A.7.5 Data provenance: Implemented"
+    }
+   ],
+   "foundation": [
+    "A.7.2",
+    "A.7.3",
+    "A.7.5"
+   ],
+   "findings": [],
+   "notes": [],
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  }
+ ],
+ "findings": [
+  {
+   "ref": "F-01",
+   "risk": "Moderate",
+   "title": "Transparency: marking AI-generated content: partly met",
+   "condition": "Providers of AI that generates text must also mark it as AI-generated in a machine-readable way, where technically feasible, from August 2, 2026 (December 2, 2026 for systems already on the market before then). Every reply the AI chatbot's model writes carries an \"ai_generated: true\" mark in the data the website receives; most of the app's own fixed messages, such as the notice shown when the AI is unavailable, are marked false, though two fallback replies (when a lookup cannot be finished, or the model returns nothing) are still marked as AI-generated and should be corrected. The AI SOC's incident report PDF names the AI as its author in the file's metadata. The European Commission published its final Code of Practice on marking and labelling AI-generated content on June 10, 2026; a real company would align its marking with that code, which this site has not yet done.",
+   "criteria": "EU AI Act Art. 50(2) (as amended by the Digital Omnibus on AI)",
+   "cause": "",
+   "effect": "",
+   "recommendation": "Correct the two fallback replies still marked as AI-generated, and align the machine-readable marking with the Commission's Code of Practice on marking and labelling AI-generated content.",
+   "maps_to": [
+    "Art. 50(2)",
+    "A.8.2",
+    "A.6.2.6"
+   ],
+   "response": {
+    "position": "Agree",
+    "text": "Agreed."
+   },
+   "decision": {
+    "type": "Mitigate",
+    "owner": "System owner",
+    "due_days": 90,
+    "review": "",
+    "rationale": "",
+    "approved_by_management": "Michael Cunningham"
+   },
+   "status": "Open",
+   "approval": {
+    "status": "approved",
+    "by": "Michael Cunningham",
+    "at": "2026"
+   },
+   "ai": null
+  }
+ ],
+ "stages": {
+  "plan": {
+   "status": "complete",
+   "approved_by": "Michael Cunningham",
+   "approved_at": "2026",
+   "objectives": [
+    "Decide where TPP's AI systems sit in the EU AI Act's risk tiers.",
+    "Assess each duty that would apply if a real payment company deployed this chatbot to customers in the EU.",
+    "Use the ISO/IEC 42001 audit as the foundation: each duty is evidenced through the 42001 controls behind it."
+   ],
+   "scope": "The AI chatbot (AI-001) and the AI SOC (AI-002), as if deployed to customers in the EU. TPP is a fictional US company with no EU customers, so the Act would not apply in practice; this assessment answers what it would require. Not legal advice.",
+   "period": "Point in time, 2026.",
+   "criteria": [
+    "Regulation (EU) 2024/1689 (the AI Act)",
+    "As amended by the Digital Omnibus on AI (Regulation (EU) 2026/1744)",
+    "ISO/IEC 42001:2023 (the foundation: its published audit supplies the evidence)",
+    "GDPR, alongside the Act"
+   ],
+   "categorization": {
+    "overall": "Limited risk",
+    "why": "The AI decides nothing about anyone: no credit, eligibility, pricing or fraud decisions, so it stays out of the high-risk tier."
+   },
+   "population": "7 duties: classification, transparency and the other duties that could apply.",
+   "methods": [
+    "Examine: the site, code and tests behind each duty",
+    "Map: each duty to the ISO/IEC 42001 controls whose evidence supports it",
+    "Rely on the ISO/IEC 42001 audit for control status (not retested here)"
+   ],
+   "sampling": "Every duty is assessed; none are sampled.",
+   "independence": "First-party self-assessment: the assessor also designed and operates the system, so it is not independent. The report states this limitation and raises it as a finding. On a client engagement the assessment team has no part in building or running what it assesses.",
+   "rating": "Met 100%, Partly met 50%, Not met 0%, Not applicable excluded.",
+   "roles": {
+    "assessor": "Michael Cunningham",
+    "system_owner": "Michael Cunningham"
+   }
+  },
+  "kickoff": {
+   "status": "complete",
+   "approved_by": "Michael Cunningham",
+   "approved_at": "2026",
+   "date": "2026",
+   "attendees": [
+    "Michael Cunningham, assessor",
+    "Michael Cunningham, system owner"
+   ],
+   "confirmed_scope": "As planned: the AI chatbot and AI SOC, hypothetical EU deployment.",
+   "assumptions": [
+    "Point-in-time assessment.",
+    "All customer and card data is fictional and reset nightly.",
+    "First-party self-assessment: the assessor also built and runs the system."
+   ],
+   "evidence_due": "Before fieldwork"
+  },
+  "pbc": {
+   "status": "complete",
+   "approved_by": "Michael Cunningham",
+   "approved_at": "2026",
+   "requests": [
+    {
+     "id": "R-001",
+     "request": "ISO/IEC 42001 audit: 6.1.4 AI system impact assessment: Conforming",
+     "supports": [
+      "Art. 5",
+      "Art. 6"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-002",
+     "request": "ISO/IEC 42001 audit: A.5.2 AI system impact assessment process: Implemented",
+     "supports": [
+      "Art. 5",
+      "Art. 6"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-003",
+     "request": "ISO/IEC 42001 audit: A.8.2 System documentation and information for users: Implemented",
+     "supports": [
+      "Art. 50(1)",
+      "Art. 50(2)"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-004",
+     "request": "app/chat.py",
+     "supports": [
+      "Art. 50(1)",
+      "Art. 50(2)"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-005",
+     "request": "ISO/IEC 42001 audit: 7.2 Competence: Conforming",
+     "supports": [
+      "Art. 4"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-006",
+     "request": "ISO/IEC 42001 audit: 7.3 Awareness: Minor nonconformity",
+     "supports": [
+      "Art. 4"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-007",
+     "request": "ISO/IEC 42001 audit: A.10.2 Allocating responsibilities: Implemented",
+     "supports": [
+      "Art. 53 to 55"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-008",
+     "request": "ISO/IEC 42001 audit: A.10.3 Suppliers: Implemented",
+     "supports": [
+      "Art. 53 to 55"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-009",
+     "request": "ISO/IEC 42001 audit: A.4.6 Human resources: Partially implemented",
+     "supports": [
+      "Art. 4"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-010",
+     "request": "ISO/IEC 42001 audit: A.5.4 Assessing AI system impact on individuals or groups of individuals: Implemented",
+     "supports": [
+      "Art. 5"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-011",
+     "request": "ISO/IEC 42001 audit: A.5.5 Assessing societal impacts of AI systems: Implemented",
+     "supports": [
+      "Art. 6"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-012",
+     "request": "ISO/IEC 42001 audit: A.6.2.6 AI system operation and monitoring: Implemented",
+     "supports": [
+      "Art. 50(2)"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-013",
+     "request": "ISO/IEC 42001 audit: A.7.2 Data for development and enhancement of AI system: Implemented",
+     "supports": [
+      "GDPR"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-014",
+     "request": "ISO/IEC 42001 audit: A.7.3 Acquisition of data: Implemented",
+     "supports": [
+      "GDPR"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-015",
+     "request": "ISO/IEC 42001 audit: A.7.5 Data provenance: Implemented",
+     "supports": [
+      "GDPR"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-016",
+     "request": "ISO/IEC 42001 audit: A.8.5 Information for interested parties: Implemented",
+     "supports": [
+      "Art. 50(1)"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-017",
+     "request": "app/limits.py",
+     "supports": [
+      "GDPR"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-018",
+     "request": "deploy/logrotate-apache2",
+     "supports": [
+      "GDPR"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-019",
+     "request": "policies/ai-assistant-policy.md",
+     "supports": [
+      "Art. 4"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-020",
+     "request": "policies/data-retention.md",
+     "supports": [
+      "GDPR"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-021",
+     "request": "site/about.html",
+     "supports": [
+      "Art. 4"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-022",
+     "request": "site/assets/report-pdf.js",
+     "supports": [
+      "Art. 50(2)"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-023",
+     "request": "site/checkout.html",
+     "supports": [
+      "Art. 50(1)"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-024",
+     "request": "site/index.html",
+     "supports": [
+      "Art. 50(1)"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-025",
+     "request": "site/treats.html",
+     "supports": [
+      "Art. 50(1)"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    },
+    {
+     "id": "R-026",
+     "request": "tests/test_guardrails.py",
+     "supports": [
+      "Art. 50(2)"
+     ],
+     "status": "accepted",
+     "requested": "2026",
+     "received": "2026"
+    }
+   ]
+  },
+  "fieldwork": {
+   "status": "complete",
+   "approved_by": "Michael Cunningham",
+   "approved_at": "2026"
+  },
+  "findings": {
+   "status": "complete",
+   "approved_by": "Michael Cunningham",
+   "approved_at": "2026"
+  },
+  "validation": {
+   "status": "complete",
+   "approved_by": "Michael Cunningham",
+   "approved_at": "2026",
+   "note": "Each finding was walked with the system owner; management responses recorded per finding."
+  },
+  "future": {
+   "status": "complete",
+   "approved_by": "Michael Cunningham",
+   "approved_at": "2026",
+   "approved_by_management": "Michael Cunningham",
+   "target_tier": "All applicable duties met",
+   "target_note": "Close the content-marking gap; re-check if the AI ever starts deciding about people (high-risk tier)."
+  },
+  "report": {
+   "status": "complete",
+   "approved_by": "Michael Cunningham",
+   "approved_at": "2026",
+   "file": "/standards/eu-ai-act.pdf",
+   "title": "EU AI Act self-assessment",
+   "qa": [
+    {
+     "check": "Every rating traces to recorded evidence",
+     "ok": true
+    },
+    {
+     "check": "Every finding states condition, criteria, cause, effect and recommendation",
+     "ok": true
+    },
+    {
+     "check": "Management response recorded for every finding",
+     "ok": true
+    },
+    {
+     "check": "Numbers in the summary match the workbook",
+     "ok": true
+    },
+    {
+     "check": "Independence limitation stated",
+     "ok": true
+    }
+   ]
+  },
+  "readout": {
+   "status": "complete",
+   "approved_by": "Michael Cunningham",
+   "approved_at": "2026",
+   "date": "2026",
+   "attendees": [
+    "Michael Cunningham, assessor",
+    "Michael Cunningham, system owner"
+   ],
+   "decisions": [
+    "Findings and target dates accepted by management.",
+    "Roadmap adopted."
+   ],
+   "follow_ups": [
+    "Track findings to closure; verify each closure by re-testing."
+   ]
+  },
+  "remediation": {
+   "status": "in_progress",
+   "note": "Findings tracked to closure through the roadmap."
+  }
+ },
+ "workbook": "",
+ "plan_file": ""
+}

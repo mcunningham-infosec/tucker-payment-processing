@@ -16,7 +16,7 @@ from psycopg.types.json import Jsonb
 from .. import db
 
 SEED_DIR = pathlib.Path(__file__).resolve().parent.parent.parent / "grc" / "seed"
-ENGAGEMENTS = ("csf", "airmf", "iso42001")
+ENGAGEMENTS = ("csf", "airmf", "iso42001", "iso27001", "pci", "euaia")
 CLIENT = "_client"
 
 

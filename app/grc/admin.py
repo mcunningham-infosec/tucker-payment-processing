@@ -311,8 +311,8 @@ def _apply_finding(doc: dict, f: dict, fields: dict, who: str):
                 d.pop("approved_by_management", None)
             f["decision"] = d
     # Rules on the finding's final state (whatever order the fields came in, and on every later edit).
-    if doc["kind"] == "iso42001" and f.get("kind") == "nc" and (f.get("decision") or {}).get("type") == "Accept":
-        raise HTTPException(400, "An ISO 42001 nonconformity can't be risk-accepted: clause 10.2 requires "
+    if model.is_iso(doc) and f.get("kind") == "nc" and (f.get("decision") or {}).get("type") == "Accept":
+        raise HTTPException(400, "An ISO nonconformity can't be risk-accepted: clause 10.2 requires "
                                  "correction and corrective action.")
 
 
@@ -322,7 +322,7 @@ def add_finding(e: str, body: FindingIn, request: Request):
     _eng(e)
     with store.locked_doc(e) as doc:
         grade = body.fields.get("grade")
-        if doc["kind"] == "iso42001":
+        if model.is_iso(doc):
             grade = grade if grade in GRADES else "Minor"
             prefix = "OFI" if grade == "OFI" else "NC"
         else:
@@ -332,7 +332,7 @@ def add_finding(e: str, body: FindingIn, request: Request):
         f = {"ref": f"{prefix}-{n:02d}", "title": "", "risk": "Moderate", "status": "Open", "maps_to": [],
              "response": {"position": "Agree", "text": ""}, "decision": {"type": "Mitigate", "owner": "", "due_days": 90},
              "approval": {"status": "approved", "by": ASSESSOR_NAME}, "ai": None}
-        if doc["kind"] == "iso42001":
+        if model.is_iso(doc):
             f.update({"kind": "ofi" if grade == "OFI" else "nc", "grade": grade,
                       "decision": {"type": "Improve" if grade == "OFI" else "Corrective action", "owner": "", "due_days": 90}})
         _apply_finding(doc, f, {k: v for k, v in body.fields.items() if k != "grade"}, who)
