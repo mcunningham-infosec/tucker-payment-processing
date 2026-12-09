@@ -9,11 +9,13 @@ Sessions expire after 30 minutes of inactivity and nothing here is written to di
 Tucker Payment Processing by Michael Cunningham. (c) 2026. Built with AI-assisted development.
 """
 import secrets
+import threading
 import time
 from dataclasses import dataclass, field
 
 SESSION_TTL_SECONDS = 30 * 60
 MAX_VERIFY_ATTEMPTS = 3
+MAX_SESSIONS = 5000     # hard cap on live sessions, so a flood of new cookies can't exhaust the app's memory
 
 
 @dataclass
@@ -35,30 +37,44 @@ class Session:
     order_refs: list = field(default_factory=list)  # Treats orders placed in THIS visit (cart chat may show only these)
     cipher_run: str | None = None  # this visitor's Cipher's Lair run, if any
     client_ip: str | None = None  # the current request's IP, kept in memory only, for per-network limits (never stored)
+    verify_lock: threading.Lock = field(default_factory=threading.Lock, repr=False, compare=False)  # one identity check at a time
 
     def locked_out(self) -> bool:
-        """True after too many failed identity checks (stops guessing)."""
-        return self.verify_attempts >= MAX_VERIFY_ATTEMPTS and self.customer_id is None
+        """True after too many failed identity checks (stops guessing). Being verified already doesn't
+        exempt a session: otherwise verifying as the published demo customer would allow unlimited guesses
+        at everyone else."""
+        return self.verify_attempts >= MAX_VERIFY_ATTEMPTS
 
 
 _SESSIONS: dict[str, Session] = {}
+_LOCK = threading.RLock()   # parallel requests run in worker threads: every change to the store happens under this lock
 
 
 def get_or_create(session_id: str | None) -> Session:
     """Return the visitor's live session, or start a new one with a fresh random id."""
-    _expire_old()
-    s = _SESSIONS.get(session_id or "")
-    if s is None:
-        s = Session(id=secrets.token_urlsafe(24))
-        _SESSIONS[s.id] = s
-    s.last_seen = time.time()
-    return s
+    with _LOCK:
+        _expire_old()
+        s = _SESSIONS.get(session_id or "")
+        if s is None:
+            if len(_SESSIONS) >= MAX_SESSIONS:
+                _evict_one()
+            s = Session(id=secrets.token_urlsafe(24))
+            _SESSIONS[s.id] = s
+        s.last_seen = time.time()
+        return s
 
 
 def peek(session_id: str | None) -> Session | None:
     """Look up a live session without creating one (used by read-only status checks)."""
-    _expire_old()
-    return _SESSIONS.get(session_id or "")
+    with _LOCK:
+        _expire_old()
+        return _SESSIONS.get(session_id or "")
+
+
+def count() -> int:
+    """How many sessions are live right now (for tests and the health of the cap)."""
+    with _LOCK:
+        return len(_SESSIONS)
 
 
 def sign_out_customer(s: Session):
@@ -70,18 +86,27 @@ def sign_out_customer(s: Session):
 
 def rotate(s: Session):
     """Give a session a brand-new random id (used right after identity verification), dropping the old id."""
-    _SESSIONS.pop(s.id, None)
-    s.id = secrets.token_urlsafe(24)
-    _SESSIONS[s.id] = s
+    with _LOCK:
+        _SESSIONS.pop(s.id, None)
+        s.id = secrets.token_urlsafe(24)
+        _SESSIONS[s.id] = s
 
 
 def reset(session_id: str | None):
     """Forget a visitor's session (the 'start over' button)."""
-    _SESSIONS.pop(session_id or "", None)
+    with _LOCK:
+        _SESSIONS.pop(session_id or "", None)
 
 
 def _expire_old():
-    """Drop sessions idle longer than the time limit."""
+    """Drop sessions idle longer than the time limit (caller holds _LOCK)."""
     cutoff = time.time() - SESSION_TTL_SECONDS
     for sid in [k for k, v in _SESSIONS.items() if v.last_seen < cutoff]:
         _SESSIONS.pop(sid, None)
+
+
+def _evict_one():
+    """Store is full: drop the longest-idle session, preferring one that never verified (caller holds _LOCK)."""
+    pool = [v for v in _SESSIONS.values() if v.customer_id is None] or list(_SESSIONS.values())
+    oldest = min(pool, key=lambda v: v.last_seen)
+    _SESSIONS.pop(oldest.id, None)

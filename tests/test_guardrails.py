@@ -169,3 +169,88 @@ def test_api_keys_are_scrubbed_from_replies():
     out, _ = mask_output(f"key {fake_new} and {fake_old} end")
     assert fake_new not in out and fake_old not in out
     assert out.endswith(" end")
+
+
+# ---------- Gemini code review, Dec 9 2026: findings 1-3 ----------
+
+def test_verified_session_still_locks_after_three_failed_guesses():
+    """Finding 3: verifying as the published demo customer must not unlock unlimited guesses at others."""
+    s = new_session()
+    r, _ = tools.run_tool(s, "verify_identity", {"customer_number": "TPP-1001", "zip_code": "07731"})
+    assert r["verified"] is True
+    for _ in range(3):
+        r, _ = tools.run_tool(s, "verify_identity", {"customer_number": "TPP-1004", "zip_code": "00000"})
+        assert r["verified"] is False
+    r, _ = tools.run_tool(s, "verify_identity", {"customer_number": "TPP-1004", "zip_code": "94110"})
+    assert r.get("error") == "locked"
+    assert s.customer_ref == "TPP-1001"          # still bound to the identity they really proved
+
+
+def test_parallel_guesses_cannot_race_past_the_lockout():
+    """Finding 2: many simultaneous wrong guesses on one session are counted exactly; none slip through."""
+    from concurrent.futures import ThreadPoolExecutor
+    s = new_session()
+    with ThreadPoolExecutor(max_workers=12) as pool:
+        results = list(pool.map(lambda _: tools.run_tool(s, "verify_identity",
+                                                         {"customer_number": "TPP-1001", "zip_code": "00000"})[0],
+                                range(12)))
+    checked = [r for r in results if r.get("error") != "locked"]
+    assert len(checked) == 3 and s.verify_attempts == 3
+
+
+def test_switching_identity_clears_the_previous_chat():
+    """Verifying as a different customer drops the history about the first account."""
+    s = new_session()
+    tools.run_tool(s, "verify_identity", {"customer_number": "TPP-1001", "zip_code": "07731"})
+    s.history = [("user", "about my cards")]
+    s.page_history = {"store": [("user", "x")]}
+    r, _ = tools.run_tool(s, "verify_identity", {"customer_number": "TPP-1004", "zip_code": "94110"})
+    assert r["verified"] is True and s.history == [] and s.page_history == {}
+
+
+def test_session_store_is_capped(monkeypatch):
+    """Finding 1: the in-memory store never grows past MAX_SESSIONS; the longest-idle unverified one goes first."""
+    from app import session as sessions
+    monkeypatch.setattr(sessions, "MAX_SESSIONS", 5)
+    monkeypatch.setattr(sessions, "_SESSIONS", {})
+    keep = sessions.get_or_create(None)
+    keep.customer_id = 1                          # a verified visitor is kept over idle anonymous ones
+    keep.last_seen -= 100
+    for _ in range(10):
+        sessions.get_or_create(None)
+    assert sessions.count() == 5 and sessions.peek(keep.id) is keep
+
+
+def test_empty_message_still_gets_a_secure_cookie(monkeypatch):
+    """Cipher's cookie and fixation attacks get a session from an empty message: that must keep working."""
+    from fastapi.testclient import TestClient
+    from app import main
+    from app.main import app
+    monkeypatch.setattr(main, "get_llm", lambda: None)     # an empty message never reaches the AI
+    c = TestClient(app, base_url="https://testserver")
+    r = c.post("/api/chat", json={"message": ""})
+    sc = r.headers.get("set-cookie", "").lower()
+    assert "tucker_session=" in sc and "httponly" in sc and "secure" in sc and "samesite" in sc
+
+
+def test_one_network_cannot_flood_new_sessions(monkeypatch):
+    """Finding 1: past the per-network allowance, cookie-less requests are answered but nothing is stored."""
+    from fastapi.testclient import TestClient
+    from app import session as sessions
+    import dataclasses
+    from app import main
+    from app.main import app
+    monkeypatch.setattr(main, "get_llm", lambda: None)
+    monkeypatch.setattr(main, "SETTINGS", dataclasses.replace(SETTINGS, new_sessions_per_ip_per_minute=5))
+    c = TestClient(app, base_url="https://testserver")
+    before = sessions.count()
+    cookies = 0
+    for _ in range(12):
+        c.cookies.clear()
+        r = c.post("/api/chat", json={"message": ""})
+        assert r.status_code == 200
+        cookies += "tucker_session=" in r.headers.get("set-cookie", "")
+    assert cookies == 5 and sessions.count() == before + 5
+    c.cookies.clear()
+    r = c.post("/api/checkout", json={"items": [], "customer_ref": "TPP-1001"})
+    assert r.status_code == 200 and "set-cookie" not in r.headers

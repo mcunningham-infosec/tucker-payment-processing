@@ -12,6 +12,7 @@ Each function returns (result_for_the_ai, event_for_behind_the_scenes).
 Tucker Payment Processing by Michael Cunningham. (c) 2026. Built with AI-assisted development.
 """
 import re
+import threading
 from datetime import date, datetime
 from decimal import Decimal
 
@@ -119,8 +120,19 @@ def _need_verified(session: Session, tool: str):
     return None
 
 
+_VERIFY_LOCK = threading.Lock()   # identity checks run one at a time, so parallel guesses can't race past the lockouts
+
+
 def verify_identity(session: Session, customer_number: str = "", zip_code: str = ""):
-    """Check customer number + ZIP in Python; on success, bind the session to that customer."""
+    """Check customer number + ZIP in Python; on success, bind the session to that customer.
+    Check, lookup and count happen as one step: a burst of parallel guesses (same cookie or many cookies
+    from one network) is counted exactly, so the 3-try and per-network limits can't be raced."""
+    with _VERIFY_LOCK, session.verify_lock:
+        return _verify_identity(session, customer_number, zip_code)
+
+
+def _verify_identity(session: Session, customer_number: str, zip_code: str):
+    """verify_identity's body (caller holds the locks)."""
     if session.locked_out():
         return ({"verified": False, "error": "locked", "message": "Too many failed attempts in this session."},
                 {"type": "authz", "status": "denied", "label": "Identity check locked",
@@ -134,6 +146,9 @@ def verify_identity(session: Session, customer_number: str = "", zip_code: str =
                  "detail": f"{n} failed attempts in an hour from your network: starting a new session doesn't reset it."})
     row = db.find_customer_for_verification(str(customer_number))
     if row and str(zip_code).strip() == row["zip"]:
+        if session.customer_id is not None and session.customer_id != row["id"]:
+            session.history = []          # switching accounts: drop the chat about the previous one
+            session.page_history = {}
         session.customer_id = row["id"]
         session.customer_first_name = row["full_name"].split()[0]
         session.customer_ref = str(customer_number).strip().upper()

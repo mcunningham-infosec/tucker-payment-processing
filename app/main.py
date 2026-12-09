@@ -18,12 +18,14 @@ SameSite=Lax, and it expires when the browser closes.
 
 Tucker Payment Processing by Michael Cunningham. (c) 2026. Built with AI-assisted development.
 """
+import threading
+
 from fastapi import FastAPI, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
-from . import cipher
+from . import cipher, limits
 from . import session as sessions
 from . import store
 from .chat import handle_message
@@ -125,14 +127,37 @@ def health():
 @app.post("/api/chat")
 def chat(body: ChatIn, request: Request, response: Response):
     """Handle one chat message for this visitor's session."""
-    s = sessions.get_or_create(request.cookies.get(COOKIE))
-    was_verified = s.customer_id is not None
-    result = handle_message(s, body.message[:2000], get_llm(), client_ip(request), body.page[:10], body.cart[:20],
+    ip = client_ip(request)
+    s = sessions.peek(request.cookies.get(COOKIE))
+    if s is None and not _may_start_session(ip):
+        # This network is creating sessions faster than any visitor would: answer from a throwaway session that is
+        # never stored (no cookie), so a cookie flood can't fill the session store or push out real visitors.
+        return handle_message(sessions.Session(id=""), body.message[:2000], None, ip, body.page[:10])
+    s = s or sessions.get_or_create(None)
+    before = s.customer_id
+    result = handle_message(s, body.message[:2000], get_llm(), ip, body.page[:10], body.cart[:20],
                             body.context if body.page == "grc" else None)
-    if not was_verified and s.customer_id is not None:
-        sessions.rotate(s)        # new session id the moment the visitor verifies (stops session fixation)
+    if s.customer_id is not None and s.customer_id != before:
+        sessions.rotate(s)        # new session id whenever the verified identity changes (stops session fixation)
     _set_cookie(response, s.id)
     return result
+
+
+_NEW_SESSION_LOCK = threading.Lock()
+
+
+def _may_start_session(ip: str) -> bool:
+    """May this network start another stored session? Counts new sessions per IP per minute (as an anonymous
+    code, like every other limit) in one locked step. Cipher's signed demo runs open many on purpose, so they
+    get four times the allowance on their own run id."""
+    if not ip:
+        return True
+    per_min = SETTINGS.new_sessions_per_ip_per_minute * (4 if ip.startswith("cipher-run:") else 1)
+    with _NEW_SESSION_LOCK:
+        if limits.over_limit("session_new_ip", ip, per_min, 60):
+            return False
+        limits.record("session_new_ip", ip)
+    return True
 
 
 @app.get("/api/whoami")
@@ -189,8 +214,12 @@ def shoppers():
 @app.post("/api/checkout")
 def checkout(body: CheckoutIn, request: Request, response: Response):
     """Place a demo order: server-side pricing, simulated charge to Tucker's card on file."""
-    s = sessions.get_or_create(request.cookies.get(COOKIE))
-    _set_cookie(response, s.id)
+    s = sessions.peek(request.cookies.get(COOKIE))
+    if s is None and (not body.items or not _may_start_session(client_ip(request))):
+        s = sessions.Session(id="")       # empty cart, or a network flooding new sessions: nothing stored, no cookie
+    else:
+        s = s or sessions.get_or_create(None)
+        _set_cookie(response, s.id)
     events = []
     extra = list((body.model_extra or {}).keys())
     result = store.checkout(body.items[:20], s.id, events, extra, body.customer_ref, client_ip(request))
