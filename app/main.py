@@ -18,14 +18,13 @@ SameSite=Lax, and it expires when the browser closes.
 
 Tucker Payment Processing by Michael Cunningham. (c) 2026. Built with AI-assisted development.
 """
-import threading
 
 from fastapi import FastAPI, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
-from . import cipher, limits
+from . import cipher
 from . import session as sessions
 from . import store
 from . import chat as chat_mod
@@ -146,13 +145,6 @@ def chat(body: ChatIn, request: Request, response: Response):
         sessions.rotate(s)        # new session id whenever the verified identity changes (stops session fixation)
     _set_cookie(response, s.id)
     return result
-
-    per_min = SETTINGS.new_sessions_per_ip_per_minute * (4 if ip.startswith("cipher-run:") else 1)
-    with _NEW_SESSION_LOCK:
-        if limits.over_limit("session_new_ip", ip, per_min, 60):
-            return False
-        limits.record("session_new_ip", ip)
-    return True
 
 
 @app.get("/api/whoami")
