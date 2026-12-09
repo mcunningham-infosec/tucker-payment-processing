@@ -20,12 +20,17 @@ ENGAGEMENTS = ("csf", "airmf", "iso42001", "iso27001", "pci", "euaia")
 CLIENT = "_client"
 
 
+# Every seed file the platform may read, fixed when the module loads: a request picks one, never names a path.
+SEED_FILES = {e: SEED_DIR / (e + ".json") for e in ENGAGEMENTS}
+SEED_FILES[CLIENT] = SEED_DIR / "client.json"
+
+
 def seed(engagement: str) -> dict:
     """The canonical audit (or the client profile) from the repository."""
-    if engagement != CLIENT and engagement not in ENGAGEMENTS:      # only the known audits ever become a file name
+    path = SEED_FILES.get(engagement)
+    if path is None:
         raise ValueError("unknown engagement")
-    name = "client" if engagement == CLIENT else engagement
-    return json.loads((SEED_DIR / f"{name}.json").read_text())
+    return json.loads(path.read_text())
 
 
 def _write(c, copy_: str, engagement: str, doc: dict):
