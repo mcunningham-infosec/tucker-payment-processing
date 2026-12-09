@@ -71,6 +71,25 @@ def peek(session_id: str | None) -> Session | None:
         return _SESSIONS.get(session_id or "")
 
 
+_NEW_LOCK = threading.Lock()
+
+
+def may_start(ip: str | None) -> bool:
+    """May this network start another stored session? Counts new sessions per IP per minute (as an anonymous code,
+    like every other limit) in one locked step. Cipher's signed demo runs open many on purpose, so they get four
+    times the allowance on their own run id."""
+    if not ip:
+        return True
+    from . import limits                 # imported here: limits needs the database, sessions mostly don't
+    from .config import SETTINGS
+    per_min = SETTINGS.new_sessions_per_ip_per_minute * (4 if ip.startswith("cipher-run:") else 1)
+    with _NEW_LOCK:
+        if limits.over_limit("session_new_ip", ip, per_min, 60):
+            return False
+        limits.record("session_new_ip", ip)
+    return True
+
+
 def count() -> int:
     """How many sessions are live right now (for tests and the health of the cap)."""
     with _LOCK:

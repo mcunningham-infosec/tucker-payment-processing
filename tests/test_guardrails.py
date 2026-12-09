@@ -241,7 +241,8 @@ def test_one_network_cannot_flood_new_sessions(monkeypatch):
     from app import main
     from app.main import app
     monkeypatch.setattr(main, "get_llm", lambda: None)
-    monkeypatch.setattr(main, "SETTINGS", dataclasses.replace(SETTINGS, new_sessions_per_ip_per_minute=5))
+    from app import config
+    monkeypatch.setattr(config, "SETTINGS", dataclasses.replace(SETTINGS, new_sessions_per_ip_per_minute=5))
     c = TestClient(app, base_url="https://testserver")
     before = sessions.count()
     cookies = 0
@@ -274,3 +275,41 @@ def test_transaction_limit_from_the_ai_is_guarded():
     for junk in ("ten", float("inf"), [5]):
         r, e = tools.run_tool(s, "get_my_transactions", {"limit": junk})
         assert "transactions" in r and len(r["transactions"]) <= 5
+
+
+
+def test_over_the_new_session_limit_gets_a_fixed_reply_not_an_ai_call(monkeypatch):
+    """Gemini's verification: past the allowance, even a valid message gets the fixed rate reply (no AI, no error)."""
+    import dataclasses
+    from fastapi.testclient import TestClient
+    from app import config, main
+    from app.main import app
+    def boom():
+        raise AssertionError("the AI must not be called")
+    monkeypatch.setattr(main, "get_llm", boom)
+    monkeypatch.setattr(config, "SETTINGS", dataclasses.replace(SETTINGS, new_sessions_per_ip_per_minute=0))
+    c = TestClient(app, base_url="https://testserver")
+    r = c.post("/api/chat", json={"message": "What are your hours?"})
+    assert r.status_code == 200 and "set-cookie" not in r.headers
+    assert any(e["type"] == "rate" and e["status"] == "denied" for e in r.json()["events"])
+
+
+def test_admin_workspace_accepts_long_saves_but_public_api_does_not():
+    """Gemini's verification: the app's body limit matches Apache (64 KB for the GRC admin pages, 16 KB elsewhere)."""
+    from fastapi.testclient import TestClient
+    from app.main import app
+    c = TestClient(app, base_url="https://testserver")
+    big = "x" * (30 * 1024)
+    assert c.post("/api/chat", content=big, headers={"Content-Type": "application/json"}).status_code == 413
+    assert c.post("/api/grc/admin/me", content=big, headers={"Content-Type": "application/json"}).status_code != 413
+
+
+def test_cipher_run_pass_only_counts_from_the_server_itself():
+    """Gemini's verification: a valid run pass from an outside address is ignored (counted as that address)."""
+    from types import SimpleNamespace
+    from app import cipher, main
+    _, token = cipher.new_run_token()
+    def req(host):
+        return SimpleNamespace(client=SimpleNamespace(host=host), headers={cipher.HEADER: token})
+    assert main.client_ip(req("127.0.0.1")).startswith("cipher-run:")
+    assert main.client_ip(req("203.0.113.9")) == "203.0.113.9"
