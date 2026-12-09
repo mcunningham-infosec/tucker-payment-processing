@@ -28,6 +28,7 @@ from pydantic import BaseModel
 from . import cipher, limits
 from . import session as sessions
 from . import store
+from . import chat as chat_mod
 from .chat import handle_message
 from .config import SETTINGS
 from .llm import GeminiLLM
@@ -42,6 +43,7 @@ async def _bad_request(request: Request, exc: RequestValidationError):
     return JSONResponse({"detail": "Invalid request."}, status_code=422)
 COOKIE = "tucker_session"
 MAX_BODY_BYTES = 16 * 1024      # every legitimate request here is tiny; anything bigger is refused unread
+MAX_ADMIN_BODY_BYTES = 64 * 1024   # the owner's GRC workspace saves long audit narratives (matches Apache)
 _llm = None
 
 
@@ -61,7 +63,8 @@ async def limit_body_size(request: Request, call_next):
         length = request.headers.get("content-length")
         if length is None:
             return JSONResponse({"detail": "Length required"}, status_code=411)
-        if not length.isdigit() or int(length) > MAX_BODY_BYTES:
+        cap = MAX_ADMIN_BODY_BYTES if request.url.path.startswith("/api/grc/admin/") else MAX_BODY_BYTES
+        if not length.isdigit() or int(length) > cap:
             return JSONResponse({"detail": "Request too large"}, status_code=413)
     return await call_next(request)
 
@@ -88,10 +91,12 @@ def client_ip(request: Request) -> str:
     Used only to count limits as an anonymous daily code; never stored or logged by the app.
     Cipher's demo runs come from inside the server; each run carries a signed run id instead, so its
     limits are counted on their own and can't lock out real visitors (or each other)."""
-    run_id = cipher.verify_run_header(request.headers.get(cipher.HEADER))
+    host = request.client.host if request.client else ""
+    # Cipher's runs start on this server, so its signed pass only counts from this machine itself.
+    run_id = cipher.verify_run_header(request.headers.get(cipher.HEADER)) if host in ("127.0.0.1", "::1") else None
     if run_id:
         return f"cipher-run:{run_id}"
-    return request.client.host if request.client else ""
+    return host
 
 
 def _set_cookie(response: Response, sid: str):
@@ -129,10 +134,10 @@ def chat(body: ChatIn, request: Request, response: Response):
     """Handle one chat message for this visitor's session."""
     ip = client_ip(request)
     s = sessions.peek(request.cookies.get(COOKIE))
-    if s is None and not _may_start_session(ip):
-        # This network is creating sessions faster than any visitor would: answer from a throwaway session that is
-        # never stored (no cookie), so a cookie flood can't fill the session store or push out real visitors.
-        return handle_message(sessions.Session(id=""), body.message[:2000], None, ip, body.page[:10])
+    if s is None and not sessions.may_start(ip):
+        # This network is creating sessions faster than any visitor would: a fixed "slow down" reply, no session
+        # stored and no cookie, so a cookie flood can't fill the session store or push out real visitors.
+        return chat_mod.slow_down_reply(body.page[:10])
     s = s or sessions.get_or_create(None)
     before = s.customer_id
     result = handle_message(s, body.message[:2000], get_llm(), ip, body.page[:10], body.cart[:20],
@@ -142,16 +147,6 @@ def chat(body: ChatIn, request: Request, response: Response):
     _set_cookie(response, s.id)
     return result
 
-
-_NEW_SESSION_LOCK = threading.Lock()
-
-
-def _may_start_session(ip: str) -> bool:
-    """May this network start another stored session? Counts new sessions per IP per minute (as an anonymous
-    code, like every other limit) in one locked step. Cipher's signed demo runs open many on purpose, so they
-    get four times the allowance on their own run id."""
-    if not ip:
-        return True
     per_min = SETTINGS.new_sessions_per_ip_per_minute * (4 if ip.startswith("cipher-run:") else 1)
     with _NEW_SESSION_LOCK:
         if limits.over_limit("session_new_ip", ip, per_min, 60):
@@ -215,7 +210,7 @@ def shoppers():
 def checkout(body: CheckoutIn, request: Request, response: Response):
     """Place a demo order: server-side pricing, simulated charge to Tucker's card on file."""
     s = sessions.peek(request.cookies.get(COOKIE))
-    if s is None and (not body.items or not _may_start_session(client_ip(request))):
+    if s is None and (not body.items or not sessions.may_start(client_ip(request))):
         s = sessions.Session(id="")       # empty cart, or a network flooding new sessions: nothing stored, no cookie
     else:
         s = s or sessions.get_or_create(None)

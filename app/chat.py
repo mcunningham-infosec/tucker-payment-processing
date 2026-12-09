@@ -477,6 +477,14 @@ def _known_visitor(session: Session, page: str) -> str:
             "details (cards, transactions, profile); for those, point them to the chat on the home page.")
 
 
+def slow_down_reply(page: str = "home") -> dict:
+    """The fixed reply for a network that is opening new sessions too fast: no AI call, nothing stored."""
+    fixed = ATHENA_REPLIES if page in ("athena", "grc") else TUCKER_REPLIES
+    events = []
+    _ev(events, "rate", "denied", "Rate limit", "too many new sessions from your network in a minute")
+    return _result(Session(id=""), fixed["rate"], events)
+
+
 def _result(session: Session, reply: str, events: list, napping: bool = False, ai_generated: bool = False) -> dict:
     """Package the reply for the web page. ai_generated is a machine-readable mark (EU AI Act Article 50(2)):
     true when the model wrote the reply, false for the app's own fixed messages (nap, blocked, error)."""
