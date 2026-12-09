@@ -47,6 +47,7 @@ class Settings:
     # Per-IP limits (cookie-proof). Generous on purpose: normal visitors never get near them.
     chat_per_ip_per_minute: int = int(_env("CHAT_PER_IP_PER_MINUTE", "15"))
     chat_per_ip_per_day: int = int(_env("CHAT_PER_IP_PER_DAY", "300"))
+    new_sessions_per_ip_per_minute: int = int(_env("NEW_SESSIONS_PER_IP_PER_MINUTE", "30"))  # cookie floods
     purchases_per_day: int = int(_env("PURCHASES_PER_DAY", "25"))      # per IP and per cookie
     verify_fails_per_ip_per_hour: int = int(_env("VERIFY_FAILS_PER_IP_PER_HOUR", "10"))  # stops ZIP guessing across cookies
     max_cart_items: int = int(_env("MAX_CART_ITEMS", "25"))             # total items in one cart

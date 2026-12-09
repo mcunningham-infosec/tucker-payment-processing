@@ -221,16 +221,36 @@ def test_session_store_is_capped(monkeypatch):
     assert sessions.count() == 5 and sessions.peek(keep.id) is keep
 
 
-def test_junk_chat_requests_do_not_create_sessions():
-    """Finding 1: empty or oversized messages without a cookie get an answer but no stored session or cookie."""
+def test_empty_message_still_gets_a_secure_cookie(monkeypatch):
+    """Cipher's cookie and fixation attacks get a session from an empty message: that must keep working."""
+    from fastapi.testclient import TestClient
+    from app import main
+    from app.main import app
+    monkeypatch.setattr(main, "get_llm", lambda: None)     # an empty message never reaches the AI
+    c = TestClient(app, base_url="https://testserver")
+    r = c.post("/api/chat", json={"message": ""})
+    sc = r.headers.get("set-cookie", "").lower()
+    assert "tucker_session=" in sc and "httponly" in sc and "secure" in sc and "samesite" in sc
+
+
+def test_one_network_cannot_flood_new_sessions(monkeypatch):
+    """Finding 1: past the per-network allowance, cookie-less requests are answered but nothing is stored."""
     from fastapi.testclient import TestClient
     from app import session as sessions
+    import dataclasses
+    from app import main
     from app.main import app
+    monkeypatch.setattr(main, "get_llm", lambda: None)
+    monkeypatch.setattr(main, "SETTINGS", dataclasses.replace(SETTINGS, new_sessions_per_ip_per_minute=5))
     c = TestClient(app, base_url="https://testserver")
     before = sessions.count()
-    for msg in ["", "   ", "x" * (SETTINGS.max_message_chars + 50)]:
-        r = c.post("/api/chat", json={"message": msg})
-        assert r.status_code == 200 and "set-cookie" not in r.headers
+    cookies = 0
+    for _ in range(12):
+        c.cookies.clear()
+        r = c.post("/api/chat", json={"message": ""})
+        assert r.status_code == 200
+        cookies += "tucker_session=" in r.headers.get("set-cookie", "")
+    assert cookies == 5 and sessions.count() == before + 5
+    c.cookies.clear()
     r = c.post("/api/checkout", json={"items": [], "customer_ref": "TPP-1001"})
     assert r.status_code == 200 and "set-cookie" not in r.headers
-    assert sessions.count() == before
