@@ -189,7 +189,7 @@ def test_site_api_calls_are_not_api_probing():
     or every visit to a page that uses them would count as an attack that got through."""
     sig = next(s for s in L.WEB if s.id == "WEB-016")
     for path in ("/api/grc/home", "/api/grc/audit/iso42001", "/api/grc/audit/csf", "/api/soc/feed", "/api/cipher/status",
-                 "/api/chat", "/api/health"):
+                 "/api/chat", "/api/health", "/api/grc/admin/home", "/api/grc/admin/audit/csf/item/GV.OC-01"):
         assert not sig.rx.search(path), path
     for path in ("/api/users", "/api/grc/admin2", "/api/grc/home/../../etc", "/api/grc/secret", "/api/v1/keys"):
         assert sig.rx.search(path), path

@@ -10,6 +10,7 @@ import pytest
 
 os.environ.setdefault("DATABASE_URL", "postgresql://tucker_app@/tucker?host=/var/lib/postgresql&port=5433")
 os.environ.setdefault("SOC_DATABASE_URL", "postgresql://tucker_soc@/tucker?host=/var/lib/postgresql&port=5433")
+os.environ.setdefault("SOC_SITE_ORIGINS", "https://testserver")   # the admin pages' Origin check: the test client's address
 os.environ.setdefault("STORE_DATABASE_URL", "postgresql://tucker_store@/tucker?host=/var/lib/postgresql&port=5433")
 ADMIN_URL = os.environ.get("ADMIN_DATABASE_URL", "postgresql://postgres@/tucker?host=/var/lib/postgresql&port=5433")
 
