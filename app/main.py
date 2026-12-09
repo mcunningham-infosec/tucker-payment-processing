@@ -78,6 +78,7 @@ class ChatIn(BaseModel):
     message: str
     page: str = "home"
     cart: list = []
+    context: dict = {}
 
 
 def client_ip(request: Request) -> str:
@@ -105,6 +106,12 @@ from .soc import match as soc_match   # noqa: E402  (Red vs Blue: a real Cipher 
 app.include_router(soc_match.router)
 from .soc import admin as soc_admin   # noqa: E402  (owner-only, behind Cloudflare Access + token check)
 app.include_router(soc_admin.router)
+from .grc import api as grc_api       # noqa: E402  (AI GRC Platform: published audits, read-only)
+app.include_router(grc_api.router)
+from .grc import admin as grc_admin   # noqa: E402  (owner-only assessor workspace, behind Cloudflare Access + token check)
+app.include_router(grc_admin.router)
+from .grc import athena as grc_athena  # noqa: E402  (Athena's assessor mode: drafts only, the owner decides)
+app.include_router(grc_athena.router)
 
 
 @app.get("/api/health")
@@ -120,7 +127,8 @@ def chat(body: ChatIn, request: Request, response: Response):
     """Handle one chat message for this visitor's session."""
     s = sessions.get_or_create(request.cookies.get(COOKIE))
     was_verified = s.customer_id is not None
-    result = handle_message(s, body.message[:2000], get_llm(), client_ip(request), body.page[:10], body.cart[:20])
+    result = handle_message(s, body.message[:2000], get_llm(), client_ip(request), body.page[:10], body.cart[:20],
+                            body.context if body.page == "grc" else None)
     if not was_verified and s.customer_id is not None:
         sessions.rotate(s)        # new session id the moment the visitor verifies (stops session fixation)
     _set_cookie(response, s.id)

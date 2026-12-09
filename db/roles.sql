@@ -40,3 +40,6 @@ GRANT USAGE ON SEQUENCE ops.chat_events_id_seq TO tucker_store;
 
 -- The SOC for AI's response actions (Albert proposes, the owner approves): its own file so deploys can apply it too.
 \ir soc_actions.sql
+
+-- The GRC Platform's audits (working and published copies, audit trail): its own file so deploys can apply it too.
+\ir grc.sql

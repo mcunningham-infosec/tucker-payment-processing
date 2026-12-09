@@ -23,7 +23,7 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 POLICIES = ROOT / "policies"
 SITE = ROOT / "site"
-VERSION = "20261127e"          # same asset version as the other pages (see apache-hardening.conf)
+VERSION = "20261208d"          # same asset version as the other pages (see apache-hardening.conf)
 COPYRIGHT = "\u00a9 2026 Michael Cunningham, Root Cause Associates. All rights reserved."   # on every page of every PDF, and in its metadata
 GITHUB = "https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/policies/"
 
@@ -155,6 +155,7 @@ def _page_frame(title: str, description: str, body: str, path: str = "") -> str:
       <a href="treats.html">Tucker's Treats</a>
       <a href="cipher.html">Cipher's Lair</a>
       <a href="soc.html">SOC for AI</a>
+      <a href="grc.html">AI GRC Platform</a>
       <a href="about.html">About Us</a>
       <a href="policies.html" aria-current="page">AI Policies</a>
       <a href="standards.html">Standards</a>

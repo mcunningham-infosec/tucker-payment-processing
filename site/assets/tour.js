@@ -18,13 +18,13 @@
 
   // Which page we're on: "home", "treats" or "cipher" (from the file name; "/" is the home page).
   var file = (location.pathname.split("/").pop() || "index.html").toLowerCase();
-  var PAGE = { "index.html": "home", "treats.html": "treats", "cipher.html": "cipher", "soc.html": "soc", "about.html": "about" }[file] || "";
+  var PAGE = { "index.html": "home", "treats.html": "treats", "cipher.html": "cipher", "soc.html": "soc", "grc.html": "grc", "about.html": "about" }[file] || "";
 
   // The tour. page = where the step happens; spot = what to highlight (a CSS selector, or none);
   // go = for the last step on a page, where Next takes the visitor.
   var STEPS = [
     { page: "home", spot: null,
-      say: "Woof! I'm Tucker. Let me show you around: my chat, my treat store, Cipher's Lair and the SOC. It takes about two minutes, and you can close me any time." },
+      say: "Woof! I'm Tucker. Let me show you around: my chat, my treat store, Cipher's Lair, the SOC and the AI GRC Platform. It takes about three minutes, and you can close me any time." },
     { page: "home", spot: "#real-tech",
       say: "First, the important part: this is a real, live technology demonstration. The company and its customers are pretend, but nothing about the technology is fake: real AI, a real hardened server, real security controls and real attacks." },
     { page: "home", spot: ".chat-card",
@@ -62,8 +62,19 @@
       say: "And this is me at work. I triage the serious incidents from what the SOC found in the logs, never the raw lines attackers wrote, so nobody can prompt-inject me. Anything I propose, like a block, needs a human's approval." },
     { page: "soc", spot: "#incidents", who: "albert",
       say: "Incidents group one attacker's events. Open a drill-down to see the kill chain step by step: what they tried, in what order, and what stopped them." },
-    { page: "soc", spot: null, who: "albert", go: "about.html", label: "Show me how it's built",
-      say: "That's my SOC. Watch it as long as you like. Tucker will walk you through how this whole site is built." },
+    { page: "soc", spot: null, who: "albert", go: "grc.html", label: "Show me the audits",
+      say: "That's my SOC. Watch it as long as you like. Next, Athena will show you how this site gets audited." },
+
+    { page: "grc", spot: ".grc-hero", who: "athena",
+      say: "Hello, I'm Athena, the AI GRC Analyst. This is the AI GRC Platform: six real audits of this site, each run from the plan through fieldwork, findings and the report to remediation." },
+    { page: "grc", spot: ".grc-audits", who: "athena",
+      say: "Each card is one audit: NIST CSF 2.0, NIST AI RMF, ISO/IEC 42001, ISO/IEC 27001, PCI DSS and the EU AI Act. Open any of them to walk through it stage by stage, down to every control and the evidence behind its rating." },
+    { page: "grc", spot: "aside.athena", who: "athena",
+      say: "Ask me about any audit right here. I answer from the published record and name the control I'm citing, and code checks that the control is really in that audit." },
+    { page: "grc", spot: ".grc-glossary", who: "athena",
+      say: "New to audit-speak? Open this for the terms in plain English: findings, nonconformities, POA&Ms and the rest." },
+    { page: "grc", spot: null, who: "athena", go: "about.html", label: "Show me how it's built",
+      say: "Behind the scenes I draft ratings and findings for the assessor, but nothing counts until a human approves it, and every published audit shows where we disagreed. Tucker will take it from here." },
 
     { page: "about", spot: "#about-intro",
       say: "Welcome back, it's Tucker! This is the About Us page: how everything you just saw actually works." },
@@ -73,6 +84,8 @@
       say: "And here's Albert, our AI SOC Analyst, in Cipher's Lair and on the SOC for AI. Code-run rules wake him, he only sees evidence the SOC has made safe, he can only propose actions, and Python checks every number he states. Same pattern every time: code on both sides, the AI in the middle, never in charge." },
     { page: "about", spot: "#about-socai",
       say: "And the SOC for AI, step by step: every log collected, matched against a library of named attacks, grouped into incidents, triaged by Albert and decided by a human." },
+    { page: "about", spot: "#about-grc",
+      say: "And the AI GRC Platform: Athena drafts, the assessor decides, and every published audit shows where they disagreed." },
     { page: "about", spot: "#about-bounds",
       say: "Each AI here is bounded: what it can do, and what it can never do. Code enforces the limits, not the AI." },
     { page: "about", spot: "#about-policies",
@@ -95,7 +108,8 @@
   var GUIDES = {
     tucker: { pic: "assets/tucker_avatar_256.png", name: "Tucker" },
     cipher: { pic: "assets/cipher_avatar_256.png", name: "Cipher, a black cat" },
-    albert: { pic: "assets/squirrel_avatar_256.png", name: "Albert, a squirrel wearing a headset" }
+    albert: { pic: "assets/squirrel_avatar_256.png", name: "Albert, a squirrel wearing a headset" },
+    athena: { pic: "assets/athena_avatar_256.png", name: "Athena, an owl wearing glasses" }
   };
 
   var OFFERED = "tucker-tour-offered";
@@ -187,7 +201,7 @@
   }
 
   // Show step i (on this page): highlight its target, scroll it into view above the bubble, update the text.
-  function show(i) {
+  function show(i, tries) {
     var s = STEPS[i];
     if (!s) { return end(); }
     if (s.page !== PAGE) { location.href = pageFile(s.page) + "?tour=" + i; return; }
@@ -196,6 +210,10 @@
     note = null;
     unspot();
     var target = s.spot ? document.querySelector(s.spot) : null;
+    if (s.spot && !target && (tries || 0) < 20) {         // some pages draw their content after a fetch: wait for it
+      setTimeout(function () { show(i, (tries || 0) + 1); }, 150);
+      return;
+    }
     if (target) {
       target.classList.add("tour-spot");
       spotted = target;

@@ -34,6 +34,7 @@ id -nG tucker_app | grep -qw tucker_soc || usermod -aG tucker_soc tucker_app
 
 # Database changes that ship after first setup, all idempotent (safe on every deploy).
 sudo -u postgres psql -q -v ON_ERROR_STOP=1 -d tucker -f db/soc_actions.sql
+sudo -u postgres psql -q -v ON_ERROR_STOP=1 -d tucker -f db/grc.sql            # the AI GRC Platform's audits
 
 cp deploy/logrotate-apache2 /etc/logrotate.d/apache2                # web logs kept at most two days
 
@@ -62,7 +63,7 @@ fi
 # Restart the app only when its code changed. Cipher's attack runs live in the app's memory, so a restart
 # in the middle of one cuts it off: if a run is in progress, wait for it to finish first (a run is capped
 # at 5 minutes; we wait up to 7).
-APP_REV=$(git rev-parse HEAD:app HEAD:policies HEAD:requirements.txt | sha1sum | cut -c1-40)
+APP_REV=$(git rev-parse HEAD:app HEAD:policies HEAD:grc HEAD:requirements.txt | sha1sum | cut -c1-40)
 STAMP=/var/lib/tucker-deploy/app.rev
 mkdir -p "$(dirname "$STAMP")"
 if [ "$APP_REV" != "$(cat "$STAMP" 2>/dev/null || true)" ]; then

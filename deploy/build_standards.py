@@ -178,6 +178,12 @@ WEB_ONLY = {
 }
 
 
+# Standards that have a live audit in the AI GRC Platform. The write-up and its PDFs stay as issued; the button only
+# takes the reader to the same audit, walked through stage by stage.
+GRC_AUDIT = {"nist-csf": "csf", "nist-ai-rmf": "airmf", "iso-42001": "iso42001", "iso-27001": "iso27001",
+             "pci-dss": "pci", "eu-ai-act": "euaia"}
+
+
 def standard_page(name: str, doc: dict) -> str:
     """One write-up as a site page."""
     e = html.escape
@@ -186,7 +192,9 @@ def standard_page(name: str, doc: dict) -> str:
     parts = ['    <section class="card policy standard">\n      <p class="crumb"><a href="standards.html">&larr; Standards</a></p>',
              f"      <h1>{e(doc['title'])}</h1>",
              f'      <p class="muted-line">{e(doc["subtitle"])}</p>',
-             f'      <p class="std-summary">{chips} <a class="scan-all" href="{pdf_href(name)}">Download PDF</a></p>']
+             f'      <p class="std-summary">{chips} <a class="scan-all" href="{pdf_href(name)}">Download PDF</a>'
+             + (f' <a class="grc-watch" href="grc.html?a={GRC_AUDIT[name]}">Watch this audit in the AI GRC Platform &#9654;</a>'
+                if name in GRC_AUDIT else "") + '</p>']
     for sec in doc["sections"]:
         parts.append(f"      <h2>{e(sec['heading'])}</h2>")
         parts += [f"      <p>{inline(t)}</p>" for t in sec["paras"]]

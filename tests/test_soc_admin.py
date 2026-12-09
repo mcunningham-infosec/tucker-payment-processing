@@ -5,6 +5,7 @@ Google-login admin page (Cloudflare Access token checked by the app), and the co
 Tucker Payment Processing by Michael Cunningham. (c) 2026. Built with AI-assisted development.
 """
 import json
+from datetime import datetime, timedelta, timezone
 import time
 
 import jwt
@@ -171,10 +172,12 @@ def test_console_logins_are_logged(monkeypatch):
 def test_cloudflare_access_sign_ins(tmp_path, monkeypatch):
     monkeypatch.setattr(collect, "DELAY", 0)
     c = collect.Collector(tmp_path, time.time())
+    t0 = datetime.fromtimestamp(time.time() - 3600, timezone.utc)
+    stamp = lambda m: (t0 + timedelta(minutes=m)).strftime("%Y-%m-%dT%H:%M:%SZ")
     c.access_logins([
-        {"created_at": "2026-12-05T15:00:00Z", "user_email": OWNER, "allowed": True, "app_domain": "tuckerpaymentprocessing.com/soc-admin.html",
+        {"created_at": stamp(0), "user_email": OWNER, "allowed": True, "app_domain": "tuckerpaymentprocessing.com/soc-admin.html",
          "ip_address": "73.12.44.5", "country": "us", "connection": "google", "action": "login"},
-        {"created_at": "2026-12-05T15:01:00Z", "user_email": "mallory@evil.example", "allowed": False, "app_domain": "staging.tuckerpaymentprocessing.com",
+        {"created_at": stamp(1), "user_email": "mallory@evil.example", "allowed": False, "app_domain": "staging.tuckerpaymentprocessing.com",
          "ip_address": "45.148.10.7", "country": "nl", "connection": "onetimepin", "action": "login"}])
     c.now = time.time() + 1
     feed = c.run(sources=False)

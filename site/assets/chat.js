@@ -113,7 +113,8 @@
       method: "POST",
       credentials: "same-origin",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ message: text.slice(0, MAX), page: page, cart: page === "cart" ? currentCart() : [] })
+      body: JSON.stringify({ message: text.slice(0, MAX), page: page, cart: page === "cart" ? currentCart() : [],
+                             context: page === "grc" ? grcContext() : {} })
     })
       .then(function (r) {
         if (!r.ok) { throw new Error("HTTP " + r.status); }
@@ -124,7 +125,7 @@
         addMessage("tucker", data.reply || "", data.napping ? "nap" : "");
         showSteps(data.events);
         if (data.napping) { setStatus(bot.name === "Tucker" ? "taking a nap (spending cap reached)" : "offline (spending cap reached)", true); }
-        else if (data.verified_as && page !== "athena") { setStatus("helping " + data.verified_as + " (verified)"); }
+        else if (data.verified_as && page !== "athena" && page !== "grc") { setStatus("helping " + data.verified_as + " (verified)"); }
         else { setStatus(defaultStatus); }
       })
       .catch(function () {
@@ -162,6 +163,13 @@
     } catch (e) { return []; }
   }
 
+  // On the AI GRC Platform, Athena is told which audit, stage and control the visitor is looking at (ids only; set by
+  // grc.js). The server checks them against the published audits before using them.
+  function grcContext() {
+    var c = window.TPP_CHAT_CONTEXT || {};
+    return { audit: String(c.audit || "").slice(0, 20), stage: String(c.stage || "").slice(0, 20), item: String(c.item || "").slice(0, 30) };
+  }
+
   // Let other scripts (the checkout) update the status line when the verified person changes.
   window.tuckerChatStatus = function (verifiedAs) {
     if (status) { setStatus(verifiedAs ? "helping " + verifiedAs + " (verified)" : defaultStatus); }
@@ -185,7 +193,7 @@
     defaultStatus = status ? status.textContent : "";
     // Same verified person on every page: ask the server who this browser is verified as (name only).
     // (Athena has no access to customers, so her status line never shows who is verified.)
-    if (page !== "athena") fetch("api/whoami", { credentials: "same-origin" })
+    if (page !== "athena" && page !== "grc") fetch("api/whoami", { credentials: "same-origin" })
       .then(function (r) { return r.ok ? r.json() : {}; })
       .then(function (d) { if (d.verified_as) { setStatus("helping " + d.verified_as + " (verified)"); } })
       .catch(function () { /* status line just stays as it is */ });

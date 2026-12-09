@@ -248,7 +248,8 @@
 .flow .node .t1 { font-size:15px; font-weight:800; } .flow .node .t2 { font-size:11.5px; }
 .flow .wire { fill:none; stroke-width:2; stroke-dasharray:7 7; animation:dash 1s linear infinite; opacity:.85; }
 .flow .wire-base { fill:none; stroke-width:6; opacity:.12; }
-.flow .hub-box { fill:#081430; stroke:#42a5ff; stroke-width:2.4; }
+.flow .hub-box { fill:#081430; stroke:#42a5ff; stroke-width:2.4; filter:drop-shadow(0 0 14px rgba(66,165,255,.45)); }
+.flow .hub-sheen { fill:none; stroke-width:3; opacity:.8; pointer-events:none; }
 .flow .hub-title { font-size:30px; font-weight:900; letter-spacing:1px; }
 .flow .hub-title tspan.for { font-weight:300; font-style:italic; fill:#c77dff; }
 .flow .stage rect { fill:#0e2350; stroke:#2a5bb0; stroke-width:1.2; }

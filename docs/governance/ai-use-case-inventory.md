@@ -2,7 +2,7 @@
 Tucker Payment Processing (fictional) - Register TPP-AI-04 · Under the AI Governance Policy (TPP-AI-00) · Owner: Michael Cunningham · Last full review 2026 · Next review: quarterly
 
 ## About this register
-This is the company's record of every AI system it develops, operates or uses, required by ISO/IEC 42001 (clause 4 and controls A.4 and A.6) and by the NIST AI RMF (GOVERN 1.6, MAP 1 to 5). Nothing AI goes live without an entry, and entries are created through the AI Intake and Risk Tiering Procedure (TPP-AI-05). The register currently holds four AI use cases, three built by the company and one used to build them.
+This is the company's record of every AI system it develops, operates or uses, required by ISO/IEC 42001 (clause 4 and controls A.4 and A.6) and by the NIST AI RMF (GOVERN 1.6, MAP 1 to 5). Nothing AI goes live without an entry, and entries are created through the AI Intake and Risk Tiering Procedure (TPP-AI-05). The register currently holds five AI use cases, four built by the company and one used to build them. AI-004 and AI-005 are the same AI, Athena, put to two different uses, so each use has its own entry, tier and assessment.
 
 ## How the inventory was built
 Discovery did not rely on asking people what AI they use, because people forget the AI built into tools they already have. It covered: the application code and configuration for any call to an AI model or AI software library; the cloud and billing accounts for AI services being paid for; the API keys held on the servers; the software and services the company subscribes to, checked for AI features that are switched on; and the developer tools used to build the site. Each finding was recorded below with its owner, data and risk tier. A larger company would add department interviews, single sign-on and web proxy logs to find unapproved AI (shadow AI), and expense reports to find AI paid for on a card.
@@ -50,9 +50,9 @@ Status: production. Last review: 2026. Next review: quarterly.
 Purpose: answers visitors' questions about the company's policies, its AI governance program, how it maps to standards and laws, and what its formal assessments found, citing the document each answer comes from. It can also explain governance, risk and compliance practice in general terms. It does not write documents for visitors.
 AI System Owner: Michael Cunningham.
 Build or buy: built by the company on Google Gemini (the same model as AI-001, pinned in configuration, gemini-3.5-flash-lite at the last review), through the same paid API and spending controls. Added through the AI Intake and Risk Tiering Procedure (TPP-AI-05) in 2026.
-Where it runs: the company's server on Google Cloud; the model is called through Google's API. It appears on the AI Policies, AI governance and Standards pages.
-Users and affected people: anonymous public visitors reading the governance and standards pages.
-Data in: visitor messages; sections of the company's published documents (customer policies, AI governance documents, standards write-ups and formal assessment findings), retrieved by two read-only tools. Classification: Public. No customer data: it has no account, card, order or transaction tools, and cannot reach the customer database.
+Where it runs: the company's server on Google Cloud; the model is called through Google's API. It appears on the AI Policies, AI governance and Standards pages and on every page of the AI GRC Platform's public view.
+Users and affected people: anonymous public visitors reading the governance, standards and AI GRC Platform pages.
+Data in: visitor messages; sections of the company's published documents (customer policies, AI governance documents, standards write-ups and formal assessment findings), retrieved by two read-only tools; on the AI GRC Platform, the published copy of the audit being viewed, through two more read-only tools that cannot see the assessor's working copy. Classification: Public. No customer data: it has no account, card, order or transaction tools, and cannot reach the customer database.
 Output used for: answers shown to the visitor. It changes nothing.
 Decision about a person: no.
 Human oversight: human on the loop, as for AI-001.
@@ -60,9 +60,27 @@ Company risk tier: Medium. It faces the public and could misstate the company's 
 EU AI Act category: limited risk (transparency): it identifies itself as AI.
 ISO/IEC 42001 role: AI provider.
 Assessments: AI risk assessment (TPP-AI-06, section AI-004); tiering record (TPP-AI-05); AI system impact assessment (ISO/IEC 42005 write-up); OWASP Top 10 for LLM Applications mapping.
-Key controls: document-only tools (no customer data or actions) over a library loaded from the company's own files, never the internet or visitor input; answers grounded in retrieved sections with the source named, and only sources her search returned may be cited; code checks every cited document against the library and removes unknown ones; code adds a correction to any claim that the company is compliant or certified; complete findings summaries with exact counts; instructed never to draft documents, give legal advice or critique the documents; the same input cleanup, prompt-injection detection (single and split message), output filter, message and rate limits, fair share and spend caps as AI-001; at most four model rounds, the last with no tools; least privilege per page in both directions; fixed, non-AI refusals marked as such; automated tests on every change.
+Key controls: document-only tools (no customer data or actions) over a library loaded from the company's own files, never the internet or visitor input; answers grounded in retrieved sections with the source named, and only sources her search returned may be cited; code checks every cited document against the library and removes unknown ones, and on the AI GRC Platform checks every cited control against the named audit's published record; code adds a correction to any claim that the company is compliant or certified; complete findings summaries with exact counts; instructed never to draft documents, give legal advice or critique the documents; the same input cleanup, prompt-injection detection (single and split message), output filter, message and rate limits, fair share and spend caps as AI-001; at most four model rounds, the last with no tools; least privilege per page in both directions; fixed, non-AI refusals marked as such; automated tests on every change.
 Monitoring: guardrail events recorded without chat text; nightly security and activity report; real-time alerts.
 Status: production. Last review: 2026. Next review: quarterly, or on any change of model, tools or document set.
+
+## AI-005 AI audit assistant (Athena in the AI GRC Platform's assessor mode)
+Purpose: drafts audit work for the assessor in the AI GRC Platform: a proposed rating for each control or requirement from the evidence on file, the reasoning behind it, draft findings and the follow-up questions to ask. It also runs blind calibration, rating controls without seeing the assessor's ratings so the two can be compared.
+AI System Owner: Michael Cunningham.
+Build or buy: built by the company on the same Google Gemini model and paid API as AI-004, through the same spending controls. Added through the AI Intake and Risk Tiering Procedure (TPP-AI-05) in 2026 as a new intended use of an existing AI system.
+Where it runs: the company's server on Google Cloud, behind the AI GRC Platform's admin pages, which only the owner can reach (Cloudflare Access sign-in, checked again by the application).
+Users and affected people: the assessor. Indirectly, anyone who reads a published audit, since the assessor's final ratings may start from her drafts.
+Data in: the audit's working copy: the framework's control text, evidence descriptions, interview and observation notes and test results for the controls in the batch. Classification: Internal. No customer data, no card data and no raw attack payloads (attack runs reach her as labels and counts).
+Output used for: drafts that the assessor accepts, edits or rejects. A draft is stored as pending and counts for nothing until the assessor decides; the report, the roadmap and every published figure are built only from approved content.
+Decision about a person: no. It supports a decision a person makes about a control, not about a person.
+Human oversight: human in the loop. Every draft needs the assessor's decision, a changed rating needs a written basis, and the audit cannot be published while any draft is open.
+Company risk tier: Medium (internal data; supports a human decision; writes drafts only, never final results).
+EU AI Act category: minimal risk: an internal tool used by the provider itself, with no decision about people.
+ISO/IEC 42001 role: AI provider and AI user.
+Assessments: AI risk assessment (TPP-AI-06, section AI-005); tiering record (TPP-AI-05); AI system impact assessment (ISO/IEC 42005 write-up).
+Key controls: owner-only access; drafts stored as pending and kept apart from the assessor's own ratings; output must be strict JSON on the framework's own rating scale, and code rejects anything else; evidence that reads like an instruction to the assessor is withheld from her and flagged; attack evidence reduced to labels and counts; her instructions (the audit method for each framework) loaded from the company's own files; work sent in small batches with a cost estimate first and the same daily and monthly spend caps as AI-001; record locks so a draft never overwrites an edit the assessor made meanwhile; every draft and decision written to an append-only audit trail; blind calibration that hides the assessor's ratings and reasons; a public AI-use disclosure showing where she and the assessor disagreed.
+Monitoring: the audit trail; agreement rate from calibration runs; spend in the nightly report.
+Status: production (demonstration). Last review: 2026. Next review: every six months, or on any change of model, frameworks or method.
 
 ## AI-003 AI-assisted software development
 Purpose: helps write, test and document the company's website and tools.

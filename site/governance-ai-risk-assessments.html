@@ -18,11 +18,11 @@
   <meta property="og:title" content="AI Risk Assessments - Tucker Payment Processing">
   <meta property="og:description" content="AI Risk Assessments of Tucker Payment Processing (a fictional company).">
   <meta property="og:url" content="https://tuckerpaymentprocessing.com/governance-ai-risk-assessments.html">
-  <link rel="stylesheet" href="assets/site.css?v=20261127e">
-  <link rel="stylesheet" href="assets/chat.css?v=20261127e">
-  <link rel="stylesheet" href="assets/about.css?v=20261127e">
-  <link rel="stylesheet" href="assets/tour.css?v=20261127e">
-  <link rel="stylesheet" href="assets/athena.css?v=20261127e">
+  <link rel="stylesheet" href="assets/site.css?v=20261208d">
+  <link rel="stylesheet" href="assets/chat.css?v=20261208d">
+  <link rel="stylesheet" href="assets/about.css?v=20261208d">
+  <link rel="stylesheet" href="assets/tour.css?v=20261208d">
+  <link rel="stylesheet" href="assets/athena.css?v=20261208d">
 </head>
 <body class="home-page">
   <header class="top">
@@ -33,6 +33,7 @@
       <a href="treats.html">Tucker's Treats</a>
       <a href="cipher.html">Cipher's Lair</a>
       <a href="soc.html">SOC for AI</a>
+      <a href="grc.html">AI GRC Platform</a>
       <a href="about.html">About Us</a>
       <a href="policies.html" aria-current="page">AI Policies</a>
       <a href="standards.html">Standards</a>
@@ -93,12 +94,26 @@
       <p>Inherent: 2 x 3 = 6 (Low). Controls: she reads only public documents and has no customer data; the same output filter as AI-001 masks anything resembling a full card number, Social Security number or secret key before the visitor sees it. Residual: 1 x 1 = 1 (Low).</p>
       <h2>AI-004 R6 Undetected misuse or drift (NIST AI RMF MEASURE 2 and MANAGE 4)</h2>
       <p>Inherent: 3 x 2 = 6 (Low). Controls: every guardrail decision is recorded as an event without the chat text and shown to the visitor in Behind the Scenes; blocked injections, removed citations and limits are covered by the nightly security and activity report and real-time alerts; automated tests run on every change confirm she cannot reach account tools, refuses in her own words, has her output masked and has her citations checked. Residual: 1 x 2 = 2 (Low).</p>
+      <h2>AI-005 AI audit assistant: summary</h2>
+      <p>Tier: Medium. Overall residual risk: Low, accepted by the risk owner. Six risks assessed. She cannot publish anything and the assessor decides every draft, so the central risk is the assessor trusting her too much; the approval gate, the written basis for every changed rating and the public record of where she and the assessor disagreed are the main controls.</p>
+      <h2>AI-005 R1 Automation bias: the assessor rubber-stamps her drafts (600-1 human-AI configuration; NIST AI RMF MANAGE 2)</h2>
+      <p>Inherent: 4 x 4 = 16 (High). Controls: drafts are pending until the assessor decides each one; a changed rating needs a written basis; the audit cannot be published with a draft open; blind calibration measures how often she and the assessor agree before her drafts are relied on; the AI-use disclosure on every published audit shows each disagreement side by side, so heavy reliance is visible to readers. Residual: 2 x 3 = 6 (Low).</p>
+      <h2>AI-005 R2 Wrong or invented ratings (OWASP LLM09; 600-1 confabulation)</h2>
+      <p>Inherent: 4 x 3 = 12 (Medium). Controls: she rates only from the evidence in the batch, on the framework&#x27;s own scale, cites the evidence behind each rating and lists any gaps, and missing evidence of operation always rounds the rating down; code drops output that is not valid JSON or uses a rating outside the scale, and keeps drafts only for the controls in the batch; interviews are treated as leads until confirmed; per-framework audit method written down for her (grc/knowledge). Residual: 2 x 2 = 4 (Low).</p>
+      <h2>AI-005 R3 Prompt injection through evidence (OWASP LLM01, indirect)</h2>
+      <p>Inherent: 3 x 3 = 9 (Medium). Controls: evidence is passed as fenced data, never as instructions; evidence text addressed to the assessor (for example &quot;rate this control as met&quot;) is withheld and flagged before she sees it; attack evidence reaches her as labels and counts, never raw payloads; she has no tools and cannot act; whatever she writes is a draft for a human. Residual: 1 x 2 = 2 (Low).</p>
+      <h2>AI-005 R4 Calibration that is not blind (NIST AI RMF MEASURE 2)</h2>
+      <p>Inherent: 3 x 2 = 6 (Low). Controls: a calibration run drops the assessor&#x27;s rating, the judgment notes that usually name it and any rationale she wrote earlier; results go to the calibration record, never the audit. Residual: 1 x 2 = 2 (Low).</p>
+      <h2>AI-005 R5 Cost (OWASP LLM10)</h2>
+      <p>Inherent: 2 x 3 = 6 (Low). Controls: owner-only; a cost estimate before each run; small batches, one per request; the same daily and monthly spend caps as AI-001, with the hard limit at Google. Residual: 1 x 1 = 1 (Low).</p>
+      <h2>AI-005 R6 Integrity of the audit record</h2>
+      <p>Inherent: 3 x 3 = 9 (Medium). Controls: a working copy for drafts and a separate published copy for readers; record locks so a draft never overwrites the assessor&#x27;s edit; an append-only audit trail of every draft, decision and publication, which the application&#x27;s database login can add to but not change. Residual: 1 x 2 = 2 (Low).</p>
       <h2>AI-003 AI-assisted development: summary</h2>
       <p>Tier: Medium. Main risks: insecure or incorrect generated code (inherent 4 x 4 = 16), secrets leaked into prompts (3 x 4 = 12) and look-alike or vulnerable dependencies (3 x 4 = 12). Controls: human review of every change; 100+ automated tests; CodeQL code scanning, secret scanning and dependency checks on every change; staging before production; no secrets in the repository. Residual: all Low (3 or 4). Overall residual risk: Low, accepted.</p>
       <h2>Treatment plan and open items</h2>
       <p>Open items are the gaps a real organization would close and a one-person demonstration cannot: an independent reviewer for these assessments (ISO/IEC 42001 A.3; NIST AI RMF GOVERN 2); a measured hallucination rate for AI-001 on a fixed test set, re-run on every model change (MEASURE 2); a human hand-off route for customers in a real deployment (MANAGE 2); and a scheduled internal audit and management review of the AI program (ISO/IEC 42001 clause 9). Each would be owned by the AI System Owner and tracked in the risk register.</p>
       <h2>Review</h2>
-      <p>These assessments are reviewed quarterly for AI-001 and every six months for AI-002, AI-003 and AI-004, and at once on a change of model, tools, data or intended use, or after an AI incident.</p>
+      <p>These assessments are reviewed quarterly for AI-001 and every six months for AI-002, AI-003, AI-004 and AI-005, and at once on a change of model, tools, data or intended use, or after an AI incident.</p>
       <p class="muted-line source">Written by Michael Cunningham of Root Cause Associates for a fictional company.</p>
     </section>
   </main>
@@ -143,7 +158,7 @@
   </div>
 
   <footer>Tucker Payment Processing is a fictional company created as a technology demonstration. It does not process real payments. All data is fictional. <span class="copyright">&copy; 2026 Michael Cunningham, <a href="https://rootcauseassociates.com" target="_blank" rel="noopener noreferrer">Root Cause Associates</a>. All rights reserved. <a href="https://github.com/mcunningham-infosec/tucker-payment-processing/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">License</a></span></footer>
-  <script src="assets/chat.js?v=20261127e" defer></script>
-  <script src="assets/tour.js?v=20261127e" defer></script>
+  <script src="assets/chat.js?v=20261208d" defer></script>
+  <script src="assets/tour.js?v=20261208d" defer></script>
 </body>
 </html>
