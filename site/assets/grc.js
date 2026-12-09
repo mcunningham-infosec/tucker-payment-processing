@@ -257,17 +257,30 @@
         (ADMIN ? "working copy (only you can see this)" : "published, read-only") }),
       h("p", { id: "grc-msg", class: "grc-msg", hidden: true, role: "status" }),
       adminBar(), stepper()]));
-    // A Map, so a name from the address can only ever pick one of these views (never an inherited method).
-    var views = new Map([["overview", viewOverview], ["plan", viewPlan], ["kickoff", viewKickoff], ["pbc", viewPbc],
-      ["fieldwork", viewFieldwork], ["findings", viewFindings], ["validation", viewValidation], ["future", viewFuture],
-      ["report", viewReport], ["readout", viewReadout], ["remediation", viewRemediation], ["outputs", viewOutputs],
-      ["disclosure", viewDisclosure]]);
-    if (ADMIN) views.set("trail", viewTrail);
-    var view = views.get(cur.split(":")[0]) || viewOverview;
-    root.appendChild(view());
+    root.appendChild(pickView(cur.split(":")[0])());
     var nextPrev = pager(cur);
     if (nextPrev) root.appendChild(nextPrev);
     setContext();
+  }
+
+  // The stage name comes from the address, so it is matched against fixed names, never used to look anything up.
+  function pickView(name) {
+    switch (name) {
+      case "plan": return viewPlan;
+      case "kickoff": return viewKickoff;
+      case "pbc": return viewPbc;
+      case "fieldwork": return viewFieldwork;
+      case "findings": return viewFindings;
+      case "validation": return viewValidation;
+      case "future": return viewFuture;
+      case "report": return viewReport;
+      case "readout": return viewReadout;
+      case "remediation": return viewRemediation;
+      case "outputs": return viewOutputs;
+      case "disclosure": return viewDisclosure;
+      case "trail": return ADMIN ? viewTrail : viewOverview;
+      default: return viewOverview;
+    }
   }
 
   function pager(cur) {
