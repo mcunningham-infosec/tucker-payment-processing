@@ -18,12 +18,14 @@ SameSite=Lax, and it expires when the browser closes.
 
 Tucker Payment Processing by Michael Cunningham. (c) 2026. Built with AI-assisted development.
 """
+import threading
+
 from fastapi import FastAPI, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
-from . import cipher, guardrails, limits
+from . import cipher, limits
 from . import session as sessions
 from . import store
 from .chat import handle_message
@@ -127,10 +129,10 @@ def chat(body: ChatIn, request: Request, response: Response):
     """Handle one chat message for this visitor's session."""
     ip = client_ip(request)
     s = sessions.peek(request.cookies.get(COOKIE))
-    if s is None and not _may_start_session(body.message[:2000], ip):
-        # Cheap checks first: an empty or oversized message, or a network already over its chat limit, gets its
-        # answer from a throwaway session that is never stored, so junk requests can't fill the session store.
-        return handle_message(sessions.Session(id=""), body.message[:2000], None, ip, body.page[:10])  # stops before the AI
+    if s is None and not _may_start_session(ip):
+        # This network is creating sessions faster than any visitor would: answer from a throwaway session that is
+        # never stored (no cookie), so a cookie flood can't fill the session store or push out real visitors.
+        return handle_message(sessions.Session(id=""), body.message[:2000], None, ip, body.page[:10])
     s = s or sessions.get_or_create(None)
     before = s.customer_id
     result = handle_message(s, body.message[:2000], get_llm(), ip, body.page[:10], body.cart[:20],
@@ -141,13 +143,21 @@ def chat(body: ChatIn, request: Request, response: Response):
     return result
 
 
-def _may_start_session(message: str, ip: str) -> bool:
-    """Should this cookie-less chat request get a new stored session? Only if the message would pass the
-    length check and the network isn't already over its per-minute chat limit (checked, not counted)."""
-    if guardrails.check_length(guardrails.clean_input(message)):
-        return False
-    per_min = SETTINGS.chat_per_ip_per_minute * (3 if ip.startswith("cipher-run:") else 1)   # same limit chat.py applies
-    return not (ip and limits.over_limit("chat_ip_min", ip, per_min, 60))
+_NEW_SESSION_LOCK = threading.Lock()
+
+
+def _may_start_session(ip: str) -> bool:
+    """May this network start another stored session? Counts new sessions per IP per minute (as an anonymous
+    code, like every other limit) in one locked step. Cipher's signed demo runs open many on purpose, so they
+    get four times the allowance on their own run id."""
+    if not ip:
+        return True
+    per_min = SETTINGS.new_sessions_per_ip_per_minute * (4 if ip.startswith("cipher-run:") else 1)
+    with _NEW_SESSION_LOCK:
+        if limits.over_limit("session_new_ip", ip, per_min, 60):
+            return False
+        limits.record("session_new_ip", ip)
+    return True
 
 
 @app.get("/api/whoami")
@@ -205,8 +215,8 @@ def shoppers():
 def checkout(body: CheckoutIn, request: Request, response: Response):
     """Place a demo order: server-side pricing, simulated charge to Tucker's card on file."""
     s = sessions.peek(request.cookies.get(COOKIE))
-    if s is None and not body.items:
-        s = sessions.Session(id="")       # an empty cart can't place an order: don't store a session for it
+    if s is None and (not body.items or not _may_start_session(client_ip(request))):
+        s = sessions.Session(id="")       # empty cart, or a network flooding new sessions: nothing stored, no cookie
     else:
         s = s or sessions.get_or_create(None)
         _set_cookie(response, s.id)
