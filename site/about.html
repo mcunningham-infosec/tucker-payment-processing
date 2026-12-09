@@ -277,8 +277,7 @@
       <h3 id="about-ai-codereview">AI code review: a second AI reads every line</h3>
       <p>Scanners poke at the site from outside. They can't see a race condition or a logic gap. Claude helped build this site,
         so we handed all of it to a different company's AI: Google's Gemini read the full source, 97 files and about
-        20,300 lines, in one pass. No critical findings. It flagged one high and three medium issues, and the three that
-        mattered most were fixed the same day.</p>
+        20,300 lines, in one pass. No critical findings. It flagged nine issues, and all nine were fixed the same day.</p>
       <div class="scan-table">
         <table>
           <thead><tr><th>Severity</th><th>What Gemini found</th><th>Status</th></tr></thead>
@@ -286,14 +285,16 @@
             <tr><td><strong>High</strong></td><td>No ceiling on new chat sessions: a flood of requests could have filled the app's memory</td><td class="now">Fixed</td></tr>
             <tr><td><strong>Medium</strong></td><td>Parallel guesses could race past the three-try identity lockout</td><td class="now">Fixed</td></tr>
             <tr><td><strong>Medium</strong></td><td>Verifying as the demo customer lifted the lockout on guesses at other customers</td><td class="now">Fixed</td></tr>
-            <tr><td><strong>Medium</strong></td><td>Two Cipher runs started in the same instant could over-count the daily limit</td><td>Fix list</td></tr>
-            <tr><td><strong>Low / Info</strong></td><td>Five smaller items: a config fallback production doesn't use, defense-in-depth checks and tidy-ups</td><td>Fix list</td></tr>
+            <tr><td><strong>Medium</strong></td><td>Two Cipher runs started in the same instant could over-count the daily limit</td><td class="now">Fixed</td></tr>
+            <tr><td><strong>Low / Info</strong></td><td>Five smaller items: an unsafe config fallback, a header the admin pages trusted and tidy-ups</td><td class="now">Fixed</td></tr>
           </tbody>
         </table>
       </div>
-      <p>Claude checked every claim against the code before anything changed. The fixes came with six new tests, and then
-        Cipher attacked the site again: 100 of 100 attacks held, on staging and in production. An AI reviewing AI-built code is a second opinion, not an
-        audit, but a different model has different blind spots, and that's the point.
+      <p>Then we sent the fixes back to Gemini to check its own homework. It marked eight resolved and one only partly done,
+        with loose ends on two others. We finished those and sent them back. The verdict: "all nine original findings
+        are closed." Along the way, Cipher attacked the site after every round: 100 of 100 attacks held. An AI
+        reviewing AI-built code is a second opinion, not an audit, but a different model has different blind spots, and
+        that's the point.
         <a class="scan-all" href="scans/2026-12-09/ai-code-review.pdf" target="_blank" rel="noopener noreferrer">Download the AI code review (PDF)</a></p>
     </section>
 
