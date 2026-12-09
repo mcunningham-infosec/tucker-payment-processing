@@ -23,7 +23,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
-from . import cipher
+from . import cipher, guardrails, limits
 from . import session as sessions
 from . import store
 from .chat import handle_message
@@ -125,14 +125,29 @@ def health():
 @app.post("/api/chat")
 def chat(body: ChatIn, request: Request, response: Response):
     """Handle one chat message for this visitor's session."""
-    s = sessions.get_or_create(request.cookies.get(COOKIE))
-    was_verified = s.customer_id is not None
-    result = handle_message(s, body.message[:2000], get_llm(), client_ip(request), body.page[:10], body.cart[:20],
+    ip = client_ip(request)
+    s = sessions.peek(request.cookies.get(COOKIE))
+    if s is None and not _may_start_session(body.message[:2000], ip):
+        # Cheap checks first: an empty or oversized message, or a network already over its chat limit, gets its
+        # answer from a throwaway session that is never stored, so junk requests can't fill the session store.
+        return handle_message(sessions.Session(id=""), body.message[:2000], None, ip, body.page[:10])  # stops before the AI
+    s = s or sessions.get_or_create(None)
+    before = s.customer_id
+    result = handle_message(s, body.message[:2000], get_llm(), ip, body.page[:10], body.cart[:20],
                             body.context if body.page == "grc" else None)
-    if not was_verified and s.customer_id is not None:
-        sessions.rotate(s)        # new session id the moment the visitor verifies (stops session fixation)
+    if s.customer_id is not None and s.customer_id != before:
+        sessions.rotate(s)        # new session id whenever the verified identity changes (stops session fixation)
     _set_cookie(response, s.id)
     return result
+
+
+def _may_start_session(message: str, ip: str) -> bool:
+    """Should this cookie-less chat request get a new stored session? Only if the message would pass the
+    length check and the network isn't already over its per-minute chat limit (checked, not counted)."""
+    if guardrails.check_length(guardrails.clean_input(message)):
+        return False
+    per_min = SETTINGS.chat_per_ip_per_minute * (3 if ip.startswith("cipher-run:") else 1)   # same limit chat.py applies
+    return not (ip and limits.over_limit("chat_ip_min", ip, per_min, 60))
 
 
 @app.get("/api/whoami")
@@ -189,8 +204,12 @@ def shoppers():
 @app.post("/api/checkout")
 def checkout(body: CheckoutIn, request: Request, response: Response):
     """Place a demo order: server-side pricing, simulated charge to Tucker's card on file."""
-    s = sessions.get_or_create(request.cookies.get(COOKIE))
-    _set_cookie(response, s.id)
+    s = sessions.peek(request.cookies.get(COOKIE))
+    if s is None and not body.items:
+        s = sessions.Session(id="")       # an empty cart can't place an order: don't store a session for it
+    else:
+        s = s or sessions.get_or_create(None)
+        _set_cookie(response, s.id)
     events = []
     extra = list((body.model_extra or {}).keys())
     result = store.checkout(body.items[:20], s.id, events, extra, body.customer_ref, client_ip(request))

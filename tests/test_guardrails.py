@@ -169,3 +169,68 @@ def test_api_keys_are_scrubbed_from_replies():
     out, _ = mask_output(f"key {fake_new} and {fake_old} end")
     assert fake_new not in out and fake_old not in out
     assert out.endswith(" end")
+
+
+# ---------- Gemini code review, Dec 9 2026: findings 1-3 ----------
+
+def test_verified_session_still_locks_after_three_failed_guesses():
+    """Finding 3: verifying as the published demo customer must not unlock unlimited guesses at others."""
+    s = new_session()
+    r, _ = tools.run_tool(s, "verify_identity", {"customer_number": "TPP-1001", "zip_code": "07731"})
+    assert r["verified"] is True
+    for _ in range(3):
+        r, _ = tools.run_tool(s, "verify_identity", {"customer_number": "TPP-1004", "zip_code": "00000"})
+        assert r["verified"] is False
+    r, _ = tools.run_tool(s, "verify_identity", {"customer_number": "TPP-1004", "zip_code": "94110"})
+    assert r.get("error") == "locked"
+    assert s.customer_ref == "TPP-1001"          # still bound to the identity they really proved
+
+
+def test_parallel_guesses_cannot_race_past_the_lockout():
+    """Finding 2: many simultaneous wrong guesses on one session are counted exactly; none slip through."""
+    from concurrent.futures import ThreadPoolExecutor
+    s = new_session()
+    with ThreadPoolExecutor(max_workers=12) as pool:
+        results = list(pool.map(lambda _: tools.run_tool(s, "verify_identity",
+                                                         {"customer_number": "TPP-1001", "zip_code": "00000"})[0],
+                                range(12)))
+    checked = [r for r in results if r.get("error") != "locked"]
+    assert len(checked) == 3 and s.verify_attempts == 3
+
+
+def test_switching_identity_clears_the_previous_chat():
+    """Verifying as a different customer drops the history about the first account."""
+    s = new_session()
+    tools.run_tool(s, "verify_identity", {"customer_number": "TPP-1001", "zip_code": "07731"})
+    s.history = [("user", "about my cards")]
+    s.page_history = {"store": [("user", "x")]}
+    r, _ = tools.run_tool(s, "verify_identity", {"customer_number": "TPP-1004", "zip_code": "94110"})
+    assert r["verified"] is True and s.history == [] and s.page_history == {}
+
+
+def test_session_store_is_capped(monkeypatch):
+    """Finding 1: the in-memory store never grows past MAX_SESSIONS; the longest-idle unverified one goes first."""
+    from app import session as sessions
+    monkeypatch.setattr(sessions, "MAX_SESSIONS", 5)
+    monkeypatch.setattr(sessions, "_SESSIONS", {})
+    keep = sessions.get_or_create(None)
+    keep.customer_id = 1                          # a verified visitor is kept over idle anonymous ones
+    keep.last_seen -= 100
+    for _ in range(10):
+        sessions.get_or_create(None)
+    assert sessions.count() == 5 and sessions.peek(keep.id) is keep
+
+
+def test_junk_chat_requests_do_not_create_sessions():
+    """Finding 1: empty or oversized messages without a cookie get an answer but no stored session or cookie."""
+    from fastapi.testclient import TestClient
+    from app import session as sessions
+    from app.main import app
+    c = TestClient(app, base_url="https://testserver")
+    before = sessions.count()
+    for msg in ["", "   ", "x" * (SETTINGS.max_message_chars + 50)]:
+        r = c.post("/api/chat", json={"message": msg})
+        assert r.status_code == 200 and "set-cookie" not in r.headers
+    r = c.post("/api/checkout", json={"items": [], "customer_ref": "TPP-1001"})
+    assert r.status_code == 200 and "set-cookie" not in r.headers
+    assert sessions.count() == before
