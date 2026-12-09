@@ -257,11 +257,13 @@
         (ADMIN ? "working copy (only you can see this)" : "published, read-only") }),
       h("p", { id: "grc-msg", class: "grc-msg", hidden: true, role: "status" }),
       adminBar(), stepper()]));
-    var views = { overview: viewOverview, plan: viewPlan, kickoff: viewKickoff, pbc: viewPbc, fieldwork: viewFieldwork,
-      findings: viewFindings, validation: viewValidation, future: viewFuture, report: viewReport, readout: viewReadout,
-      remediation: viewRemediation, outputs: viewOutputs, disclosure: viewDisclosure, trail: ADMIN ? viewTrail : null };
-    var key = cur.split(":")[0];                          // from the address: only the page's own views, never inherited names
-    var view = (Object.prototype.hasOwnProperty.call(views, key) && views[key]) || viewOverview;
+    // A Map, so a name from the address can only ever pick one of these views (never an inherited method).
+    var views = new Map([["overview", viewOverview], ["plan", viewPlan], ["kickoff", viewKickoff], ["pbc", viewPbc],
+      ["fieldwork", viewFieldwork], ["findings", viewFindings], ["validation", viewValidation], ["future", viewFuture],
+      ["report", viewReport], ["readout", viewReadout], ["remediation", viewRemediation], ["outputs", viewOutputs],
+      ["disclosure", viewDisclosure]]);
+    if (ADMIN) views.set("trail", viewTrail);
+    var view = views.get(cur.split(":")[0]) || viewOverview;
     root.appendChild(view());
     var nextPrev = pager(cur);
     if (nextPrev) root.appendChild(nextPrev);
