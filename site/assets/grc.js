@@ -379,7 +379,8 @@
     }
     var dec = keyDecisions();
     if (dec.length) wrap.appendChild(h("section", { class: "card" }, [h("h2", { text: "Key decisions so far" }), list(dec)]));
-    wrap.appendChild(aiPanel(true));
+    var ai = aiPanel(true);
+    if (ai) wrap.appendChild(ai);
     return wrap;
   }
 
@@ -846,14 +847,13 @@
   // ---------- AI disclosure and the disagreement view ----------
   function aiPanel(small) {
     var u = state.audit.ai_use;
-    var box = h("section", { class: "card grc-disclosure" }, [h("h2", { text: "AI use in this audit" })]);
     var cal = u.calibration || {};
+    // Nothing to disclose yet (no drafts, no calibration run): no box at all. It appears once Athena has done work.
+    if (!u.drafted && !cal.n) return null;
+    var box = h("section", { class: "card grc-disclosure" }, [h("h2", { text: "AI use in this audit" })]);
     if (cal.n) box.appendChild(h("p", null, [h("strong", { text: "Calibration: " }), "rating blind on " + cal.n + " " + state.audit.item_label +
       "s, Athena agreed with the assessor's final rating " + cal.agreement + "% of the time. ", h("a", { href: "#disclosure", text: "See every disagreement" })]));
-    if (!u.drafted) {
-      box.appendChild(h("p", { text: "No part of this audit was drafted by AI. Every rating, narrative and finding was written by the assessor. Athena can draft in the assessor workspace; when she does, this box shows how her drafts compared with the final audit." }));
-      return box;
-    }
+    if (!u.drafted) return box;
     box.appendChild(h("p", { text: "Portions of this audit were drafted by Athena, an AI assistant. Every item was reviewed and approved by the assessor before it reached this report." }));
     box.appendChild(h("div", { class: "grc-tiles" }, [["Drafted", u.drafted], ["Accepted as is", u.accepted], ["Edited", u.edited], ["Rejected", u.rejected],
       ["Rating agreement", u.agreement === null ? "-" : u.agreement + "%"]].map(function (t) { return h("div", { class: "grc-tile" }, [h("strong", { text: String(t[1]) }), h("span", { text: t[0] })]); })));
