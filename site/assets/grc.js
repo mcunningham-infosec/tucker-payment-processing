@@ -257,9 +257,11 @@
         (ADMIN ? "working copy (only you can see this)" : "published, read-only") }),
       h("p", { id: "grc-msg", class: "grc-msg", hidden: true, role: "status" }),
       adminBar(), stepper()]));
-    var view = { overview: viewOverview, plan: viewPlan, kickoff: viewKickoff, pbc: viewPbc, fieldwork: viewFieldwork,
+    var views = { overview: viewOverview, plan: viewPlan, kickoff: viewKickoff, pbc: viewPbc, fieldwork: viewFieldwork,
       findings: viewFindings, validation: viewValidation, future: viewFuture, report: viewReport, readout: viewReadout,
-      remediation: viewRemediation, outputs: viewOutputs, disclosure: viewDisclosure, trail: ADMIN ? viewTrail : null }[cur.split(":")[0]] || viewOverview;
+      remediation: viewRemediation, outputs: viewOutputs, disclosure: viewDisclosure, trail: ADMIN ? viewTrail : null };
+    var key = cur.split(":")[0];                          // from the address: only the page's own views, never inherited names
+    var view = (Object.prototype.hasOwnProperty.call(views, key) && views[key]) || viewOverview;
     root.appendChild(view());
     var nextPrev = pager(cur);
     if (nextPrev) root.appendChild(nextPrev);

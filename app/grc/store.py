@@ -22,6 +22,8 @@ CLIENT = "_client"
 
 def seed(engagement: str) -> dict:
     """The canonical audit (or the client profile) from the repository."""
+    if engagement != CLIENT and engagement not in ENGAGEMENTS:      # only the known audits ever become a file name
+        raise ValueError("unknown engagement")
     name = "client" if engagement == CLIENT else engagement
     return json.loads((SEED_DIR / f"{name}.json").read_text())
 
