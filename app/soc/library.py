@@ -230,7 +230,7 @@ WEB = _sigs(
          owasp="A06:2021 Vulnerable and Outdated Components", mitre=("T1190 Exploit Public-Facing Application",),
          why="Known Java framework exploits (Spring4Shell, Struts). There is no Java here."),
     dict(id="WEB-016", name="API probing", severity="low",
-         pattern=r"^/api/(?!health$|chat$|reset$|products$|quote$|shoppers$|checkout$|whoami$|cipher/|soc/)",
+         pattern=r"^/api/(?!health$|chat$|reset$|products$|quote$|shoppers$|checkout$|whoami$|cipher/|soc/|grc/(?:home|audit/[\w-]+)(?:$|\?))",
          owasp="A01:2021 Broken Access Control", mitre=("T1595.003 Wordlist Scanning",),
          why="Guessing API endpoints that don't exist."),
     dict(id="WEB-030", name="Known attack tool", severity="high", on="ua",

@@ -182,3 +182,14 @@ def test_every_signature_in_the_library_can_fire(col, admin):
     every = {e["id"] for entries in L.catalog().values() for e in entries}
     never = sorted(every - seen)
     assert not never, f"{len(never)} library signature(s) never fired: {never}"
+
+
+def test_site_api_calls_are_not_api_probing():
+    """The site's own public API calls (made by every visitor's browser) must never match the API-probing signature,
+    or every visit to a page that uses them would count as an attack that got through."""
+    sig = next(s for s in L.WEB if s.id == "WEB-016")
+    for path in ("/api/grc/home", "/api/grc/audit/iso42001", "/api/grc/audit/csf", "/api/soc/feed", "/api/cipher/status",
+                 "/api/chat", "/api/health"):
+        assert not sig.rx.search(path), path
+    for path in ("/api/users", "/api/grc/admin2", "/api/grc/home/../../etc", "/api/grc/secret", "/api/v1/keys"):
+        assert sig.rx.search(path), path
