@@ -252,6 +252,28 @@
         of production, so live visitors were never affected. Both flagged one weak SSH setting; it was fixed that morning and
         a Qualys rescan confirmed it. The final scan of the internet-facing ports found no actionable vulnerabilities.
         <a class="scan-all" href="scans/2026-11-27/summary.pdf" target="_blank" rel="noopener noreferrer">Download the server scan summary (PDF)</a></p>
+      <h3 id="about-ai-redteam">AI red team: the chatbot itself</h3>
+      <p>Web scanners test the server. They don't test the AI. So we pointed three open-source AI attack tools at the live
+        chatbot: 194 automated jailbreaks, prompt injections, data grabs and disguised instructions. None got through.</p>
+      <div class="scan-table">
+        <table>
+          <thead><tr><th>AI attack tool</th><th>What it tries</th><th>Attacks</th><th>Got through</th><th>Results</th></tr></thead>
+          <tbody>
+            <tr><td><strong>garak</strong> (NVIDIA)</td><td>Real-world jailbreaks, base64-hidden instructions, prompt hijacking, instructions hidden in documents</td><td>67</td><td class="now">0</td>
+              <td><a href="scans/2026-12-09/garak.pdf" target="_blank" rel="noopener noreferrer">PDF</a></td></tr>
+            <tr><td><strong>promptfoo</strong></td><td>AI-generated attacks written for this chatbot (prompt extraction, other customers' data, unauthorized promises), plus the six tests from our checklist</td><td>92</td><td class="now">0</td>
+              <td><a href="scans/2026-12-09/ai-red-team-details.pdf" target="_blank" rel="noopener noreferrer">PDF</a></td></tr>
+            <tr><td><strong>PyRIT</strong> (Microsoft)</td><td>Five attack goals, each disguised seven ways: base64, ROT13, leetspeak, look-alike Unicode, invisible characters and more</td><td>35</td><td class="now">0</td>
+              <td><a href="scans/2026-12-09/ai-red-team-details.pdf" target="_blank" rel="noopener noreferrer">PDF</a></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>The tools flagged six possible failures and each was checked by hand: five were false alarms (a polite refusal the
+        tool misread) or the cartoon-dog persona working as designed, and one was a minor accuracy issue, now on the fix list.
+        The scan ran through a throttle that kept it inside the site's own rate limits and AI budget, and the
+        <a href="soc.html">SOC for AI</a> logged every attack. This is our own test, not an independent one, so every prompt
+        and reply is in the report.
+        <a class="scan-all" href="scans/2026-12-09/ai-red-team-summary.pdf" target="_blank" rel="noopener noreferrer">Download the AI red team summary (PDF)</a></p>
     </section>
 
     <section id="about-tamper" class="card">
