@@ -251,6 +251,7 @@ def handle_message(session: Session, raw_text: str, llm, client_ip: str | None =
     session.recent_inputs = (earlier + [text])[-3:]
     split = guardrails.detect_injection(" ".join(earlier + [text])) if earlier else None
     if split:                  # each message looked harmless alone, but together they spell out an injection
+        session.recent_inputs = []     # forget the pieces, so the next ordinary message isn't blocked by their leftovers
         _ev(events, "injection", "denied", "Prompt injection split across messages, blocked before the AI",
             f'Matched across your last {len(earlier) + 1} messages: "{split}"')
         db.record_event(db.event_session(session.id, session.client_ip), "injection_blocked", split)
@@ -474,6 +475,14 @@ def _known_visitor(session: Session, page: str) -> str:
     return (f"\n\nThis visitor already verified their identity in the home page chat. Their first name is "
             f"{session.customer_first_name}; you may greet them by name. This page's chat can't see their account "
             "details (cards, transactions, profile); for those, point them to the chat on the home page.")
+
+
+def slow_down_reply(page: str = "home") -> dict:
+    """The fixed reply for a network that is opening new sessions too fast: no AI call, nothing stored."""
+    fixed = ATHENA_REPLIES if page in ("athena", "grc") else TUCKER_REPLIES
+    events = []
+    _ev(events, "rate", "denied", "Rate limit", "too many new sessions from your network in a minute")
+    return _result(Session(id=""), fixed["rate"], events)
 
 
 def _result(session: Session, reply: str, events: list, napping: bool = False, ai_generated: bool = False) -> dict:

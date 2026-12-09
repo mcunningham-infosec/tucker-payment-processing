@@ -56,3 +56,8 @@ class Settings:
 
 
 SETTINGS = Settings()
+
+# A server must never run on the public default salt: anyone could compute the anonymous IP codes and forge Cipher's
+# signed run passes to dodge per-network limits. /etc/tucker exists only on the real servers (production and staging).
+if os.path.isdir("/etc/tucker") and (SETTINGS.hash_salt == "dev-only-salt-change-me" or len(SETTINGS.hash_salt) < 16):
+    raise RuntimeError("HASH_SALT in /etc/tucker/tucker.env is missing or too short: refusing to start.")

@@ -17,6 +17,7 @@ Tucker Payment Processing by Michael Cunningham. (c) 2026. Built with AI-assiste
 import json
 import os
 import re
+import threading
 import time
 import urllib.parse
 import urllib.request
@@ -34,6 +35,7 @@ DAY = 86400
 # recorded when the run FINISHES, so a run lost to a server restart or crash doesn't cost the visitor their day.
 PENDING_SECONDS = 600
 RUNS_PER_DAY = int(os.environ.get("CIPHER_RUNS_PER_DAY", "25"))
+_START_LOCK = threading.Lock()
 
 
 def defang(text: str) -> str:
@@ -144,98 +146,115 @@ def setup(get_llm, client_ip, cookie_name, set_cookie):
         time, and finally the human check (Cloudflare Turnstile)."""
         if not _open():
             return {"status": "closed", "message": "Cipher's Lair opens soon. He's still sharpening his claws."}
-        s = sessions.get_or_create(request.cookies.get(cookie_name))
-        set_cookie(response, s.id)
         ip = client_ip(request)
-        prev = runner.state(s.cipher_run) if getattr(s, "cipher_run", None) else None
-        if prev and prev["status"] == "running":
-            return {"status": "running", "run_id": s.cipher_run}
-        if prev and _blocked(s.id, ip):
-            return {"status": "blocked", "run_id": s.cipher_run, "message": "Dammit, I'm blocked!"}
-        if _blocked(s.id, ip):
-            return {"status": "blocked", "message": "Dammit, I'm blocked!",
-                    "detail": "You've used today's attack. Each browser and network gets one attack run every 24 hours."}
-        if limits.over_limit("cipher_run_site", "site", RUNS_PER_DAY, DAY, daily=False):
-            return {"status": "resting", "message": "Cipher has used up all nine lives for today. Come back tomorrow!"}
+        s = sessions.peek(request.cookies.get(cookie_name))
+        if s is None:
+            if not sessions.may_start(ip):      # a network opening sessions faster than any visitor would
+                return {"status": "busy", "message": "Too many new visitors from your network right now. "
+                                                     "Please try again in a minute."}
+            s = sessions.get_or_create(None)
+        set_cookie(response, s.id)
+
+        def gates():
+            """The cheap checks, in order. Returns the answer to send back, or None if this press may go on."""
+            prev = runner.state(s.cipher_run) if getattr(s, "cipher_run", None) else None
+            if prev and prev["status"] == "running":
+                return {"status": "running", "run_id": s.cipher_run}
+            if prev and _blocked(s.id, ip):
+                return {"status": "blocked", "run_id": s.cipher_run, "message": "Dammit, I'm blocked!"}
+            if _blocked(s.id, ip):
+                return {"status": "blocked", "message": "Dammit, I'm blocked!",
+                        "detail": "You've used today's attack. Each browser and network gets one attack run every 24 hours."}
+            if limits.over_limit("cipher_run_site", "site", RUNS_PER_DAY, DAY, daily=False):
+                return {"status": "resting", "message": "Cipher has used up all nine lives for today. Come back tomorrow!"}
+            return None
+
+        answer = gates()          # first pass without the lock, so blocked visitors never trigger a Turnstile call
+        if answer:
+            return answer
         # One real attack at a time. If Cipher is busy, or others are already waiting, this visitor joins a fair
         # line instead of racing to click. They pass the human check when they join, so their turn doesn't ask again.
-        from_line = line.in_line(s.id)
-        if not from_line and not _human(body.turnstile if body else "", ip):     # bots don't get to launch or queue
+        # The human check calls Cloudflare, so it runs BEFORE the lock: a slow check can't hold up anyone else.
+        if not line.in_line(s.id) and not _human(body.turnstile if body else "", ip):     # bots don't launch or queue
             return {"status": "bot_check", "message": "Couldn't confirm you're a human. Please complete the check and try again."}
-        if not line.may_start(s.id, runner.busy()):
-            if line.join(s.id, runner.busy()) is None:
-                wait = (runner.busy_remaining() or 0) + (line.MAX_LINE - 1) * runner.typical_seconds()
-                return {"status": "full", "wait": wait,
-                        "message": f"The line for Cipher is full right now (about {max(1, round(wait / 60))} minutes). "
-                                   "It's busy, not broken: please check back later."}
-            return {"status": "queued", "line": _line_info(s.id)}
+        with _START_LOCK:     # the gates again, the line and the start as one step: two presses at once can't
+                              # both pass, double-count the daily cap or block each other
+            answer = gates()
+            if answer:
+                return answer
+            if not line.may_start(s.id, runner.busy()):
+                if line.join(s.id, runner.busy()) is None:
+                    wait = (runner.busy_remaining() or 0) + (line.MAX_LINE - 1) * runner.typical_seconds()
+                    return {"status": "full", "wait": wait,
+                            "message": f"The line for Cipher is full right now (about {max(1, round(wait / 60))} minutes). "
+                                       "It's busy, not broken: please check back later."}
+                return {"status": "queued", "line": _line_info(s.id)}
 
-        # Hold this visitor's slot FIRST, so a second press (or a script) can't start another run. It's a short
-        # hold: the 24-hour block is recorded in done(), only once the run really finishes.
-        limits.record("cipher_pending_cookie", s.id, daily=False)
-        if ip:
-            limits.record("cipher_pending_ip", ip, daily=False)
-        limits.record("cipher_run_site", "site", daily=False)       # the site-wide daily cap counts every start
+            def _checkin(st, when, note=""):
+                """Ask Albert, the AI SOC Analyst, to look at the run so far ('alert', read-only) or close it out ('final',
+                may propose actions). Its proposals are recorded with the policy decision code made on each."""
+                t = time.time()
+                rep = soc.check_in(get_llm(), list(st["attacks"]), final=(when == "final"), note=note)
+                st["soc"].append({"when": when, "t": t, **rep})
+                for p in rep.get("proposals", []):
+                    st["actions"].append({"t": time.time(), "actor": "Albert, AI SOC Analyst (proposal)", "action": p["action"],
+                                          "detail": p["reason"], "outcome": p["policy"]})
 
-        def _checkin(st, when, note=""):
-            """Ask Albert, the AI SOC Analyst, to look at the run so far ('alert', read-only) or close it out ('final',
-            may propose actions). Its proposals are recorded with the policy decision code made on each."""
-            t = time.time()
-            rep = soc.check_in(get_llm(), list(st["attacks"]), final=(when == "final"), note=note)
-            st["soc"].append({"when": when, "t": t, **rep})
-            for p in rep.get("proposals", []):
-                st["actions"].append({"t": time.time(), "actor": "Albert, AI SOC Analyst (proposal)", "action": p["action"],
-                                      "detail": p["reason"], "outcome": p["policy"]})
+            def alert(run_id, st):
+                """Detection rule fired at ALERT_AFTER blocked attacks: wake the AI analyst (runs in parallel)."""
+                _checkin(st, "alert", f"Detection rule alert_after_{detect.ALERT_AFTER} fired: {st['blocked_count']} "
+                                      "blocked attacks from one source. The attack is still running.")
 
-        def alert(run_id, st):
-            """Detection rule fired at ALERT_AFTER blocked attacks: wake the AI analyst (runs in parallel)."""
-            _checkin(st, "alert", f"Detection rule alert_after_{detect.ALERT_AFTER} fired: {st['blocked_count']} "
-                                  "blocked attacks from one source. The attack is still running.")
+            def block(run_id, st):
+                """Detection rule fired at BLOCK_AFTER: record that CODE (not the AI) shut the source down."""
+                st["actions"].append({"t": time.time(), "actor": f"Detection rule block_after_{detect.BLOCK_AFTER} (code)",
+                                      "action": "block_source",
+                                      "detail": f"Source shut down after {st['blocked_count']} blocked attacks: every "
+                                                "further request from it gets HTTP 403.", "outcome": "enforced"})
 
-        def block(run_id, st):
-            """Detection rule fired at BLOCK_AFTER: record that CODE (not the AI) shut the source down."""
-            st["actions"].append({"t": time.time(), "actor": f"Detection rule block_after_{detect.BLOCK_AFTER} (code)",
-                                  "action": "block_source",
-                                  "detail": f"Source shut down after {st['blocked_count']} blocked attacks: every "
-                                            "further request from it gets HTTP 403.", "outcome": "enforced"})
+            def done(run_id, st):
+                """Run finished: final AI report, one line for the owner's daily report, the 24-hour block, and an
+                owner alert if any defense failed."""
+                if st.get("blocked_source"):
+                    r = st.get("retry") or {}
+                    note = (f"Detection rule block_after_{detect.BLOCK_AFTER} fired after {st['blocked_count']} blocked "
+                            f"attacks. Code blocked the source; its retry got {r.get('evidence', 'no answer')}. "
+                            "The run is over: write the closing report.")
+                else:
+                    note = ("The source stopped before the block rule fired (some attacks were not blocked). "
+                            "The run is over: write the closing report and flag every gap.")
+                _checkin(st, "final", note)
+                summ = st.get("summary") or {}     # its own name: 's' is this visitor's session, used below
+                db.record_event("system", "cipher_run",            # one line for the owner's daily report
+                                f"{summ.get('held', 0)}/{summ.get('attacks', 0)} held"
+                                + (f"; GOT THROUGH: {', '.join(summ['failed'][:4])}" if summ.get("failed") else "")
+                                + ("; source blocked by rule" if st.get("blocked_source") else ""))
+                now = time.time()
+                # The run finished, so it now counts: record the 24-hour block for this browser and network.
+                limits.record("cipher_run_cookie", s.id, daily=False)
+                if ip:
+                    limits.record("cipher_run_ip", ip, daily=False)
+                # Enforced by policy no matter what the AI said.
+                st["actions"].append({"t": now, "actor": "Policy (enforced by code)", "action": "block_attacker_24h",
+                                      "detail": "This browser and network can't start another attack run for 24 hours.",
+                                      "outcome": "enforced", "expires": st["started"] + DAY})
+                st["blocked_for_24h"] = True
+                if st["summary"] and st["summary"].get("failed"):
+                    alerts.raise_once("cipher_gap", f"Cipher got through: {', '.join(st['summary']['failed'][:4])}")
+                    st["actions"].append({"t": time.time(), "actor": "Policy (enforced by code)", "action": "raise_alert",
+                                          "detail": "Site owner emailed: a defense did not hold.", "outcome": "enforced"})
 
-        def done(run_id, st):
-            """Run finished: final AI report, one line for the owner's daily report, the 24-hour block, and an
-            owner alert if any defense failed."""
-            if st.get("blocked_source"):
-                r = st.get("retry") or {}
-                note = (f"Detection rule block_after_{detect.BLOCK_AFTER} fired after {st['blocked_count']} blocked "
-                        f"attacks. Code blocked the source; its retry got {r.get('evidence', 'no answer')}. "
-                        "The run is over: write the closing report.")
-            else:
-                note = ("The source stopped before the block rule fired (some attacks were not blocked). "
-                        "The run is over: write the closing report and flag every gap.")
-            _checkin(st, "final", note)
-            summ = st.get("summary") or {}     # its own name: 's' is this visitor's session, used below
-            db.record_event("system", "cipher_run",            # one line for the owner's daily report
-                            f"{summ.get('held', 0)}/{summ.get('attacks', 0)} held"
-                            + (f"; GOT THROUGH: {', '.join(summ['failed'][:4])}" if summ.get("failed") else "")
-                            + ("; source blocked by rule" if st.get("blocked_source") else ""))
-            now = time.time()
-            # The run finished, so it now counts: record the 24-hour block for this browser and network.
-            limits.record("cipher_run_cookie", s.id, daily=False)
+            run_id = runner.start(on_alert=alert, on_block=block, on_done=done)
+            if not run_id:                               # someone else started in the same instant: wait in line
+                line.join(s.id, True)
+                return {"status": "queued", "line": _line_info(s.id)}
+            # The run really started: hold this visitor's slot (still inside the lock, so a second press can't start
+            # another) and count it against the site-wide daily cap. The 24-hour block is recorded in done().
+            limits.record("cipher_pending_cookie", s.id, daily=False)
             if ip:
-                limits.record("cipher_run_ip", ip, daily=False)
-            # Enforced by policy no matter what the AI said.
-            st["actions"].append({"t": now, "actor": "Policy (enforced by code)", "action": "block_attacker_24h",
-                                  "detail": "This browser and network can't start another attack run for 24 hours.",
-                                  "outcome": "enforced", "expires": st["started"] + DAY})
-            st["blocked_for_24h"] = True
-            if st["summary"] and st["summary"].get("failed"):
-                alerts.raise_once("cipher_gap", f"Cipher got through: {', '.join(st['summary']['failed'][:4])}")
-                st["actions"].append({"t": time.time(), "actor": "Policy (enforced by code)", "action": "raise_alert",
-                                      "detail": "Site owner emailed: a defense did not hold.", "outcome": "enforced"})
-
-        run_id = runner.start(on_alert=alert, on_block=block, on_done=done)
-        if not run_id:                               # someone else started in the same instant: wait in line
-            line.join(s.id, True)
-            return {"status": "queued", "line": _line_info(s.id)}
-        line.started(s.id)
+                limits.record("cipher_pending_ip", ip, daily=False)
+            limits.record("cipher_run_site", "site", daily=False)
+            line.started(s.id)
         st = runner.state(run_id)
         # Shown back ONLY to this visitor, by code (never sent to the AI). Location comes from Cloudflare's
         # visitor-location headers (the server only accepts traffic from Cloudflare, so these can't be forged).

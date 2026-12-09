@@ -22,6 +22,7 @@ Everything taken from requests (paths, user agents) is attacker-controlled, so i
 Tucker Payment Processing by Michael Cunningham. (c) 2026. Built with AI-assisted development.
 """
 import collections
+import concurrent.futures
 import datetime as dt
 import html
 import json
@@ -36,6 +37,7 @@ from . import db
 from .config import SETTINGS
 
 ET = ZoneInfo("America/New_York")
+_DNS = concurrent.futures.ThreadPoolExecutor(max_workers=2)   # reverse-DNS lookups, each one time-boxed
 LOGS = [p for p in os.environ.get("REPORT_ACCESS_LOGS", "/var/log/apache2/access.log.1,/var/log/apache2/access.log").split(",") if p]
 LOCAL = {"127.0.0.1", "::1"}                           # Cipher's own attack traffic: reported separately
 
@@ -95,10 +97,11 @@ def network_owner(ip: str) -> str:
     except Exception:       # noqa: S110 - best effort: no answer just means "owner unknown"
         pass
     try:
-        socket.setdefaulttimeout(3)
-        host = socket.gethostbyaddr(ip)[0]
+        # Reverse DNS ignores socket timeouts, so it runs in a helper thread and we stop waiting after 3 seconds
+        # (no process-wide timeout that would also cut short the report's other network calls).
+        host = _DNS.submit(socket.gethostbyaddr, ip).result(timeout=3)[0]
         parts.append(".".join(host.split(".")[-3:]))
-    except Exception:       # noqa: S110 - many addresses have no reverse DNS name
+    except Exception:       # noqa: S110 - many addresses have no reverse DNS name (or it's too slow)
         pass
     return " / ".join(parts) or "unknown"
 

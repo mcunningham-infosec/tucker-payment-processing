@@ -120,6 +120,8 @@ def test_api_approve_then_collector_blocks_then_lift(tmp_path, monkeypatch):
     assert listed["proposed"][0]["evidence"]["ip"] == "185.220.101.9"
     assert client.post(f"/api/soc/admin/actions/{aid}/approve", json={"note": "persistent scanner"}).status_code == 403  # no Origin
     assert client.post(f"/api/soc/admin/actions/{aid}/approve", json={"note": "persistent scanner"}, headers={"Origin": "http://testserver"}).status_code == 403   # not HTTPS
+    evil = TestClient(app, base_url="https://evil.example")    # finding 6: a matching Host header proves nothing
+    assert evil.post(f"/api/soc/admin/actions/{aid}/approve", json={"note": "x"}, headers={"Origin": "https://evil.example"}).status_code == 403
     r = client.post(f"/api/soc/admin/actions/{aid}/approve", json={"note": "persistent scanner"}, headers={"Origin": "https://testserver"})
     assert r.status_code == 200 and r.json()["status"] == "approved"
     assert client.post(f"/api/soc/admin/actions/{aid}/deny", json={}, headers={"Origin": "https://testserver"}).status_code == 409
