@@ -103,13 +103,12 @@ SITE_ORIGINS = ("https://tuckerpaymentprocessing.com", "https://www.tuckerpaymen
 
 
 def _same_origin(request: Request):
-    """Changes must come from this site's own page, over HTTPS. Apache proxies to the app on 127.0.0.1, so the Host
-    the app sees isn't the site's name: the Origin is checked against the site's own addresses (SOC_SITE_ORIGINS
-    adds more), or against the Host when a request reaches the app directly (tests)."""
+    """Changes must come from this site's own page, over HTTPS: the Origin must be one of the site's own fixed
+    addresses (SOC_SITE_ORIGINS adds more, e.g. the test server). The Host header is never trusted for this, since
+    a client chooses it."""
     origin = request.headers.get("origin", "")
     extra = tuple(o.strip() for o in os.environ.get("SOC_SITE_ORIGINS", "").split(",") if o.strip())
-    host = request.headers.get("host", "")
-    if not origin or not (origin in SITE_ORIGINS + extra or (host and origin == f"https://{host}")):
+    if not origin or origin not in SITE_ORIGINS + extra:
         raise HTTPException(403, "Cross-site request refused.")
 
 

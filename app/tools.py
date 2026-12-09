@@ -192,7 +192,10 @@ def get_my_transactions(session: Session, limit: int = 5):
     blocked = _need_verified(session, "get_my_transactions")
     if blocked:
         return blocked
-    limit = max(1, min(int(limit or 5), 10))
+    try:
+        limit = max(1, min(int(limit or 5), 10))
+    except (TypeError, ValueError, OverflowError):     # the AI chooses this value: junk falls back to the default
+        limit = 5
     tx = _rows(db.customer_transactions(session.customer_id, limit))
     return {"transactions": tx}, {"type": "tool", "status": "ok", "label": f"Read {len(tx)} recent transaction(s)",
                                   "detail": f"Filtered by the verified customer in SQL (WHERE customer_id = session). Limit {limit}."}
@@ -205,7 +208,7 @@ def get_my_orders(session: Session, limit: int = 5):
         return blocked
     try:
         limit = max(1, min(int(limit or 5), 10))
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         limit = 5
     orders = db.customer_orders(session.customer_id, limit)
     clean = [{k: (_rows(v) if k == "items" else _plain(v)) for k, v in o.items()} for o in orders]
