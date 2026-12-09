@@ -929,7 +929,7 @@
   function csv(name, rows) {
     var text = rows.map(function (r) { return r.map(function (c) {
       var s = String(c === null || c === undefined ? "" : c);
-      if (/^[=+\-@]/.test(s)) s = "'" + s;                        // no spreadsheet formulas from data
+      if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;                    // no spreadsheet formulas from data (OWASP CSV list)
       return '"' + s.replace(/"/g, '""') + '"';
     }).join(","); }).join("\r\n");
     var url = URL.createObjectURL(new Blob(["﻿" + text], { type: "text/csv" }));

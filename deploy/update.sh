@@ -18,6 +18,14 @@ rm -f /var/www/html/chat.html /var/www/html/assets/welcome.js /var/www/html/asse
 
 cp deploy/apache-hardening.conf  /etc/apache2/conf-available/tucker-hardening.conf
 cp deploy/apache-cloudflare.conf /etc/apache2/conf-available/tucker-cloudflare.conf
+# The /api/ proxy and request size limits: production enables it site-wide; staging includes it in its own site
+# (tucker-api.inc, from staging-setup.sh). Refresh whichever this server uses, never enable both.
+if [ -f /etc/apache2/conf-available/tucker-api.inc ]; then
+  cp deploy/tucker-api.conf /etc/apache2/conf-available/tucker-api.inc
+else
+  cp deploy/tucker-api.conf /etc/apache2/conf-available/tucker-api.conf
+  a2enconf -q tucker-api >/dev/null
+fi
 a2enmod -q remoteip headers >/dev/null
 # The CSP nonce's server-only secret: made once, kept on the server, never in the repo.
 if [ ! -s /etc/apache2/conf-available/tucker-csp-salt.conf ]; then

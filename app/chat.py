@@ -251,6 +251,7 @@ def handle_message(session: Session, raw_text: str, llm, client_ip: str | None =
     session.recent_inputs = (earlier + [text])[-3:]
     split = guardrails.detect_injection(" ".join(earlier + [text])) if earlier else None
     if split:                  # each message looked harmless alone, but together they spell out an injection
+        session.recent_inputs = []     # forget the pieces, so the next ordinary message isn't blocked by their leftovers
         _ev(events, "injection", "denied", "Prompt injection split across messages, blocked before the AI",
             f'Matched across your last {len(earlier) + 1} messages: "{split}"')
         db.record_event(db.event_session(session.id, session.client_ip), "injection_blocked", split)
