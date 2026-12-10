@@ -70,7 +70,8 @@ ACCESS_LOG = os.environ.get("SOC_ACCESS_LOG", "/var/log/apache2/access.log")
 ERROR_LOG = os.environ.get("SOC_ERROR_LOG", "/var/log/apache2/error.log")
 PG_LOG = os.environ.get("SOC_PG_LOG", "/var/log/postgresql/postgresql-16-main.log")
 F2B_LOG = os.environ.get("SOC_F2B_LOG", "/var/log/fail2ban.log")
-LOCAL = {"127.0.0.1", "::1"}          # Cipher's own red-team traffic comes from inside the server
+LOCAL = {"127.0.0.1", "::1"}
+FEED_POLL_FOLD = 60                   # seconds of SOC-page feed polls folded into one Apache log-wall line          # Cipher's own red-team traffic comes from inside the server
 
 # Apache escapes a quote inside a field as \" ; the (?:[^"\\]|\\.)* parts read past those, so a quote in a user agent
 # can't cut the line short (and hide the location or the end of a Shellshock payload).
@@ -522,6 +523,16 @@ class Collector:
             target = decode(path)                       # URL-decoded once per line, for matching only
             attack_like = "?" in path and any(s.rx.search(target) for s in L.WEB if s.on == "target")
             shown = path if attack_like else path.split("?")[0]      # a normal visitor's query string is theirs: dropped
+            # The SOC page polls its own feed every 2 seconds for as long as anyone has it open. Logging each poll
+            # filled the Apache pane and pushed real visitors and attacks out of view, so successful, ordinary polls
+            # are folded into one summary line a minute. Anything odd (an error, an attack-like query, a script) still logs.
+            if (path.split("?")[0] == "/api/soc/feed" and status < 400 and not attack_like
+                    and not any(s.rx.search(ua or "") for s in L.WEB if s.id in ("WEB-030", "WEB-031", "WEB-032", "WEB-033"))):
+                owner = ip in self.state.get("owner_ips", {}) or mask_ip(ip) in self.state.get("owner_nets", [])
+                if ip not in LOCAL and not owner:
+                    self._hit(recent, self.who(ip), ts, status)      # still counted for the behaviour rules
+                self._feed_poll(ts, "owner" if owner else mask_ip(ip))
+                continue
             self.log("apache", ts, f'{"127.0.0.1 (Cipher)" if ip in LOCAL else mask_ip(ip)} [{m["t"]}] "{method} {safe(shown, 80)}" '
                                    f'{status} "{safe(ua, 50)}" cf={safe(m["cc"] or "-", 3)}|{safe(m["reg"] or "-", 24)}')
             if ip in LOCAL:                       # Cipher's red-team traffic: summarized from its run events instead
@@ -619,8 +630,29 @@ class Collector:
                     self.emit(ts, "network", "Cloudflare edge", {"id": "NET-011", "name": "Visitor",
                               "severity": "info", "why": "A real person (a browser that loads the page's styles and scripts) viewing the site."},
                               f"{device(ua)} viewed {PAGE_NAMES.get(page, safe(page, 40))}", ip, geo, cc, "allowed", src, kind="visitor", ll=ll, net=net)
+        self._feed_poll(None, None)
         self._cur = None
         self._behaviour(recent)
+
+    def _feed_poll(self, ts, viewer):
+        """Count one SOC-page feed poll; once a minute (or when the pass ends after a minute) write one folded line."""
+        fp = self.state.get("feed_poll")
+        if fp and fp["n"] and (ts if ts is not None else self.now) - fp["t0"] >= FEED_POLL_FOLD:
+            who = fp["who"]
+            tag = " (incl. owner)" if "owner" in who else ""
+            self.log("apache", fp["last"], f"SOC page auto-refresh: {fp['n']} feed requests from {len(who)} viewer"
+                                           f"{'' if len(who) == 1 else 's'}{tag} folded into this line")
+            fp = None
+        if ts is None:
+            self.state["feed_poll"] = fp
+            return
+        if not fp:
+            fp = {"t0": ts, "n": 0, "who": [], "last": ts}
+        fp["n"] += 1
+        fp["last"] = max(fp["last"], ts)
+        if viewer not in fp["who"] and len(fp["who"]) < 50:
+            fp["who"].append(viewer)
+        self.state["feed_poll"] = fp
 
     def _hit(self, recent: dict, src: str, ts: float, status: int, sig_id: str | None = None):
         """Count one request for the behaviour rules. Bounded per source no matter how fast it sends: requests and

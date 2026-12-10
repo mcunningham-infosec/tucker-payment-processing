@@ -686,3 +686,20 @@ def test_owner_network_learned_from_saved_access_lines(tmp_path, monkeypatch):
     text = " ".join(x["t"] for p in c.state["logs"].values() for x in p)
     assert "24.47" not in text and "New Jersey" not in text and "<owner-net>" in text
     assert not c.state["events"]
+
+
+def test_soc_page_feed_polls_fold_into_one_line_a_minute(col):
+    lines = [access("73.12.44.5", "/api/soc/feed?since=12", 200, CHROME, now=col.now, ago=90 - 2 * i) for i in range(40)]
+    lines.append(access("185.220.101.9", "/.env", now=col.now, ago=5))
+    col.web_access(lines)
+    feed = col.run(sources=False)
+    apache = [x["t"] for x in feed["logs"]["apache"]]
+    assert not any("/api/soc/feed" in t for t in apache)             # no per-poll lines
+    assert sum("SOC page auto-refresh" in t for t in apache) == 1    # one folded summary
+    assert any("/.env" in t for t in apache)                         # real traffic still shows
+
+
+def test_odd_feed_requests_still_log(col):
+    col.web_access([access("185.220.101.9", "/api/soc/feed?since=1%27%20OR%201=1--", 500, now=col.now, ago=5)])
+    feed = col.run(sources=False)
+    assert any("/api/soc/feed" in x["t"] for x in feed["logs"]["apache"])
